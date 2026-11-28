@@ -10,6 +10,7 @@ import { FLOOR_CORE_3D_ANIMATIONS } from './posesFloorCore';
 import { PILATES_MOBILITY_3D_ANIMATIONS } from './posesPilatesMobility';
 import { PROPS_3D_ANIMATIONS } from './posesProps';
 import { UPPER_LOWER_3D_ANIMATIONS } from './posesUpperLower';
+import { WARMUP_3D_ANIMATIONS } from './posesWarmup';
 import type { Animation3DDefinition, Animation3DFrame, Vec3 } from './types';
 
 export {
@@ -54,6 +55,7 @@ export const ANIMATION_3D_REGISTRY: Record<AnimationId, Animation3DDefinition> =
   ...FLOOR_CORE_3D_ANIMATIONS,
   ...PROPS_3D_ANIMATIONS,
   ...PILATES_MOBILITY_3D_ANIMATIONS,
+  ...WARMUP_3D_ANIMATIONS,
 } as Record<AnimationId, Animation3DDefinition>;
 
 /**
