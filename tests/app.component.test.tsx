@@ -28,7 +28,20 @@ describe('<App /> integration flows', () => {
     render(<App store={store} />);
 
     expect(screen.getByTestId('phase-badge').textContent).toBe('WARM-UP');
+    expect(screen.getByTestId('active-exercise-title').textContent).toBe('Warm-Up: Arm Circles');
     expect(screen.getByTestId('dumbbell-right').style.display).toBe('none');
+
+    fireEvent.click(screen.getByLabelText('Next step'));
+    expect(screen.getByTestId('phase-badge').textContent).toBe('WARM-UP');
+    expect(screen.getByTestId('active-exercise-title').textContent).toBe(
+      'Warm-Up: Torso Twists & Scapular Squeezes',
+    );
+
+    fireEvent.click(screen.getByLabelText('Next step'));
+    expect(screen.getByTestId('phase-badge').textContent).toBe('WARM-UP');
+    expect(screen.getByTestId('active-exercise-title').textContent).toBe(
+      'Warm-Up: Overhead Reaches',
+    );
 
     fireEvent.click(screen.getByLabelText('Next step'));
 
@@ -46,22 +59,24 @@ describe('<App /> integration flows', () => {
     const store = createWorkoutStore({ storage: createMemoryAdapter() });
     render(<App store={store} />);
 
-    // Disable Standing Bicep Curls, then advance to step 2 (WORK: Overhead Press)
+    // Disable Standing Bicep Curls, then advance past 3 warm-up steps to step 4 (WORK: Overhead Press)
     fireEvent.click(screen.getByLabelText('Disable Standing Bicep Curls'));
     fireEvent.click(screen.getByLabelText('Next step'));
-    expect(screen.getByTestId('step-counter').textContent?.startsWith('2/')).toBe(true);
+    fireEvent.click(screen.getByLabelText('Next step'));
+    fireEvent.click(screen.getByLabelText('Next step'));
+    expect(screen.getByTestId('step-counter').textContent?.startsWith('4/')).toBe(true);
 
     // Click disabled exercise to preview
     fireEvent.click(screen.getByText('Standing Bicep Curls'));
     expect(screen.getByTestId('active-exercise-title').textContent).toBe('Standing Bicep Curls');
     expect(screen.getByText('Back to Workout')).toBeTruthy();
 
-    // Return to workout and verify step 2 was preserved
+    // Return to workout and verify step 4 was preserved
     fireEvent.click(screen.getByText('Back to Workout'));
     expect(screen.getByTestId('active-exercise-title').textContent).toBe(
       'Dumbbell Overhead Shoulder Press',
     );
-    expect(screen.getByTestId('step-counter').textContent?.startsWith('2/')).toBe(true);
+    expect(screen.getByTestId('step-counter').textContent?.startsWith('4/')).toBe(true);
 
     store.destroy();
   });
@@ -149,7 +164,9 @@ describe('<App /> integration flows', () => {
     expect(screen.getByTestId('flex-top-segment')).toBeTruthy();
     expect(screen.getByTestId('flex-bottom-segment')).toBeTruthy();
 
-    // Advance to first WORK exercise inside Floor Mode
+    // Advance past the 3 warm-up drills to first WORK exercise inside Floor Mode
+    fireEvent.click(screen.getByLabelText('Next step'));
+    fireEvent.click(screen.getByLabelText('Next step'));
     fireEvent.click(screen.getByLabelText('Next step'));
     expect(screen.getByTestId('phase-badge').textContent).toBe('WORK');
     expect(screen.getByTestId('active-exercise-title').textContent).toBe(
@@ -162,7 +179,7 @@ describe('<App /> integration flows', () => {
       expect(screen.queryByTestId('flex-workout-view')).toBeNull();
     });
     expect(document.documentElement.classList.contains('floor-mode-active')).toBe(false);
-    expect(screen.getByTestId('step-counter').textContent?.startsWith('2/')).toBe(true);
+    expect(screen.getByTestId('step-counter').textContent?.startsWith('4/')).toBe(true);
 
     foldable.destroy();
     store.destroy();

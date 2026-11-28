@@ -137,6 +137,9 @@ export function inferWorkoutStyles(
     animationType === 'worlds-greatest-stretch' ||
     animationType === 'childs-pose' ||
     animationType === 'spine-twist' ||
+    animationType === 'arm-circles' ||
+    animationType === 'torso-twist' ||
+    animationType === 'overhead-reach' ||
     /mobility|stretch|release|recovery/.test(lower)
   ) {
     styles.add('mobility');
@@ -169,7 +172,10 @@ export function inferWorkoutStyles(
     (!ROLLER_ANIMATIONS.has(animationType) &&
       animationType !== 'cat-cow' &&
       animationType !== 'worlds-greatest-stretch' &&
-      animationType !== 'childs-pose')
+      animationType !== 'childs-pose' &&
+      animationType !== 'arm-circles' &&
+      animationType !== 'torso-twist' &&
+      animationType !== 'overhead-reach')
   ) {
     if (!/stretch|recovery/.test(lower)) {
       styles.add('strength');
@@ -234,6 +240,7 @@ export function inferMuscleGroupTags(
     animationType === 'spine-twist' ||
     animationType === 'swimming' ||
     animationType === 'cat-cow' ||
+    animationType === 'torso-twist' ||
     /abs|core|oblique/.test(lower)
   ) {
     inferred.add('abs');
@@ -255,6 +262,9 @@ export function inferMuscleGroupTags(
     animationType === 'roller-thoracic' ||
     animationType === 'swan-prep' ||
     animationType === 'childs-pose' ||
+    animationType === 'arm-circles' ||
+    animationType === 'torso-twist' ||
+    animationType === 'overhead-reach' ||
     /shoulder|delt|chest|pec|back|lat|bicep|tricep|arm|upper|thoracic|spine/.test(lower)
   ) {
     inferred.add('upper');

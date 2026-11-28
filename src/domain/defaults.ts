@@ -127,27 +127,73 @@ export const DEFAULT_EXERCISES: readonly Exercise[] = [
   },
 ];
 
-export const WARMUP_ITEM: Exercise = {
-  id: 'phase-warmup',
-  name: 'Warm-Up: Arm Circles & Mobility',
-  muscleGroup: 'Shoulders • Thoracic Spine • Elbows',
-  muscleGroups: ['upper', 'lower', 'abs'],
-  durations: [10, 15, 20],
-  requiredEquipment: [],
-  styles: ['mobility'],
-  equipment: {
-    kind: 'bodyweight',
-    label: 'Bodyweight Mobility',
+export const WARMUP_ITEMS: readonly Exercise[] = [
+  {
+    id: 'phase-warmup-arm-circles',
+    name: 'Warm-Up: Arm Circles',
+    muscleGroup: 'Shoulders • Rotator Cuff • Upper Back',
+    muscleGroups: ['upper', 'lower', 'abs'],
+    durations: [10, 15, 20],
+    requiredEquipment: [],
+    styles: ['mobility'],
+    equipment: {
+      kind: 'bodyweight',
+      label: 'Bodyweight Mobility',
+    },
+    animationType: 'arm-circles',
+    active: true,
+    steps: [
+      'Stand tall with feet hip-width apart and extend both arms straight out to your sides at shoulder height.',
+      'Draw large, smooth forward circles through your full pain-free shoulder range for 20 seconds.',
+      'Reverse direction cleanly for the final 20 seconds while keeping your ribs stacked over your hips.',
+    ],
+    tip: 'Keep your neck relaxed and shoulders down away from your ears as the circles open up.',
   },
-  animationType: 'lateral-raise',
-  active: true,
-  steps: [
-    'Perform 40 seconds of large, smooth forward and backward arm circles to warm up the shoulder capsules.',
-    'Do 40 seconds of torso twists and scapular squeezes (pulling elbows back gently).',
-    'Finish with 40 seconds of light bodyweight overhead reaches to prepare for your weights.',
-  ],
-  tip: 'Move smoothly through your full pain-free range of motion.',
-};
+  {
+    id: 'phase-warmup-torso-twist',
+    name: 'Warm-Up: Torso Twists & Scapular Squeezes',
+    muscleGroup: 'Thoracic Spine • Obliques • Upper Back',
+    muscleGroups: ['upper', 'lower', 'abs'],
+    durations: [10, 15, 20],
+    requiredEquipment: [],
+    styles: ['mobility'],
+    equipment: {
+      kind: 'bodyweight',
+      label: 'Bodyweight Mobility',
+    },
+    animationType: 'torso-twist',
+    active: true,
+    steps: [
+      'Stand tall with elbows bent at 90 degrees near shoulder height and hips squared gently forward.',
+      'Exhale to rotate your ribcage smoothly to one side while drawing your shoulder blades gently together.',
+      'Flow smoothly through center to the opposite side without forcing your lower back.',
+    ],
+    tip: 'Lead each rotation from your mid-back and chest rather than swinging your hips.',
+  },
+  {
+    id: 'phase-warmup-overhead-reach',
+    name: 'Warm-Up: Overhead Reaches',
+    muscleGroup: 'Shoulders • Lats • Thoracic Extension',
+    muscleGroups: ['upper', 'lower', 'abs'],
+    durations: [10, 15, 20],
+    requiredEquipment: [],
+    styles: ['mobility'],
+    equipment: {
+      kind: 'bodyweight',
+      label: 'Bodyweight Mobility',
+    },
+    animationType: 'overhead-reach',
+    active: true,
+    steps: [
+      'Start standing tall with arms relaxed at your sides and core lightly braced.',
+      'Inhale to sweep both arms out and overhead until your fingertips reach tall toward the ceiling.',
+      'Exhale to lower your arms smoothly back down to your sides with controlled shoulder rhythm.',
+    ],
+    tip: 'Reach tall through your fingertips without flaring your lower ribs forward.',
+  },
+];
+
+export const WARMUP_ITEM: Exercise = WARMUP_ITEMS[0]!;
 
 export const COOLDOWN_ITEM: Exercise = {
   id: 'phase-cooldown',

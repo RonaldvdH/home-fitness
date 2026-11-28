@@ -8,7 +8,7 @@ import {
   COOLDOWN_ITEM,
   DEFAULT_EXERCISES,
   DEFAULT_SPACES,
-  WARMUP_ITEM,
+  WARMUP_ITEMS,
 } from '../src/domain/defaults';
 import {
   generateWorkoutPreset,
@@ -123,7 +123,9 @@ describe('catalog & tag contracts', () => {
       assertValidExerciseContract(ex);
     }
 
-    assertValidExerciseContract(WARMUP_ITEM);
+    for (const warmup of WARMUP_ITEMS) {
+      assertValidExerciseContract(warmup);
+    }
     assertValidExerciseContract(COOLDOWN_ITEM);
   });
 

@@ -59,6 +59,9 @@ const MOTION_GUIDE_JOINTS: Record<AnimationId, readonly MotionGuideJoint[]> = {
   'cat-cow': ['chest'],
   'worlds-greatest-stretch': ['rightHand'],
   'childs-pose': ['chest'],
+  'arm-circles': ['leftHand', 'rightHand'],
+  'torso-twist': ['leftHand', 'rightHand'],
+  'overhead-reach': ['leftHand', 'rightHand'],
 };
 
 function readMotionGuidePoint(pose: RigPose3D, joint: MotionGuideJoint): Vec3 {
