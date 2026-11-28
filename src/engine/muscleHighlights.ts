@@ -176,6 +176,9 @@ export const ANIMATION_MUSCLE_HIGHLIGHTS: Record<AnimationId, AnimationMuscleSpe
   'cat-cow': { primary: ['core', 'chestBack'], secondary: ['shoulders'] },
   'worlds-greatest-stretch': { primary: ['glutes', 'thighs'], secondary: ['chestBack', 'core'] },
   'childs-pose': { primary: ['chestBack', 'core'], secondary: ['glutes', 'shoulders'] },
+  'arm-circles': { primary: ['shoulders'], secondary: ['upperArms', 'chestBack'] },
+  'torso-twist': { primary: ['core', 'chestBack'], secondary: ['shoulders'] },
+  'overhead-reach': { primary: ['shoulders', 'chestBack'], secondary: ['upperArms', 'core'] },
 };
 
 const KEYWORD_MATCHERS: readonly { pattern: RegExp; region: BodyRegion }[] = [

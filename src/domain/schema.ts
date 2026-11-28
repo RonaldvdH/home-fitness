@@ -47,6 +47,9 @@ export const ANIMATION_IDS = [
   'cat-cow',
   'worlds-greatest-stretch',
   'childs-pose',
+  'arm-circles',
+  'torso-twist',
+  'overhead-reach',
 ] as const;
 
 export type AnimationId = (typeof ANIMATION_IDS)[number];

@@ -77,7 +77,8 @@ export function createVoiceCoach(initialEnabled = true): VoiceCoach {
           rate,
         );
       } else if (step.phase === 'WARM-UP') {
-        speak('Warm up. Arm circles and mobility.', rate);
+        const cleanName = step.exercise.name.replace(/^Warm-Up:\s*/i, '');
+        speak(`Warm up. ${cleanName}.`, rate);
       } else {
         speak('Cool down. Breathe deeply and stretch.', 0.94);
       }

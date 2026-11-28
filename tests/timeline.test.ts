@@ -27,9 +27,15 @@ describe('buildCircuitTimeline', () => {
       includeCooldown: true,
     });
 
-    expect(timeline[0]?.phase).toBe('WARM-UP');
-    expect(timeline[0]?.duration).toBe(120);
-    expect(timeline[0]?.exercise.equipment.kind).toBe('bodyweight');
+    const warmupSteps = timeline.filter((s) => s.phase === 'WARM-UP');
+    expect(warmupSteps).toHaveLength(3);
+    expect(warmupSteps.map((s) => s.duration)).toEqual([40, 40, 40]);
+    expect(warmupSteps.map((s) => s.exercise.animationType)).toEqual([
+      'arm-circles',
+      'torso-twist',
+      'overhead-reach',
+    ]);
+    expect(warmupSteps.every((s) => s.exercise.equipment.kind === 'bodyweight')).toBe(true);
     expect(timeline[timeline.length - 1]?.phase).toBe('COOL-DOWN');
     expect(timeline[timeline.length - 1]?.duration).toBe(60);
 

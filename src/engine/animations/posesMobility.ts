@@ -5,7 +5,7 @@
  */
 
 import type { AnimationId } from '../../domain/schema';
-import { lerp, type AnimationDefinition } from './math';
+import { lerp, STANDING_BASE, type AnimationDefinition } from './math';
 
 export const MOBILITY_ANIMATIONS: Partial<Record<AnimationId, AnimationDefinition>> = {
   'cat-cow': {
@@ -152,6 +152,80 @@ export const MOBILITY_ANIMATIONS: Partial<Record<AnimationId, AnimationDefinitio
           dumbbellAngleDeg: 0,
         },
         motionGuidePath: 'M 178 218 L 178 210',
+      };
+    },
+  },
+
+  'arm-circles': {
+    id: 'arm-circles',
+    label: 'Warm-Up: Arm Circles',
+    view: 'front',
+    cues: ['Circle Forward Smooth', 'Open Shoulders', 'Reverse Backward', 'Keep Ribs Tall'],
+    breathCues: ['Inhale Open', 'Inhale Wide', 'Exhale Reverse', 'Exhale Smooth'],
+    computePose: (p) => {
+      const theta = p * Math.PI * 2;
+      const dy = Math.sin(theta) * 24;
+      const dx = Math.cos(theta) * 10;
+      const lEl = { x: 108 + dx * 0.5, y: 96 + dy * 0.5 };
+      const lHd = { x: 78 + dx, y: 96 + dy };
+      const rEl = { x: 212 - dx * 0.5, y: 96 + dy * 0.5 };
+      const rHd = { x: 242 - dx, y: 96 + dy };
+      return {
+        ...STANDING_BASE,
+        leftArm: { shoulder: { x: 140, y: 94 }, elbow: lEl, hand: lHd, dumbbellAngleDeg: 0 },
+        rightArm: { shoulder: { x: 180, y: 94 }, elbow: rEl, hand: rHd, dumbbellAngleDeg: 0 },
+        motionGuidePath: 'M 88 96 A 10 24 0 1 1 87.9 95.5 M 232 96 A 10 24 0 1 0 232.1 95.5',
+      };
+    },
+  },
+
+  'torso-twist': {
+    id: 'torso-twist',
+    label: 'Warm-Up: Torso Twists & Scapular Squeezes',
+    view: 'front',
+    cues: ['Rotate Ribcage', 'Squeeze Shoulder Blades', 'Switch Smoothly', 'Keep Hips Square'],
+    breathCues: ['Exhale Twist', 'Exhale Squeeze', 'Inhale Center', 'Exhale Other Side'],
+    computePose: (p) => {
+      const angle = lerp(-0.58, 0.58, p);
+      const cosA = Math.cos(angle);
+      const sinA = Math.sin(angle);
+      const lSh = { x: 160 - 20 * cosA, y: 94 - 2 * sinA };
+      const rSh = { x: 160 + 20 * cosA, y: 94 + 2 * sinA };
+      const lEl = { x: lSh.x - 24 * cosA, y: 100 - 3 * sinA };
+      const lHd = { x: lEl.x - 10 * cosA, y: 88 - 2 * sinA };
+      const rEl = { x: rSh.x + 24 * cosA, y: 100 + 3 * sinA };
+      const rHd = { x: rEl.x + 10 * cosA, y: 88 + 2 * sinA };
+      return {
+        ...STANDING_BASE,
+        head: { x: 160 + sinA * 6, y: 62 },
+        clavicleStart: lSh,
+        clavicleEnd: rSh,
+        leftArm: { shoulder: lSh, elbow: lEl, hand: lHd, dumbbellAngleDeg: 0 },
+        rightArm: { shoulder: rSh, elbow: rEl, hand: rHd, dumbbellAngleDeg: 0 },
+        motionGuidePath: 'M 106 88 Q 160 76 214 88',
+      };
+    },
+  },
+
+  'overhead-reach': {
+    id: 'overhead-reach',
+    label: 'Warm-Up: Bodyweight Overhead Reaches',
+    view: 'front',
+    cues: ['Sweep Arms Wide', 'Reach Tall Overhead', 'Lower With Control', 'Keep Ribs Stacked'],
+    breathCues: ['Inhale Sweep Up', 'Inhale Reach Tall', 'Exhale Lower', 'Exhale Relax'],
+    computePose: (p) => {
+      const theta = lerp(0.18, 2.94, p);
+      const lSh = { x: 140, y: 94 };
+      const rSh = { x: 180, y: 94 };
+      const lEl = { x: lSh.x - Math.sin(theta) * 30, y: lSh.y + Math.cos(theta) * 30 };
+      const lHd = { x: lEl.x - Math.sin(theta) * 28, y: lEl.y + Math.cos(theta) * 28 };
+      const rEl = { x: rSh.x + Math.sin(theta) * 30, y: rSh.y + Math.cos(theta) * 30 };
+      const rHd = { x: rEl.x + Math.sin(theta) * 28, y: rEl.y + Math.cos(theta) * 28 };
+      return {
+        ...STANDING_BASE,
+        leftArm: { shoulder: lSh, elbow: lEl, hand: lHd, dumbbellAngleDeg: 0 },
+        rightArm: { shoulder: rSh, elbow: rEl, hand: rHd, dumbbellAngleDeg: 0 },
+        motionGuidePath: 'M 129 151 Q 78 94 128 37 M 191 151 Q 242 94 192 37',
       };
     },
   },
