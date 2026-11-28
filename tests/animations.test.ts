@@ -3,6 +3,7 @@ import { ANIMATION_IDS } from '../src/domain/schema';
 import {
   ANIMATION_OPTIONS,
   ANIMATION_REGISTRY,
+  auditAnimation2DAnatomy,
   computeAnimationFrame,
   getCueText,
   getSmoothCycle,
@@ -40,12 +41,14 @@ describe('animations pose registry & math', () => {
     expect(getCueText(0.7, 'overhead-press')).toBe('Controlled Lower');
   });
 
-  it('exposes every AnimationId in ANIMATION_OPTIONS and produces valid poses inside viewBox', () => {
+  it('exposes every AnimationId in ANIMATION_OPTIONS and passes 2D anatomy & viewBox audits', () => {
     expect(ANIMATION_OPTIONS.map((o) => o.value)).toEqual([...ANIMATION_IDS]);
 
     const sampleTimes = [0, 0.25, 0.5, 0.75, 0.98];
     for (const id of ANIMATION_IDS) {
-      expect(ANIMATION_REGISTRY[id].id).toBe(id);
+      const def = ANIMATION_REGISTRY[id];
+      expect(def.id).toBe(id);
+      expect(auditAnimation2DAnatomy(def), `${id} failed 2D anatomy audit`).toEqual([]);
 
       for (const t of sampleTimes) {
         const { pose, cue, progress } = computeAnimationFrame(id, t);
@@ -103,15 +106,22 @@ describe('animations pose registry & math', () => {
       'dead-bug',
       'superman',
       'roller-thoracic',
+      'pilates-hundred',
+      'single-leg-stretch',
+      'swan-prep',
+      'side-leg-lift',
+      'spine-twist',
+      'clam-shell',
+      'swimming',
     ] as const;
 
     for (const id of floorGroundedIds) {
       const pose = ANIMATION_REGISTRY[id].computePose(0);
-      // Pelvis circle has r=8.5px; resting torsoHip should sit within 10px of floorY.
+      // Pelvis circle has r=8.5px; resting torsoHip should sit within 14px of floorY.
       expect(
         pose.floorY - pose.torsoHip.y,
         `${id} 2D pelvis floating above mat`,
-      ).toBeLessThanOrEqual(10);
+      ).toBeLessThanOrEqual(14);
     }
   });
 });

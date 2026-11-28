@@ -141,7 +141,7 @@ export const PILATES_EXERCISES: readonly Exercise[] = [
     requiredEquipment: ['foam-roller', 'floor'],
     styles: ['pilates', 'mobility'],
     equipment: { kind: 'foam-roller', label: 'Foam Roller • Pilates Mat' },
-    animationType: 'dead-bug',
+    animationType: 'roller-core-march',
     active: true,
     steps: [
       'Lie lengthwise on a foam roller supporting your head and tailbone, with knees bent and fingertips lightly on the floor.',

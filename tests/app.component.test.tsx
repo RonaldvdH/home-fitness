@@ -241,4 +241,29 @@ describe('<App /> integration flows', () => {
 
     store.destroy();
   });
+
+  it('flags equipment/animation prop mismatches inside Add Exercise modal and clears when aligned', async () => {
+    const store = createWorkoutStore({ storage: createMemoryAdapter() });
+    render(<App store={store} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add Exercise' }));
+    const animSelect = (await screen.findByLabelText(
+      '60 FPS Animation Template',
+      {},
+      { timeout: 5000 },
+    )) as HTMLSelectElement;
+
+    // Default Overhead Press + Dumbbells has no prop mismatch warning
+    expect(screen.queryByTestId('exercise-equipment-warning')).toBeNull();
+
+    // Selecting Foam Roller equipment while Overhead Press is chosen surfaces a clear warning
+    fireEvent.click(screen.getByRole('button', { name: 'Foam Roller' }));
+    expect(screen.getByTestId('exercise-equipment-warning').textContent).toContain('Foam Roller');
+
+    // Switching animation template to Foam Roller Core March resolves the mismatch
+    fireEvent.change(animSelect, { target: { value: 'roller-core-march' } });
+    expect(screen.queryByTestId('exercise-equipment-warning')).toBeNull();
+
+    store.destroy();
+  });
 });

@@ -165,6 +165,7 @@ export const ANIMATION_MUSCLE_HIGHLIGHTS: Record<AnimationId, AnimationMuscleSpe
   'roller-thoracic': { primary: ['chestBack'], secondary: ['shoulders'] },
   'roller-quad': { primary: ['thighs'], secondary: ['glutes'] },
   'roller-glute': { primary: ['glutes'], secondary: ['thighs'] },
+  'roller-core-march': { primary: ['core'], secondary: ['thighs', 'glutes'] },
   'pilates-hundred': { primary: ['core'], secondary: ['shoulders', 'thighs'] },
   'single-leg-stretch': { primary: ['core'], secondary: ['thighs'] },
   'swan-prep': { primary: ['chestBack'], secondary: ['core', 'shoulders'] },

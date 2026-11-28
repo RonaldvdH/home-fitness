@@ -223,8 +223,13 @@ export const WALL_FLOOR_ROLLER_ANIMATIONS: Partial<Record<AnimationId, Animation
       'Exhale Slowly',
     ],
     computePose(p) {
-      const rElbow = { x: lerp(114, 78, p), y: lerp(186, 218, p) };
-      const rHand = { x: lerp(114, 48, p), y: lerp(152, 226, p) };
+      const armAngle = lerp(-1.54, -3.12, p);
+      const rSh = { x: 116, y: 227 };
+      const rElbow = { x: rSh.x + Math.cos(armAngle) * 38, y: rSh.y + Math.sin(armAngle) * 38 };
+      const rHand = {
+        x: rElbow.x + Math.cos(armAngle) * 34,
+        y: rElbow.y + Math.sin(armAngle) * 34,
+      };
       const rKnee = { x: lerp(192, 224, p), y: lerp(172, 220, p) };
       const rAnkle = { x: lerp(228, 266, p), y: lerp(172, 228, p) };
       return {

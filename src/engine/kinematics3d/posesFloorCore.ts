@@ -4,7 +4,16 @@
 
 import type { AnimationId } from '../../domain/schema';
 import { lerp } from '../animations/math';
-import { add3, buildSideFrame, lerp3, makeArm, makeLeg, normalize3, v3 } from './ik';
+import {
+  add3,
+  buildAnatomicalFrame,
+  buildSideFrame,
+  lerp3,
+  makeArm,
+  makeLeg,
+  normalize3,
+  v3,
+} from './ik';
 import { RIG_DIMENSIONS, type Animation3DDefinition } from './types';
 
 export const FLOOR_CORE_3D_ANIMATIONS: Partial<Record<AnimationId, Animation3DDefinition>> = {
@@ -142,8 +151,8 @@ export const FLOOR_CORE_3D_ANIMATIONS: Partial<Record<AnimationId, Animation3DDe
         ...f,
         leftArm: makeArm(f.lShoulder, v3(-0.05, RIG_DIMENSIONS.handFloorY, -0.22), v3(0, 0.1, -1)),
         rightArm: makeArm(f.rShoulder, v3(-0.05, RIG_DIMENSIONS.handFloorY, 0.22), v3(0, 0.1, 1)),
-        leftLeg: makeLeg(f.lHip, v3(ankleX, ankleY, -0.1), v3(0.2, 1, 0), toeDir),
-        rightLeg: makeLeg(f.rHip, v3(ankleX, ankleY, 0.1), v3(0.2, 1, 0), toeDir),
+        leftLeg: makeLeg(f.lHip, v3(ankleX, ankleY, -0.1), v3(-0.6, 0.8, 0), toeDir),
+        rightLeg: makeLeg(f.rHip, v3(ankleX, ankleY, 0.1), v3(-0.6, 0.8, 0), toeDir),
         cameraPreset: 'floor-low',
         prop: { kind: 'none' },
       };
@@ -154,18 +163,27 @@ export const FLOOR_CORE_3D_ANIMATIONS: Partial<Record<AnimationId, Animation3DDe
     id: 'russian-twist',
     cameraPreset: 'floor-three-quarter',
     computePose: (p) => {
-      // Seated twist grounded on the mat with genuine 3D torso rotation from right (-X) to left (+X).
+      // Seated twist grounded on the mat with genuine 3D torso rotation around the reclined spine axis.
       const twist = lerp(-0.85, 0.85, p);
       const pelvis = v3(0, 0.09, -0.05);
       const chest = v3(0, 0.42, -0.36);
       const head = v3(0, 0.61, -0.42);
 
-      const cosT = Math.cos(twist);
-      const sinT = Math.sin(twist);
-      const shW = RIG_DIMENSIONS.shoulderHalfWidth;
-      // Twisting toward +X (athlete's left) pulls the left shoulder back (-Z) and brings the right shoulder forward (+Z).
-      const lShoulder = v3(chest.x + shW * cosT, chest.y - 0.02, chest.z - shW * sinT);
-      const rShoulder = v3(chest.x - shW * cosT, chest.y - 0.02, chest.z + shW * sinT);
+      const pelvisFwd = normalize3(v3(0, 0.685, 0.728));
+      const chestFwd = normalize3(
+        add3(
+          v3(Math.sin(twist), 0, 0),
+          v3(0, pelvisFwd.y * Math.cos(twist), pelvisFwd.z * Math.cos(twist)),
+        ),
+      );
+      const f = buildAnatomicalFrame({
+        pelvis,
+        chest,
+        head,
+        pelvisForward: pelvisFwd,
+        chestForward: chestFwd,
+        headForward: normalize3(v3(Math.sin(twist * 0.6), -0.1, Math.cos(twist * 0.6))),
+      });
 
       // Both hands carry a single dumbbell clearly in front of chest, swinging cleanly side to side.
       const dbCenter = v3(Math.sin(twist) * 0.39, 0.33, 0.02 + Math.cos(twist) * 0.13);
@@ -173,20 +191,17 @@ export const FLOOR_CORE_3D_ANIMATIONS: Partial<Record<AnimationId, Animation3DDe
       const rHand = add3(dbCenter, v3(-0.06, -0.01, 0));
 
       return {
-        pelvis,
-        chest,
-        head,
-        headForward: normalize3(v3(Math.sin(twist * 0.6), -0.1, Math.cos(twist * 0.6))),
-        leftArm: makeArm(lShoulder, lHand, v3(0.45, -0.55, 0.7), v3(0, 1, 0)),
-        rightArm: makeArm(rShoulder, rHand, v3(-0.45, -0.55, 0.7), v3(0, 1, 0)),
+        ...f,
+        leftArm: makeArm(f.lShoulder, lHand, v3(0.45, -0.55, 0.7), v3(0, 1, 0)),
+        rightArm: makeArm(f.rShoulder, rHand, v3(-0.45, -0.55, 0.7), v3(0, 1, 0)),
         leftLeg: makeLeg(
-          v3(0.11, 0.09, -0.02),
+          f.lHip,
           v3(0.14, RIG_DIMENSIONS.footSoleY, 0.56),
           v3(0.1, 1, 0),
           v3(0, 0.75, 0.66),
         ),
         rightLeg: makeLeg(
-          v3(-0.11, 0.09, -0.02),
+          f.rHip,
           v3(-0.14, RIG_DIMENSIONS.footSoleY, 0.56),
           v3(-0.1, 1, 0),
           v3(0, 0.75, 0.66),
@@ -234,20 +249,27 @@ export const FLOOR_CORE_3D_ANIMATIONS: Partial<Record<AnimationId, Animation3DDe
       const chest = v3(-0.32, 0.54, 0);
       const pelvis = v3(0.12, 0.44, 0);
       const head = v3(-0.52, 0.6, 0);
-      const f = buildSideFrame(pelvis, chest, head, v3(-0.4, -0.9, 0));
+      const f = buildAnatomicalFrame({
+        pelvis,
+        chest,
+        head,
+        pelvisForward: v3(0, -1, 0),
+        headForward: v3(-0.4, -0.9, 0),
+      });
 
-      // Right hand lifts cleanly off the floor to tap left shoulder while left arm holds solid plank.
-      const rHand = lerp3(v3(-0.32, RIG_DIMENSIONS.handFloorY, 0.19), v3(-0.33, 0.5, -0.16), p);
+      // Prone with head at -X places left side on +Z (camera side) and right side on -Z.
+      // Left hand lifts cleanly off the floor to tap right shoulder while right arm holds solid plank.
+      const lHand = lerp3(v3(-0.32, RIG_DIMENSIONS.handFloorY, 0.19), v3(-0.33, 0.5, -0.16), p);
       return {
         ...f,
-        leftArm: makeArm(
-          f.lShoulder,
+        leftArm: makeArm(f.lShoulder, lHand, v3(0.4, -0.6, 0.7)),
+        rightArm: makeArm(
+          f.rShoulder,
           v3(-0.32, RIG_DIMENSIONS.handFloorY, -0.18),
           v3(0.5, 0, -0.8),
         ),
-        rightArm: makeArm(f.rShoulder, rHand, v3(0.4, -0.6, 0.7)),
-        leftLeg: makeLeg(f.lHip, v3(0.86, 0.08, -0.16), v3(0, -0.5, -0.2), v3(-0.2, -0.98, 0)),
-        rightLeg: makeLeg(f.rHip, v3(0.86, 0.08, 0.16), v3(0, -0.5, 0.2), v3(-0.2, -0.98, 0)),
+        leftLeg: makeLeg(f.lHip, v3(0.86, 0.08, 0.16), v3(0, -0.5, 0.2), v3(-0.2, -0.98, 0)),
+        rightLeg: makeLeg(f.rHip, v3(0.86, 0.08, -0.16), v3(0, -0.5, -0.2), v3(-0.2, -0.98, 0)),
         cameraPreset: 'floor-three-quarter',
         prop: { kind: 'none' },
       };
@@ -264,22 +286,28 @@ export const FLOOR_CORE_3D_ANIMATIONS: Partial<Record<AnimationId, Animation3DDe
       const chest = v3(-0.32 + xShift, chestY, 0);
       const pelvis = v3(0.13 + xShift, pelvisY, 0);
       const head = v3(-0.52 + xShift, chestY + 0.05, 0);
-      const f = buildSideFrame(pelvis, chest, head, v3(-0.3, -0.95, 0));
+      const f = buildAnatomicalFrame({
+        pelvis,
+        chest,
+        head,
+        pelvisForward: v3(0, -1, 0),
+        headForward: v3(-0.3, -0.95, 0),
+      });
 
       return {
         ...f,
         leftArm: makeArm(
           f.lShoulder,
-          v3(-0.32, RIG_DIMENSIONS.handFloorY, -0.24),
-          v3(0.65, 0.35, -0.7),
-        ),
-        rightArm: makeArm(
-          f.rShoulder,
           v3(-0.32, RIG_DIMENSIONS.handFloorY, 0.24),
           v3(0.65, 0.35, 0.7),
         ),
-        leftLeg: makeLeg(f.lHip, v3(0.86, 0.08, -0.13), v3(0, -1, 0), v3(-0.2, -0.98, 0)),
-        rightLeg: makeLeg(f.rHip, v3(0.86, 0.08, 0.13), v3(0, -1, 0), v3(-0.2, -0.98, 0)),
+        rightArm: makeArm(
+          f.rShoulder,
+          v3(-0.32, RIG_DIMENSIONS.handFloorY, -0.24),
+          v3(0.65, 0.35, -0.7),
+        ),
+        leftLeg: makeLeg(f.lHip, v3(0.86, 0.08, 0.13), v3(0, -1, 0), v3(-0.2, -0.98, 0)),
+        rightLeg: makeLeg(f.rHip, v3(0.86, 0.08, -0.13), v3(0, -1, 0), v3(-0.2, -0.98, 0)),
         cameraPreset: 'floor-three-quarter',
         prop: { kind: 'none' },
       };
@@ -293,24 +321,26 @@ export const FLOOR_CORE_3D_ANIMATIONS: Partial<Record<AnimationId, Animation3DDe
       const chest = v3(-0.22, 0.48, 0);
       const pelvis = v3(0.24, 0.47, 0);
       const head = v3(-0.42, 0.53, 0);
-      const f = buildSideFrame(pelvis, chest, head, v3(-0.5, -0.85, 0));
+      const f = buildAnatomicalFrame({
+        pelvis,
+        chest,
+        head,
+        pelvisForward: v3(0, -1, 0),
+        headForward: v3(-0.5, -0.85, 0),
+      });
 
-      // Right arm reaches forward (-X), left leg extends straight back (+X).
-      const rHand = lerp3(v3(-0.22, RIG_DIMENSIONS.handFloorY, 0.18), v3(-0.74, 0.52, 0.16), p);
-      const lAnkle = lerp3(v3(0.56, RIG_DIMENSIONS.footSoleY, -0.12), v3(1.02, 0.5, -0.11), p);
+      // Right arm (far -Z) reaches forward (-X), left leg (near +Z) extends straight back (+X).
+      const rHand = lerp3(v3(-0.22, RIG_DIMENSIONS.handFloorY, -0.18), v3(-0.74, 0.52, -0.16), p);
+      const lAnkle = lerp3(v3(0.56, RIG_DIMENSIONS.footSoleY, 0.12), v3(1.02, 0.5, 0.11), p);
 
       return {
         ...f,
-        leftArm: makeArm(
-          f.lShoulder,
-          v3(-0.22, RIG_DIMENSIONS.handFloorY, -0.18),
-          v3(0.5, 0, -0.8),
-        ),
-        rightArm: makeArm(f.rShoulder, rHand, v3(0.2, -0.9, 0.4)),
+        leftArm: makeArm(f.lShoulder, v3(-0.22, RIG_DIMENSIONS.handFloorY, 0.18), v3(0.5, 0, 0.8)),
+        rightArm: makeArm(f.rShoulder, rHand, v3(0.2, -0.9, -0.4)),
         leftLeg: makeLeg(f.lHip, lAnkle, v3(-0.2, -0.95, 0), v3(0.95, -0.25, 0)),
         rightLeg: makeLeg(
           f.rHip,
-          v3(0.56, RIG_DIMENSIONS.footSoleY, 0.12),
+          v3(0.56, RIG_DIMENSIONS.footSoleY, -0.12),
           v3(-0.25, -0.95, 0),
           v3(1, 0, 0),
         ),
@@ -328,16 +358,22 @@ export const FLOOR_CORE_3D_ANIMATIONS: Partial<Record<AnimationId, Animation3DDe
       const pelvis = v3(0.08, 0.09, 0);
       const chest = v3(-0.37, 0.095 + lift, 0);
       const head = v3(-0.56, 0.115 + lift * 1.35, 0);
-      const f = buildSideFrame(pelvis, chest, head, v3(-0.8, -0.5, 0));
+      const f = buildAnatomicalFrame({
+        pelvis,
+        chest,
+        head,
+        pelvisForward: v3(0, -1, 0),
+        headForward: v3(-0.65, -0.76, 0),
+      });
 
       const handY = Math.max(RIG_DIMENSIONS.handFloorY, 0.05 + lift * 1.9);
       const ankleY = Math.max(RIG_DIMENSIONS.footSoleY, 0.05 + lift * 1.5);
       return {
         ...f,
-        leftArm: makeArm(f.lShoulder, v3(-0.84, handY, -0.22), v3(0, 0.25, -0.95)),
-        rightArm: makeArm(f.rShoulder, v3(-0.84, handY, 0.22), v3(0, 0.25, 0.95)),
-        leftLeg: makeLeg(f.lHip, v3(0.89, ankleY, -0.13), v3(0, -0.2, -0.95), v3(1, 0.2, 0)),
-        rightLeg: makeLeg(f.rHip, v3(0.89, ankleY, 0.13), v3(0, -0.2, 0.95), v3(1, 0.2, 0)),
+        leftArm: makeArm(f.lShoulder, v3(-0.84, handY, 0.22), v3(0, -0.3, 0.95)),
+        rightArm: makeArm(f.rShoulder, v3(-0.84, handY, -0.22), v3(0, -0.3, -0.95)),
+        leftLeg: makeLeg(f.lHip, v3(0.89, ankleY, 0.13), v3(0, -0.9, 0.2), v3(1, 0.2, 0)),
+        rightLeg: makeLeg(f.rHip, v3(0.89, ankleY, -0.13), v3(0, -0.9, -0.2), v3(1, 0.2, 0)),
         cameraPreset: 'floor-low',
         prop: { kind: 'none' },
       };

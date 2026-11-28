@@ -13,7 +13,15 @@ import { UPPER_LOWER_3D_ANIMATIONS } from './posesUpperLower';
 import type { Animation3DDefinition, Animation3DFrame, Vec3 } from './types';
 
 export {
+  ANATOMY_SAMPLE_PHASES,
+  auditAnimation3DDefinition,
+  auditPose3DAnatomy,
+  checkEquipmentAnimationCompatibility,
+  type AnatomyIssue,
+} from './anatomyAudit';
+export {
   add3,
+  buildAnatomicalFrame,
   collectJointPositions,
   cross3,
   dist3,

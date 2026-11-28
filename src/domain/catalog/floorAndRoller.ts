@@ -231,7 +231,7 @@ export const FOAM_ROLLER_EXERCISES: readonly Exercise[] = [
       kind: 'foam-roller',
       label: 'Foam Roller • Floor / Mat',
     },
-    animationType: 'dead-bug',
+    animationType: 'roller-core-march',
     active: true,
     steps: [
       'Lie lengthwise along a full-length foam roller (or hold a shorter roller between hand and knee) with spine neutral.',

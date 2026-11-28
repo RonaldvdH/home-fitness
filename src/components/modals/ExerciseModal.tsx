@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { inferMuscleGroupTags } from '../../domain/migrations';
 import {
   EQUIPMENT_TAG_LABELS,
@@ -12,6 +12,10 @@ import {
   type WorkoutDurationMin,
 } from '../../domain/schema';
 import { ANIMATION_OPTIONS } from '../../engine/animations';
+import {
+  checkEquipmentAnimationCompatibility,
+  computeAnimation3DFrame,
+} from '../../engine/kinematics3d';
 import type { ExerciseFormInput } from '../../state/workoutStore';
 import { ModalDialog } from './ModalDialog';
 
@@ -112,6 +116,11 @@ export function ExerciseModal({ open, editingExercise, onClose, onSave }: Exerci
       return EQUIPMENT_TAGS.filter((t) => next.has(t));
     });
   };
+
+  const compatibilityWarnings = useMemo(() => {
+    const propKind = computeAnimation3DFrame(animationType, 0.5).pose.prop.kind;
+    return checkEquipmentAnimationCompatibility(requiredEquipment, propKind);
+  }, [animationType, requiredEquipment]);
 
   const handleSubmit = (event: SubmitEvent): void => {
     event.preventDefault();
@@ -288,6 +297,17 @@ export function ExerciseModal({ open, editingExercise, onClose, onSave }: Exerci
           <p class="text-[11px] text-slate-500 mt-1">
             Leave empty for standing bodyweight exercises eligible in every Space.
           </p>
+          {compatibilityWarnings.length > 0 && (
+            <div
+              role="status"
+              data-testid="exercise-equipment-warning"
+              class="mt-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200 space-y-1"
+            >
+              {compatibilityWarnings.map((warning) => (
+                <p key={warning}>{warning}</p>
+              ))}
+            </div>
+          )}
         </div>
 
         <div>

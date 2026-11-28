@@ -10,6 +10,7 @@ export type MotionGuideJoint =
   | 'leftHand'
   | 'rightHand'
   | 'midHand'
+  | 'leftKnee'
   | 'rightKnee'
   | 'leftAnkle'
   | 'rightAnkle'
@@ -33,7 +34,7 @@ const MOTION_GUIDE_JOINTS: Record<AnimationId, readonly MotionGuideJoint[]> = {
   'leg-raise': ['leftAnkle', 'rightAnkle'],
   'russian-twist': ['midHand'],
   'dead-bug': ['rightHand', 'leftAnkle'],
-  'plank-tap': ['rightHand'],
+  'plank-tap': ['leftHand'],
   'push-up': ['chest'],
   'bird-dog': ['rightHand', 'leftAnkle'],
   superman: ['rightHand', 'rightAnkle'],
@@ -47,12 +48,13 @@ const MOTION_GUIDE_JOINTS: Record<AnimationId, readonly MotionGuideJoint[]> = {
   'roller-thoracic': ['head'],
   'roller-quad': ['pelvis'],
   'roller-glute': ['pelvis'],
+  'roller-core-march': ['leftKnee', 'rightKnee'],
   'pilates-hundred': ['leftHand', 'rightHand'],
   'single-leg-stretch': ['leftAnkle', 'rightAnkle'],
   'swan-prep': ['chest'],
-  'side-leg-lift': ['rightAnkle'],
+  'side-leg-lift': ['leftAnkle'],
   'spine-twist': ['leftHand', 'rightHand'],
-  'clam-shell': ['rightKnee'],
+  'clam-shell': ['leftKnee'],
   swimming: ['rightHand', 'leftAnkle'],
   'cat-cow': ['chest'],
   'worlds-greatest-stretch': ['rightHand'],
@@ -67,6 +69,8 @@ function readMotionGuidePoint(pose: RigPose3D, joint: MotionGuideJoint): Vec3 {
       return pose.rightArm.hand;
     case 'midHand':
       return scale3(add3(pose.leftArm.hand, pose.rightArm.hand), 0.5);
+    case 'leftKnee':
+      return pose.leftLeg.knee;
     case 'rightKnee':
       return pose.rightLeg.knee;
     case 'leftAnkle':
