@@ -151,8 +151,25 @@ export function AppModals({
         <HistoryModal
           open
           history={slice.history}
+          activeSpace={slice.activeSpace}
+          currentSettings={slice.activeRoutine.settings}
           onClose={closeModal}
           onLogManualSession={() => store.logManualSession()}
+          onApplyProgressionNudge={(nudge) => {
+            if (nudge.kind === 'weight') {
+              store.saveSpace({
+                id: slice.activeSpace.id,
+                name: slice.activeSpace.name,
+                availableEquipment: slice.activeSpace.availableEquipment,
+                dumbbellWeightKg: nudge.suggestedKg,
+                hasAdjustableWeights: slice.activeSpace.hasAdjustableWeights,
+              });
+            } else if (nudge.kind === 'duration') {
+              store.updateSettings({ workSec: nudge.suggestedWorkSec });
+            } else {
+              store.updateSettings({ rounds: nudge.suggestedRounds });
+            }
+          }}
         />
       )}
     </Suspense>

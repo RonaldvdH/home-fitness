@@ -45,6 +45,7 @@ export interface SpaceFormInput {
   name: string;
   availableEquipment: EquipmentTag[];
   dumbbellWeightKg: number;
+  hasAdjustableWeights?: boolean;
 }
 
 export type IdGenerator = (prefix: string) => string;
@@ -155,6 +156,7 @@ export function upsertSpaceInData(
       name: input.name,
       availableEquipment: input.availableEquipment,
       dumbbellWeightKg: input.dumbbellWeightKg,
+      hasAdjustableWeights: input.hasAdjustableWeights ?? existing?.hasAdjustableWeights,
     },
     data.spaces.length,
   );
@@ -218,7 +220,9 @@ export function createSessionRecord(
   source: SessionSource,
   nowMs: number,
   createId: IdGenerator,
+  context?: { space?: WorkoutSpace; style?: WorkoutStyle },
 ): SessionRecord {
+  const space = context?.space;
   return {
     id: createId('sess'),
     routineId: routine.id,
@@ -228,6 +232,12 @@ export function createSessionRecord(
     rounds: routine.settings.rounds,
     exerciseCount: routine.exercises.filter((e) => e.active).length,
     source,
+    ...(space ? { spaceId: space.id } : {}),
+    ...(context?.style ? { style: context.style } : {}),
+    ...(space?.availableEquipment.includes('dumbbells')
+      ? { dumbbellWeightKg: space.dumbbellWeightKg }
+      : {}),
+    workSec: routine.settings.workSec,
   };
 }
 

@@ -107,6 +107,8 @@ export interface WorkoutSpace {
   name: string;
   availableEquipment: EquipmentTag[];
   dumbbellWeightKg: number;
+  /** When true, progression nudges can suggest heavier dumbbells; otherwise nudges duration/rounds. */
+  hasAdjustableWeights?: boolean;
 }
 
 export interface Exercise {
@@ -125,6 +127,8 @@ export interface Exercise {
   workSecOverride?: number;
 }
 
+export type AudioTheme = 'auto' | 'classic' | 'chime';
+
 export interface WorkoutSettings {
   workSec: number;
   restSec: number;
@@ -133,6 +137,7 @@ export interface WorkoutSettings {
   includeCooldown: boolean;
   soundEnabled: boolean;
   voiceEnabled: boolean;
+  audioTheme?: AudioTheme;
   demoSpeed: number;
 }
 
@@ -155,6 +160,11 @@ export interface SessionRecord {
   rounds: number;
   exerciseCount: number;
   source: SessionSource;
+  /** Optional structured metadata for accurate per-Space & per-weight progression nudges. */
+  spaceId?: string;
+  style?: WorkoutStyle;
+  dumbbellWeightKg?: number;
+  workSec?: number;
 }
 
 export interface AppDataV4 {
@@ -185,6 +195,7 @@ export const DEFAULT_SETTINGS: WorkoutSettings = {
   includeCooldown: true,
   soundEnabled: true,
   voiceEnabled: true,
+  audioTheme: 'auto',
   demoSpeed: 1,
 };
 
