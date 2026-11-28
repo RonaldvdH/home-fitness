@@ -36,6 +36,7 @@ export const ANIMATION_IDS = [
   'roller-thoracic',
   'roller-quad',
   'roller-glute',
+  'roller-core-march',
   'pilates-hundred',
   'single-leg-stretch',
   'swan-prep',

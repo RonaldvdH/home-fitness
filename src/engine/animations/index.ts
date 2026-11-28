@@ -6,10 +6,12 @@
 import { ANIMATION_IDS, type AnimationId } from '../../domain/schema';
 import { getCueIndex, getSmoothCycle, type AnimationDefinition, type AthletePose } from './math';
 import { CORE_BAND_ANIMATIONS } from './posesCoreBands';
-import { PILATES_MOBILITY_ANIMATIONS } from './posesPilatesMobility';
+import { MOBILITY_ANIMATIONS } from './posesMobility';
+import { PILATES_ANIMATIONS } from './posesPilates';
 import { UPPER_LOWER_ANIMATIONS } from './posesUpperLower';
 import { WALL_FLOOR_ROLLER_ANIMATIONS } from './posesWallFloorRoller';
 
+export { auditAnimation2DAnatomy, type Anatomy2DIssue } from './anatomyAudit';
 export {
   getCueIndex,
   getSmoothCycle,
@@ -26,7 +28,8 @@ export const ANIMATION_REGISTRY: Record<AnimationId, AnimationDefinition> = {
   ...UPPER_LOWER_ANIMATIONS,
   ...CORE_BAND_ANIMATIONS,
   ...WALL_FLOOR_ROLLER_ANIMATIONS,
-  ...PILATES_MOBILITY_ANIMATIONS,
+  ...PILATES_ANIMATIONS,
+  ...MOBILITY_ANIMATIONS,
 } as Record<AnimationId, AnimationDefinition>;
 
 export const ANIMATION_OPTIONS: readonly { value: AnimationId; label: string }[] =

@@ -101,8 +101,8 @@ Keep modules strictly organized by responsibility:
 │   │   ├── presets.ts          # Thin public entrypoint re-exporting catalog + generator
 │   │   └── timeline.ts         # Pure timeline builder, duration calculation, MM:SS formatting
 │   ├── engine/
-│   │   ├── animations/         # Pure 60 FPS 2D SVG pose registry & easing math (`math`, `poses*`, `index`)
-│   │   ├── kinematics3d/       # Pure 3D kinematics, 2-bone IK & motion guides (`types`, `ik`, `poses*`, `motionGuides`, `index`)
+│   │   ├── animations/         # Pure 60 FPS 2D SVG pose registry, easing math & anatomy audit (`math`, `anatomyAudit`, `poses*`, `index`)
+│   │   ├── kinematics3d/       # Pure 3D kinematics, 2-bone IK, anatomy audit & motion guides (`types`, `ik`, `anatomyAudit`, `poses*`, `motionGuides`, `index`)
 │   │   ├── muscleHighlights.ts # Pure anatomical muscle-region highlight resolver & 2D/3D color tokens
 │   │   └── timer.ts            # Drift-free wall-clock timer state machine (injectable clock)
 │   ├── services/
@@ -156,11 +156,11 @@ Keep modules strictly organized by responsibility:
 │           └── HistoryModal.tsx
 └── tests/
     ├── architecture.test.ts    # Pure domain/engine, StorageAdapter, stage3d lazy boundary, 500-line ceiling & EXCEPTIONS sync
-    ├── catalog.contract.test.ts # Exercise catalog completeness, tag validity & Space matrix checks
+    ├── catalog.contract.test.ts # Exercise catalog completeness, tag validity, anatomy & equipment/prop checks
     ├── exercise-demonstrator.test.tsx # WebGL fallback, compact 2D, muscle coloring & 3D/2D toggle tests
     ├── foldable.test.ts        # Viewport Segments auto-detection & manual Floor Mode state machine
-    ├── kinematics3d.test.ts    # Pure 3D IK, floor clearance, supination & prop invariants (all 28 moves)
-    ├── muscle-highlights.test.ts # Dynamic muscle-region mapping & color specs across all 28 moves
+    ├── kinematics3d.test.ts    # Pure 3D IK, anatomical audit, grounding, supination & prop invariants (all AnimationIds)
+    ├── muscle-highlights.test.ts # Dynamic muscle-region mapping & color specs across all AnimationIds
     ├── modal-dialog.test.tsx   # Base UI Dialog rendering, close button & Escape dismissal
     ├── production-hardening.test.tsx # ErrorBoundary, storage alerts, and PWA update toast deferral
     ├── store-selector.test.tsx # `useStoreSelector` 1 Hz render isolation, injectable clock/IDs & toastQueue
@@ -187,6 +187,7 @@ Keep modules strictly organized by responsibility:
    - Any schema evolution must increment `SCHEMA_VERSION` in `src/domain/schema.ts` and preserve automatic lossless migration from all prior versions and JSON backups.
 5. **Adding a New Exercise or Animation**:
    - Animations: add the new key to `ANIMATION_IDS` in `src/domain/schema.ts` and implement its entries in both `src/engine/animations/` and `src/engine/kinematics3d/` (`ANIMATION_OPTIONS`, `ExerciseModal`, `tests/animations.test.ts`, and `tests/kinematics3d.test.ts` update automatically).
+   - **Mandatory Anatomical & Prop Verification**: build all 3D torso/pelvis/head frames with `buildAnatomicalFrame` in `src/engine/kinematics3d/ik.ts` (never hardcode left/right Z signs for prone or side-lying poses). Every new animation and catalog exercise is automatically audited by `auditAnimation3DDefinition` (right-handed torso/head orientation, zero backward knee hyperextension, bone/axial proportions, floor grounding, visor gimbal clearance), `auditAnimation2DAnatomy`, and `checkEquipmentAnimationCompatibility` in `tests/kinematics3d.test.ts`, `tests/animations.test.ts`, and `tests/catalog.contract.test.ts`.
    - Exercises: tag every catalog exercise with accurate `muscleGroups`, `durations`, `requiredEquipment`, `styles`, ≥ 3 clear steps, and a concise `tip` (enforced by `tests/catalog.contract.test.ts`).
 6. **Respect Narrow Mobile & Foldable Ergonomics**:
    - Design for `360px` unfolded mobile screens (e.g., Galaxy Z Flip) with **zero horizontal overflow** (enforced by `e2e/mobile-and-flows.spec.ts`). Always add `min-w-0` on CSS Grid/Flex children with truncating content.

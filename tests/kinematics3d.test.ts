@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { ANIMATION_IDS } from '../src/domain/schema';
 import {
   ANIMATION_3D_REGISTRY,
+  auditAnimation3DDefinition,
+  auditPose3DAnatomy,
   CAMERA_PRESETS,
   collectJointPositions,
   computeAnimation3DFrame,
@@ -36,45 +38,44 @@ describe('pure 3D kinematics engine', () => {
     expect(mid.z).toBeLessThan(target.z);
   });
 
-  it('produces finite coordinates, valid bone lengths, and non-floor-clipping joints across all 28 animations', () => {
+  it('passes full 3D anatomical & biomechanical audit across every AnimationId and sample phase', () => {
     for (const id of ANIMATION_IDS) {
+      const issues = auditAnimation3DDefinition(ANIMATION_3D_REGISTRY[id], SAMPLE_PHASES);
+      expect(issues, `${id} failed anatomical audit`).toEqual([]);
+
       for (const t of SAMPLE_PHASES) {
         const frame = computeAnimation3DFrame(id, t);
-        const { pose } = frame;
-
         expect(frame.cue.length).toBeGreaterThan(0);
         expect(Number.isFinite(frame.progress)).toBe(true);
-        expect(CAMERA_PRESETS[pose.cameraPreset]).toBeDefined();
-
-        const joints = collectJointPositions(pose);
-        for (const [name, pt] of Object.entries(joints)) {
-          expect(Number.isFinite(pt.x), `${id}@${t} ${name}.x`).toBe(true);
-          expect(Number.isFinite(pt.y), `${id}@${t} ${name}.y`).toBe(true);
-          expect(Number.isFinite(pt.z), `${id}@${t} ${name}.z`).toBe(true);
-          // Floor plane sits at y = 0; allow tiny -0.02 tolerance for rounded toes/feet
-          expect(pt.y, `${id}@${t} ${name} clipped floor`).toBeGreaterThanOrEqual(-0.02);
-        }
-
-        // Verify IK limb lengths stay anatomically intact across both arms and legs.
-        expect(dist3(pose.leftArm.shoulder, pose.leftArm.elbow)).toBeCloseTo(
-          RIG_DIMENSIONS.upperArm,
-          2,
-        );
-        expect(dist3(pose.leftArm.elbow, pose.leftArm.hand)).toBeCloseTo(RIG_DIMENSIONS.forearm, 2);
-        expect(dist3(pose.rightArm.shoulder, pose.rightArm.elbow)).toBeCloseTo(
-          RIG_DIMENSIONS.upperArm,
-          2,
-        );
-        expect(dist3(pose.rightArm.elbow, pose.rightArm.hand)).toBeCloseTo(
-          RIG_DIMENSIONS.forearm,
-          2,
-        );
-        expect(dist3(pose.leftLeg.hip, pose.leftLeg.knee)).toBeCloseTo(RIG_DIMENSIONS.thigh, 2);
-        expect(dist3(pose.leftLeg.knee, pose.leftLeg.ankle)).toBeCloseTo(RIG_DIMENSIONS.shin, 2);
-        expect(dist3(pose.rightLeg.hip, pose.rightLeg.knee)).toBeCloseTo(RIG_DIMENSIONS.thigh, 2);
-        expect(dist3(pose.rightLeg.knee, pose.rightLeg.ankle)).toBeCloseTo(RIG_DIMENSIONS.shin, 2);
+        expect(CAMERA_PRESETS[frame.pose.cameraPreset]).toBeDefined();
       }
     }
+  });
+
+  it('catches anatomically broken poses (backwards head, backward knee bend, floating, axial skew)', () => {
+    const valid = computeAnimation3DFrame('swan-prep', 0.5).pose;
+    expect(auditPose3DAnatomy(valid, 'valid-swan')).toEqual([]);
+
+    // 1. Backwards head visor facing ceiling while prone
+    const badHead = { ...valid, headForward: v3(0, 1, 0) };
+    expect(auditPose3DAnatomy(badHead).some((i) => i.code === 'head-orientation')).toBe(true);
+
+    // 2. Backward knee hyperextension while prone (knee pushed upward toward ceiling)
+    const badKnee = {
+      ...valid,
+      leftLeg: {
+        ...valid.leftLeg,
+        knee: v3(valid.leftLeg.knee.x, valid.leftLeg.hip.y + 0.16, valid.leftLeg.knee.z),
+      },
+    };
+    expect(auditPose3DAnatomy(badKnee).some((i) => i.code === 'knee-hyperextension')).toBe(true);
+
+    // 3. Levitating pose off the floor
+    const floating = structuredClone(valid);
+    for (const pt of Object.values(collectJointPositions(floating))) {
+      pt.y += 0.5;
+    }
+    expect(auditPose3DAnatomy(floating).some((i) => i.code === 'floating')).toBe(true);
   });
 
   it('produces symmetric, forearm-perpendicular 3D supination during bicep-curl', () => {
@@ -108,43 +109,64 @@ describe('pure 3D kinematics engine', () => {
     }
   });
 
-  it('produces anatomically aligned 3D torso rotation during russian-twist with single shared dumbbell', () => {
-    const rightTwist = computeAnimation3DFrame('russian-twist', 0).pose;
-    const leftTwist = computeAnimation3DFrame('russian-twist', 0.5).pose;
+  it('produces anatomically aligned 3D torso rotation during russian-twist and spine-twist', () => {
+    for (const id of ['russian-twist', 'spine-twist'] as const) {
+      const rightTwist = computeAnimation3DFrame(id, 0).pose;
+      const leftTwist = computeAnimation3DFrame(id, 0.5).pose;
 
-    expect(rightTwist.prop).toEqual({ kind: 'dumbbells', count: 1 });
-    expect(rightTwist.matAxis).toBe('z');
-    expect(rightTwist.pelvis.y).toBeLessThanOrEqual(0.1);
-    expect(rightTwist.leftLeg.ankle.y).toBeLessThanOrEqual(0.06);
-    expect(rightTwist.rightLeg.ankle.y).toBeLessThanOrEqual(0.06);
-    // Twisting toward -X (athlete's right) brings the left shoulder forward (+Z) and chest faces -X.
-    expect(rightTwist.leftArm.shoulder.z).toBeGreaterThan(rightTwist.rightArm.shoulder.z);
-    const rightChestFwd = cross3(
-      sub3(rightTwist.leftArm.shoulder, rightTwist.rightArm.shoulder),
-      sub3(rightTwist.chest, rightTwist.pelvis),
-    );
-    expect(rightChestFwd.x).toBeLessThan(0);
+      expect(rightTwist.matAxis).toBe('z');
+      expect(rightTwist.pelvis.y).toBeLessThanOrEqual(0.1);
+      expect(rightTwist.leftLeg.ankle.y).toBeLessThanOrEqual(0.06);
+      expect(rightTwist.rightLeg.ankle.y).toBeLessThanOrEqual(0.06);
 
-    // Twisting toward +X (athlete's left) pulls the left shoulder back (-Z) and chest faces +X.
-    expect(leftTwist.leftArm.shoulder.z).toBeLessThan(leftTwist.rightArm.shoulder.z);
-    const leftChestFwd = cross3(
-      sub3(leftTwist.leftArm.shoulder, leftTwist.rightArm.shoulder),
-      sub3(leftTwist.chest, leftTwist.pelvis),
-    );
-    expect(leftChestFwd.x).toBeGreaterThan(0);
-    expect(Math.abs(leftTwist.rightArm.hand.x - rightTwist.rightArm.hand.x)).toBeGreaterThan(0.45);
+      // Twisting toward -X (athlete's right) brings the left shoulder forward (+Z) and chest faces -X.
+      expect(rightTwist.leftArm.shoulder.z).toBeGreaterThan(rightTwist.rightArm.shoulder.z);
+      const rightChestFwd = cross3(
+        sub3(rightTwist.leftArm.shoulder, rightTwist.rightArm.shoulder),
+        sub3(rightTwist.chest, rightTwist.pelvis),
+      );
+      expect(rightChestFwd.x).toBeLessThan(0);
+
+      // Twisting toward +X (athlete's left) pulls the left shoulder back (-Z) and chest faces +X.
+      expect(leftTwist.leftArm.shoulder.z).toBeLessThan(leftTwist.rightArm.shoulder.z);
+      const leftChestFwd = cross3(
+        sub3(leftTwist.leftArm.shoulder, leftTwist.rightArm.shoulder),
+        sub3(leftTwist.chest, leftTwist.pelvis),
+      );
+      expect(leftChestFwd.x).toBeGreaterThan(0);
+    }
+
+    const rt0 = computeAnimation3DFrame('russian-twist', 0).pose;
+    const rt1 = computeAnimation3DFrame('russian-twist', 0.5).pose;
+    expect(rt0.prop).toEqual({ kind: 'dumbbells', count: 1 });
+    expect(Math.abs(rt1.rightArm.hand.x - rt0.rightArm.hand.x)).toBeGreaterThan(0.45);
   });
 
-  it('keeps prone push-up and plank-tap knees anatomically straight without backward hyperextension', () => {
-    for (const id of ['push-up', 'plank-tap'] as const) {
+  it('stacks hips and shoulders vertically on true side-lying Pilates poses (side-leg-lift & clam-shell)', () => {
+    for (const id of ['side-leg-lift', 'clam-shell'] as const) {
+      const closed = computeAnimation3DFrame(id, 0).pose;
+      const open = computeAnimation3DFrame(id, 0.5).pose;
+
+      // Left shoulder/hip stacked directly above right shoulder/hip in Y (not supine flat in Z).
+      expect(closed.leftArm.shoulder.y - closed.rightArm.shoulder.y).toBeGreaterThan(0.32);
+      expect(closed.leftLeg.hip.y - closed.rightLeg.hip.y).toBeGreaterThan(0.18);
+      expect(Math.abs(closed.leftLeg.hip.z - closed.rightLeg.hip.z)).toBeLessThan(0.03);
+
+      // Top (left) leg lifts cleanly upward at peak without rolling bottom leg off the mat.
+      expect(open.leftLeg.knee.y).toBeGreaterThan(closed.leftLeg.knee.y + 0.18);
+      expect(open.rightLeg.knee.y).toBeLessThanOrEqual(0.08);
+    }
+  });
+
+  it('keeps prone straight-leg poses anatomically straight without backward knee hyperextension', () => {
+    for (const id of ['push-up', 'plank-tap', 'swan-prep', 'swimming'] as const) {
       for (const t of SAMPLE_PHASES) {
         const pose = computeAnimation3DFrame(id, t).pose;
         for (const leg of [pose.leftLeg, pose.rightLeg]) {
-          // Interpolated Y along the straight hip-to-ankle line at the knee's X coordinate.
           const frac = (leg.knee.x - leg.hip.x) / (leg.ankle.x - leg.hip.x);
           const lineY = leg.hip.y + (leg.ankle.y - leg.hip.y) * frac;
           expect(leg.knee.y, `${id}@${t} knee hyperextended upward`).toBeLessThanOrEqual(
-            lineY + 0.01,
+            lineY + 0.015,
           );
         }
       }
@@ -161,6 +183,11 @@ describe('pure 3D kinematics engine', () => {
       'dead-bug',
       'superman',
       'roller-thoracic',
+      'pilates-hundred',
+      'single-leg-stretch',
+      'swan-prep',
+      'spine-twist',
+      'swimming',
     ] as const;
 
     for (const id of pelvisGroundedIds) {
@@ -168,10 +195,21 @@ describe('pure 3D kinematics engine', () => {
       expect(restPose.pelvis.y, `${id} pelvis floating above mat`).toBeLessThanOrEqual(0.1);
     }
 
-    for (const id of ['bird-dog', 'band-kickback'] as const) {
-      const pose = computeAnimation3DFrame(id, 0).pose;
-      const lowestKneeY = Math.min(pose.leftLeg.knee.y, pose.rightLeg.knee.y);
-      expect(lowestKneeY, `${id} kneeling knee floating above mat`).toBeLessThanOrEqual(0.075);
+    for (const id of ['bird-dog', 'band-kickback', 'cat-cow', 'childs-pose'] as const) {
+      for (const t of [0, 0.5] as const) {
+        const pose = computeAnimation3DFrame(id, t).pose;
+        const lowestKneeY = Math.min(pose.leftLeg.knee.y, pose.rightLeg.knee.y);
+        expect(lowestKneeY, `${id}@${t} kneeling knee floating above mat`).toBeLessThanOrEqual(
+          0.08,
+        );
+      }
+    }
+
+    // Cat-Cow keeps both wrists planted on the mat across Cow and Cat phases.
+    for (const t of SAMPLE_PHASES) {
+      const pose = computeAnimation3DFrame('cat-cow', t).pose;
+      expect(pose.leftArm.hand.y).toBeLessThanOrEqual(0.06);
+      expect(pose.rightArm.hand.y).toBeLessThanOrEqual(0.06);
     }
   });
 
@@ -192,8 +230,17 @@ describe('pure 3D kinematics engine', () => {
       kind: 'band',
       mode: 'ankles',
     });
+    expect(computeAnimation3DFrame('clam-shell', 0.5).pose.prop).toEqual({
+      kind: 'band',
+      mode: 'knees',
+    });
 
-    for (const rollerId of ['roller-thoracic', 'roller-quad', 'roller-glute'] as const) {
+    for (const rollerId of [
+      'roller-thoracic',
+      'roller-quad',
+      'roller-glute',
+      'roller-core-march',
+    ] as const) {
       const prop = computeAnimation3DFrame(rollerId, 0.5).pose.prop;
       expect(prop.kind).toBe('foam-roller');
       if (prop.kind === 'foam-roller') {

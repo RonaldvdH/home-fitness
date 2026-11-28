@@ -36,6 +36,7 @@ const FLOOR_ANIMATIONS: ReadonlySet<AnimationId> = new Set<AnimationId>([
   'roller-thoracic',
   'roller-quad',
   'roller-glute',
+  'roller-core-march',
   'pilates-hundred',
   'single-leg-stretch',
   'swan-prep',
@@ -58,6 +59,7 @@ const ROLLER_ANIMATIONS: ReadonlySet<AnimationId> = new Set<AnimationId>([
   'roller-thoracic',
   'roller-quad',
   'roller-glute',
+  'roller-core-march',
 ]);
 
 const BAND_ANIMATIONS: ReadonlySet<AnimationId> = new Set<AnimationId>([
@@ -156,6 +158,7 @@ export function inferWorkoutStyles(
     animationType === 'spine-twist' ||
     animationType === 'clam-shell' ||
     animationType === 'swimming' ||
+    animationType === 'roller-core-march' ||
     /pilates/.test(lower)
   ) {
     styles.add('pilates');
@@ -225,6 +228,7 @@ export function inferMuscleGroupTags(
     animationType === 'bird-dog' ||
     animationType === 'dead-bug' ||
     animationType === 'superman' ||
+    animationType === 'roller-core-march' ||
     animationType === 'pilates-hundred' ||
     animationType === 'single-leg-stretch' ||
     animationType === 'spine-twist' ||

@@ -229,6 +229,56 @@ export function buildSideFrame(
 }
 
 /**
+ * Construct an anatomically right-handed torso/pelvis/head frame for ANY posture
+ * (standing, supine, prone, side-lying, quadruped, or thoracic twist).
+ *
+ * Guarantees `cross(lShoulder - rShoulder, chest - pelvis)` points along `chestForward`
+ * and `cross(lHip - rHip, chest - pelvis)` points along `pelvisForward`, preventing
+ * inside-out torsos, backwards pelvises, or swapped left/right limb placement.
+ */
+export function buildAnatomicalFrame(options: {
+  pelvis: Vec3;
+  chest: Vec3;
+  head: Vec3;
+  pelvisForward: Vec3;
+  chestForward?: Vec3;
+  headForward?: Vec3;
+}): {
+  lShoulder: Vec3;
+  rShoulder: Vec3;
+  lHip: Vec3;
+  rHip: Vec3;
+  pelvis: Vec3;
+  chest: Vec3;
+  head: Vec3;
+  headForward: Vec3;
+} {
+  const { pelvis, chest, head } = options;
+  const spineUp = normalize3(sub3(chest, pelvis), v3(0, 1, 0));
+  const pelvisFwd = normalize3(options.pelvisForward, v3(0, 0, 1));
+  const chestFwd = normalize3(options.chestForward ?? pelvisFwd, pelvisFwd);
+  const headFwd = normalize3(options.headForward ?? chestFwd, chestFwd);
+
+  // Right-handed anatomical left axis: cross(spineUp, forward) points from right side to left side.
+  const hipLeft = normalize3(cross3(spineUp, pelvisFwd), v3(0, 0, -1));
+  const shLeft = normalize3(cross3(spineUp, chestFwd), hipLeft);
+
+  const shHalf = RIG_DIMENSIONS.shoulderHalfWidth;
+  const hipHalf = RIG_DIMENSIONS.hipHalfWidth;
+
+  return {
+    pelvis,
+    chest,
+    head,
+    headForward: headFwd,
+    lShoulder: add3(chest, scale3(shLeft, shHalf)),
+    rShoulder: add3(chest, scale3(shLeft, -shHalf)),
+    lHip: add3(pelvis, scale3(hipLeft, hipHalf)),
+    rHip: add3(pelvis, scale3(hipLeft, -hipHalf)),
+  };
+}
+
+/**
  * Collect all anatomical joint positions from a `RigPose3D` for validation and bounds checks.
  */
 export function collectJointPositions(pose: RigPose3D): Record<string, Vec3> {
