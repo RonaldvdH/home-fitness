@@ -1,15 +1,20 @@
 import { useMemo } from 'preact/hooks';
-import { computeHistoryInsights, computeWeightProgressionNudge } from '../../domain/insights';
-import type { SessionRecord, WorkoutSpace } from '../../domain/schema';
+import {
+  computeHistoryInsights,
+  computeProgressionNudge,
+  type ProgressionNudge,
+} from '../../domain/insights';
+import type { SessionRecord, WorkoutSettings, WorkoutSpace } from '../../domain/schema';
 import { ModalDialog } from './ModalDialog';
 
 export interface HistoryModalProps {
   open: boolean;
   history: readonly SessionRecord[];
   activeSpace?: WorkoutSpace;
+  currentSettings?: Pick<WorkoutSettings, 'workSec' | 'rounds'>;
   onClose: () => void;
   onLogManualSession: () => void;
-  onUpgradeSpaceWeight?: (space: WorkoutSpace, nextKg: number) => void;
+  onApplyProgressionNudge?: (nudge: ProgressionNudge) => void;
 }
 
 const dateFormatter = new Intl.DateTimeFormat(undefined, {
@@ -26,19 +31,50 @@ function formatSessionDate(iso: string): string {
   return dateFormatter.format(new Date(parsed));
 }
 
+function formatNudgeCopy(nudge: ProgressionNudge): {
+  title: string;
+  body: string;
+  cta: string;
+} {
+  if (nudge.kind === 'weight') {
+    return {
+      title: `Ready for ${nudge.suggestedKg}kg in ${nudge.spaceName}?`,
+      body: `${nudge.recentSessionCount} recent strength sessions at ${nudge.currentKg}kg. Bump up when it feels smooth!`,
+      cta: `Set ${nudge.suggestedKg}kg`,
+    };
+  }
+  if (nudge.kind === 'duration') {
+    return {
+      title: `Ready for ${nudge.suggestedWorkSec}s work intervals?`,
+      body: `${nudge.recentSessionCount} recent sessions at ${nudge.currentWorkSec}s in ${nudge.spaceName}. Add +5s per move to progress without new gear!`,
+      cta: `Set ${nudge.suggestedWorkSec}s`,
+    };
+  }
+  return {
+    title: `Ready for ${nudge.suggestedRounds} rounds?`,
+    body: `${nudge.recentSessionCount} recent sessions at ${nudge.currentRounds} rounds in ${nudge.spaceName}. Add a round for extra volume!`,
+    cta: `Set ${nudge.suggestedRounds} Rounds`,
+  };
+}
+
 export function HistoryModal({
   open,
   history,
   activeSpace,
+  currentSettings,
   onClose,
   onLogManualSession,
-  onUpgradeSpaceWeight,
+  onApplyProgressionNudge,
 }: HistoryModalProps) {
   const insights = useMemo(() => computeHistoryInsights(history), [history]);
-  const weightNudge = useMemo(
-    () => (activeSpace ? computeWeightProgressionNudge(history, activeSpace) : null),
-    [history, activeSpace],
+  const nudge = useMemo(
+    () =>
+      activeSpace && currentSettings
+        ? computeProgressionNudge(history, activeSpace, currentSettings)
+        : null,
+    [history, activeSpace, currentSettings],
   );
+  const nudgeCopy = nudge ? formatNudgeCopy(nudge) : null;
 
   return (
     <ModalDialog
@@ -127,27 +163,22 @@ export function HistoryModal({
           )}
         </div>
 
-        {/* Gentle Weight Progression Nudge */}
-        {weightNudge && activeSpace && onUpgradeSpaceWeight && (
+        {/* Gentle Hardware-Aware Progression Nudge */}
+        {nudge && nudgeCopy && onApplyProgressionNudge && (
           <div
-            data-testid="weight-progression-nudge"
+            data-testid="progression-nudge"
             class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-3"
           >
             <div class="min-w-0">
-              <p class="text-xs font-bold text-emerald-300">
-                Ready for {weightNudge.suggestedKg}kg in {weightNudge.spaceName}?
-              </p>
-              <p class="text-[11px] text-slate-300 mt-0.5">
-                {weightNudge.recentSessionCount} recent strength sessions at {weightNudge.currentKg}
-                kg. Bump up when it feels smooth!
-              </p>
+              <p class="text-xs font-bold text-emerald-300">{nudgeCopy.title}</p>
+              <p class="text-[11px] text-slate-300 mt-0.5">{nudgeCopy.body}</p>
             </div>
             <button
               type="button"
-              onClick={() => onUpgradeSpaceWeight(activeSpace, weightNudge.suggestedKg)}
+              onClick={() => onApplyProgressionNudge(nudge)}
               class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-extrabold text-slate-950 shrink-0 transition"
             >
-              Set {weightNudge.suggestedKg}kg
+              {nudgeCopy.cta}
             </button>
           </div>
         )}

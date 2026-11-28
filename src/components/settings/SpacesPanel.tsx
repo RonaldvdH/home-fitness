@@ -30,6 +30,7 @@ export function SpacesPanel({
   const [name, setName] = useState('');
   const [availableEquipment, setAvailableEquipment] = useState<EquipmentTag[]>(['wall', 'floor']);
   const [dumbbellWeightKg, setDumbbellWeightKg] = useState(5);
+  const [hasAdjustableWeights, setHasAdjustableWeights] = useState(false);
 
   const isFormOpen = isAdding || editingId !== null;
 
@@ -39,6 +40,7 @@ export function SpacesPanel({
     setName('');
     setAvailableEquipment(['wall', 'floor']);
     setDumbbellWeightKg(5);
+    setHasAdjustableWeights(false);
   };
 
   const openEditForm = (space: WorkoutSpace): void => {
@@ -47,6 +49,7 @@ export function SpacesPanel({
     setName(space.name);
     setAvailableEquipment([...space.availableEquipment]);
     setDumbbellWeightKg(space.dumbbellWeightKg);
+    setHasAdjustableWeights(Boolean(space.hasAdjustableWeights));
   };
 
   const closeForm = (): void => {
@@ -73,6 +76,7 @@ export function SpacesPanel({
       name,
       availableEquipment,
       dumbbellWeightKg: Number.isFinite(dumbbellWeightKg) ? dumbbellWeightKg : 5,
+      hasAdjustableWeights,
     });
     if (saved) {
       closeForm();
@@ -174,6 +178,23 @@ export function SpacesPanel({
                 Automatically updates weight labels & 2D/3D cues in this space.
               </span>
             </div>
+            <label class="mt-2.5 flex items-start gap-2 text-xs text-slate-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={hasAdjustableWeights}
+                onChange={(e) => setHasAdjustableWeights((e.target as HTMLInputElement).checked)}
+                class="mt-0.5 rounded border-slate-700 bg-slate-950 text-emerald-500 focus:ring-emerald-500"
+              />
+              <span>
+                <strong class="font-semibold text-slate-200">
+                  Adjustable / heavier dumbbells available
+                </strong>
+                <span class="block text-[11px] text-slate-400">
+                  Uncheck for fixed-weight dumbbells so progression nudges focus on work time &amp;
+                  rounds instead.
+                </span>
+              </span>
+            </label>
           </div>
         )}
 

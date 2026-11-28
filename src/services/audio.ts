@@ -2,15 +2,25 @@
  * Web Audio API synthesizer for interval cues, countdown beeps, and soft Pilates/Mobility chimes.
  */
 
-import type { AudioTheme } from '../domain/schema';
+import type { AudioTheme, WorkoutStyle } from '../domain/schema';
+
+export type ResolvedAudioTheme = 'classic' | 'chime';
+
+export function resolveAudioTheme(
+  theme: AudioTheme | undefined,
+  style: WorkoutStyle | undefined,
+): ResolvedAudioTheme {
+  if (theme === 'classic' || theme === 'chime') return theme;
+  return style === 'pilates' || style === 'mobility' ? 'chime' : 'classic';
+}
 
 type AudioContextConstructor = typeof AudioContext;
 
 export interface AudioCoach {
   setEnabled: (enabled: boolean) => void;
   isEnabled: () => boolean;
-  setTheme: (theme: AudioTheme) => void;
-  getTheme: () => AudioTheme;
+  setTheme: (theme: ResolvedAudioTheme) => void;
+  getTheme: () => ResolvedAudioTheme;
   unlock: () => void;
   beepCountdown: () => void;
   beepWorkStart: () => void;
@@ -21,11 +31,11 @@ export interface AudioCoach {
 
 export function createAudioCoach(
   initialEnabled = true,
-  initialTheme: AudioTheme = 'classic',
+  initialTheme: ResolvedAudioTheme = 'classic',
 ): AudioCoach {
   let ctx: AudioContext | null = null;
   let enabled = initialEnabled;
-  let theme: AudioTheme = initialTheme;
+  let theme: ResolvedAudioTheme = initialTheme;
 
   function ensureContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
@@ -77,7 +87,7 @@ export function createAudioCoach(
     isEnabled() {
       return enabled;
     },
-    setTheme(next: AudioTheme) {
+    setTheme(next: ResolvedAudioTheme) {
       theme = next;
     },
     getTheme() {

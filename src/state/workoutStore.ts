@@ -21,7 +21,7 @@ import {
   type TimerSnapshot,
   type WorkoutTimerController,
 } from '../engine/timer';
-import { createAudioCoach } from '../services/audio';
+import { createAudioCoach, resolveAudioTheme } from '../services/audio';
 import { createVoiceCoach } from '../services/speech';
 import {
   createLocalStorageAdapter,
@@ -44,6 +44,7 @@ import {
   type IdGenerator,
   type SpaceFormInput,
 } from './mutations';
+import { createCoachBridge } from './storeCoachBridge';
 import { createToastQueue } from './toastQueue';
 import type {
   StoreListener,
@@ -70,7 +71,7 @@ export function createWorkoutStore(deps: WorkoutStoreDependencies = {}): Workout
     deps.audio ??
     createAudioCoach(
       activeRoutine.settings.soundEnabled,
-      activeRoutine.settings.audioTheme ?? 'classic',
+      resolveAudioTheme(activeRoutine.settings.audioTheme, data.preferredStyle),
     );
   const voice = deps.voice ?? createVoiceCoach(activeRoutine.settings.voiceEnabled);
   const wakeLock = deps.wakeLock ?? createWakeLockController();
@@ -121,7 +122,10 @@ export function createWorkoutStore(deps: WorkoutStoreDependencies = {}): Workout
   }
 
   function recordSession(source: 'completed' | 'manual'): void {
-    const entry = createSessionRecord(activeRoutine, totalDurationSec, source, now(), createId);
+    const entry = createSessionRecord(activeRoutine, totalDurationSec, source, now(), createId, {
+      space: activeSpace,
+      style: data.preferredStyle ?? 'strength',
+    });
     data = {
       ...data,
       history: [entry, ...data.history].slice(0, MAX_HISTORY_RECORDS),
@@ -129,33 +133,20 @@ export function createWorkoutStore(deps: WorkoutStoreDependencies = {}): Workout
     persistData();
   }
 
+  const coach = createCoachBridge({
+    audio,
+    voice,
+    wakeLock,
+    onTimerChange: notify,
+    onWorkoutComplete: () => {
+      recordSession('completed');
+      toastQueue.push('Circuit complete! Session saved to your workout history.', 'success');
+    },
+  });
+
   const timer: WorkoutTimerController = createWorkoutTimer(
     timeline,
-    {
-      onChange: (snap) => {
-        if (snap.status !== 'running') {
-          void wakeLock.release();
-        }
-        notify();
-      },
-      onCountdown: (sec) => {
-        audio.beepCountdown();
-        voice.announceCountdown(sec);
-      },
-      onStepStart: (step) => {
-        if (step.phase === 'WORK') audio.beepWorkStart();
-        else if (step.phase === 'REST') audio.beepRestStart();
-        else audio.beepCountdown();
-        voice.announceStep(step);
-      },
-      onComplete: () => {
-        void wakeLock.release();
-        audio.beepComplete();
-        voice.announceComplete();
-        recordSession('completed');
-        toastQueue.push('Circuit complete! Session saved to your workout history.', 'success');
-      },
-    },
+    coach.timerCallbacks,
     deps.clock,
   );
 
@@ -170,8 +161,7 @@ export function createWorkoutStore(deps: WorkoutStoreDependencies = {}): Workout
     timeline = buildCircuitTimeline(activeRoutine.exercises, activeRoutine.settings);
     totalDurationSec = computeTotalDuration(timeline);
     clearPreviewState();
-    voice.cancel();
-    void wakeLock.release();
+    coach.onPauseOrReset();
     timer.setTimeline(timeline, { preserveProgress: false });
   }
 
@@ -188,9 +178,7 @@ export function createWorkoutStore(deps: WorkoutStoreDependencies = {}): Workout
       routines: data.routines.map((r) => (r.id === updated.id ? updated : r)),
     };
     activeRoutine = updated;
-    audio.setEnabled(activeRoutine.settings.soundEnabled);
-    audio.setTheme(activeRoutine.settings.audioTheme ?? 'classic');
-    voice.setEnabled(activeRoutine.settings.voiceEnabled);
+    coach.syncPreferences(activeRoutine.settings, data.preferredStyle);
 
     if (options?.resetTimeline !== false) {
       resetTimelineState();
@@ -202,7 +190,7 @@ export function createWorkoutStore(deps: WorkoutStoreDependencies = {}): Workout
   const handleVisibilityChange = (): void => {
     if (timer.getSnapshot().status === 'running') {
       timer.sync();
-      wakeLock.handleVisibilityChange(true);
+      coach.onVisibilityRunning();
     }
   };
 
@@ -222,14 +210,12 @@ export function createWorkoutStore(deps: WorkoutStoreDependencies = {}): Workout
 
     start() {
       clearPreviewState();
-      audio.unlock();
-      void wakeLock.acquire();
+      coach.onStart();
       timer.start();
     },
 
     pause() {
-      voice.cancel();
-      void wakeLock.release();
+      coach.onPauseOrReset();
       timer.pause();
     },
 
@@ -240,20 +226,19 @@ export function createWorkoutStore(deps: WorkoutStoreDependencies = {}): Workout
 
     reset() {
       clearPreviewState();
-      voice.cancel();
-      void wakeLock.release();
+      coach.onPauseOrReset();
       timer.reset();
     },
 
     stepForward() {
       clearPreviewState();
-      voice.cancel();
+      coach.onStepNavigate();
       timer.stepForward();
     },
 
     stepBackward() {
       clearPreviewState();
-      voice.cancel();
+      coach.onStepNavigate();
       timer.stepBackward();
     },
 
@@ -377,6 +362,7 @@ export function createWorkoutStore(deps: WorkoutStoreDependencies = {}): Workout
     setPreferredStyle(style: WorkoutStyle) {
       if ((data.preferredStyle ?? 'strength') === style) return;
       data = { ...data, preferredStyle: style };
+      coach.syncPreferences(activeRoutine.settings, style);
       persistData();
       notify();
     },
@@ -470,9 +456,7 @@ export function createWorkoutStore(deps: WorkoutStoreDependencies = {}): Workout
       data = result.data;
       activeRoutine = getActiveRoutine(data);
       activeSpace = getActiveSpace(data);
-      audio.setEnabled(activeRoutine.settings.soundEnabled);
-      audio.setTheme(activeRoutine.settings.audioTheme ?? 'classic');
-      voice.setEnabled(activeRoutine.settings.voiceEnabled);
+      coach.syncPreferences(activeRoutine.settings, data.preferredStyle);
       resetTimelineState();
       persistData();
       notify();
@@ -485,9 +469,7 @@ export function createWorkoutStore(deps: WorkoutStoreDependencies = {}): Workout
 
     destroy() {
       timer.destroy();
-      audio.dispose();
-      voice.cancel();
-      void wakeLock.release();
+      coach.destroy();
       toastQueue.destroy();
       if (typeof document !== 'undefined') {
         document.removeEventListener('visibilitychange', handleVisibilityChange);

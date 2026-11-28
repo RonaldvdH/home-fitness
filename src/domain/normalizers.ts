@@ -162,6 +162,9 @@ export function normalizeWorkoutSpace(raw: unknown, index = 0): WorkoutSpace | n
     name,
     availableEquipment,
     dumbbellWeightKg,
+    ...(typeof raw.hasAdjustableWeights === 'boolean'
+      ? { hasAdjustableWeights: raw.hasAdjustableWeights }
+      : {}),
   };
 }
 
@@ -242,7 +245,10 @@ export function normalizeSettings(raw: unknown): WorkoutSettings {
       typeof raw.soundEnabled === 'boolean' ? raw.soundEnabled : DEFAULT_SETTINGS.soundEnabled,
     voiceEnabled:
       typeof raw.voiceEnabled === 'boolean' ? raw.voiceEnabled : DEFAULT_SETTINGS.voiceEnabled,
-    audioTheme: raw.audioTheme === 'chime' ? 'chime' : 'classic',
+    audioTheme:
+      raw.audioTheme === 'classic' || raw.audioTheme === 'chime' || raw.audioTheme === 'auto'
+        ? raw.audioTheme
+        : 'auto',
     demoSpeed: clampFloat(raw.demoSpeed, 0.5, 1.5, DEFAULT_SETTINGS.demoSpeed),
   };
 }
@@ -267,6 +273,25 @@ export function normalizeSessionRecord(
         ? Math.round(raw.durationMin * 60)
         : 60;
 
+  const spaceId =
+    typeof raw.spaceId === 'string' && raw.spaceId.trim().length > 0
+      ? raw.spaceId.trim()
+      : undefined;
+  const style =
+    raw.style === 'strength' || raw.style === 'pilates' || raw.style === 'mobility'
+      ? raw.style
+      : undefined;
+  const dumbbellWeightKg =
+    typeof raw.dumbbellWeightKg === 'number' &&
+    Number.isFinite(raw.dumbbellWeightKg) &&
+    raw.dumbbellWeightKg > 0
+      ? clampDumbbellWeight(raw.dumbbellWeightKg)
+      : undefined;
+  const workSec =
+    typeof raw.workSec === 'number' && Number.isFinite(raw.workSec) && raw.workSec > 0
+      ? clampNumber(raw.workSec, 10, 300, 40)
+      : undefined;
+
   return {
     id: parseNonEmptyString(raw.id, `sess-migrated-${index + 1}`),
     routineId: parseNonEmptyString(raw.routineId, fallbackRoutineId),
@@ -276,6 +301,10 @@ export function normalizeSessionRecord(
     rounds: clampNumber(raw.rounds, 1, 20, 1),
     exerciseCount: clampNumber(raw.exerciseCount, 0, 100, 0),
     source: raw.source === 'manual' ? 'manual' : 'completed',
+    ...(spaceId !== undefined ? { spaceId } : {}),
+    ...(style !== undefined ? { style } : {}),
+    ...(dumbbellWeightKg !== undefined ? { dumbbellWeightKg } : {}),
+    ...(workSec !== undefined ? { workSec } : {}),
   };
 }
 

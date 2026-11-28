@@ -60,7 +60,7 @@ export function SettingsModal({
   const [includeCooldown, setIncludeCooldown] = useState(settings.includeCooldown);
   const [soundEnabled, setSoundEnabled] = useState(settings.soundEnabled);
   const [voiceEnabled, setVoiceEnabled] = useState(settings.voiceEnabled);
-  const [audioTheme, setAudioTheme] = useState<AudioTheme>(settings.audioTheme ?? 'classic');
+  const [audioTheme, setAudioTheme] = useState<AudioTheme>(settings.audioTheme ?? 'auto');
 
   const lastSyncedRef = useRef({ open, initialTab, settings });
 
@@ -79,7 +79,7 @@ export function SettingsModal({
     setIncludeCooldown(settings.includeCooldown);
     setSoundEnabled(settings.soundEnabled);
     setVoiceEnabled(settings.voiceEnabled);
-    setAudioTheme(settings.audioTheme ?? 'classic');
+    setAudioTheme(settings.audioTheme ?? 'auto');
   }, [open, initialTab, settings]);
 
   const handleSubmit = (event: SubmitEvent): void => {
@@ -285,7 +285,7 @@ export function SettingsModal({
                     Audio Cue Theme
                   </span>
                   <span class="text-[11px] text-slate-400">
-                    Soft chimes suit Pilates &amp; Mobility flows
+                    Auto uses Classic Beeps for Strength &amp; Soft Chimes for Pilates/Mobility
                   </span>
                 </div>
                 <SegmentedControl
@@ -294,8 +294,9 @@ export function SettingsModal({
                   ariaLabel="Audio cue theme"
                   size="sm"
                   options={[
-                    { value: 'classic', label: 'Classic Beeps', testId: 'audio-theme-classic' },
-                    { value: 'chime', label: 'Soft Chimes', testId: 'audio-theme-chime' },
+                    { value: 'auto', label: 'Auto', testId: 'audio-theme-auto' },
+                    { value: 'classic', label: 'Classic', testId: 'audio-theme-classic' },
+                    { value: 'chime', label: 'Chimes', testId: 'audio-theme-chime' },
                   ]}
                 />
               </div>
