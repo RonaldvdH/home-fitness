@@ -27,6 +27,8 @@ export interface SettingsModalProps {
   onImportFile: (file: File) => void;
   onRestoreDefaults: () => void;
   updateAvailable?: boolean;
+  canInstallApp?: boolean;
+  onInstallApp?: () => void;
   onCheckForUpdate?: () => void;
   onForceReload?: () => void;
 }
@@ -49,6 +51,8 @@ export function SettingsModal({
   onImportFile,
   onRestoreDefaults,
   updateAvailable = false,
+  canInstallApp = false,
+  onInstallApp,
   onCheckForUpdate,
   onForceReload,
 }: SettingsModalProps) {
@@ -397,6 +401,16 @@ export function SettingsModal({
                 Check for a newer release or force-refresh the offline app cache without erasing
                 your saved routines, Spaces, or history.
               </p>
+              {canInstallApp && onInstallApp && (
+                <button
+                  type="button"
+                  data-testid="settings-install-app-btn"
+                  onClick={onInstallApp}
+                  class="w-full px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-bold text-slate-950 transition"
+                >
+                  Install App to Home Screen
+                </button>
+              )}
               <div class="grid grid-cols-2 gap-2 pt-0.5">
                 <button
                   type="button"

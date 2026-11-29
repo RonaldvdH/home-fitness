@@ -87,11 +87,13 @@ function PwaUpdateBridge({
 }
 
 function ConnectedHeaderBar({
+  isOnline,
   floorModeActive,
   onToggleFloorMode,
   onOpenSettings,
   onOpenHistory,
 }: {
+  isOnline: boolean;
   floorModeActive: boolean;
   onToggleFloorMode: () => void;
   onOpenSettings: () => void;
@@ -104,6 +106,8 @@ function ConnectedHeaderBar({
       totalSteps: s.timeline.length,
       totalDurationSec: s.totalDurationSec,
       timer: s.timer,
+      preferredStyle: s.preferredStyle,
+      wakeLockActive: s.wakeLockActive,
       soundEnabled: s.activeRoutine.settings.soundEnabled,
       voiceEnabled: s.activeRoutine.settings.voiceEnabled,
       voiceSupported: s.voiceSupported,
@@ -117,6 +121,9 @@ function ConnectedHeaderBar({
       totalSteps={slice.totalSteps}
       totalDurationSec={slice.totalDurationSec}
       timer={slice.timer}
+      preferredStyle={slice.preferredStyle}
+      isOnline={isOnline}
+      wakeLockActive={slice.wakeLockActive}
       soundEnabled={slice.soundEnabled}
       voiceEnabled={slice.voiceEnabled}
       voiceSupported={slice.voiceSupported}
@@ -382,6 +389,17 @@ export function App({
     void pwa.forceReload();
   };
 
+  const handleInstallApp = () => {
+    void pwa.promptInstall?.().then((outcome) => {
+      if (outcome === 'accepted') {
+        store.pushToast('Circuit Studio installed!', 'success');
+      }
+    });
+  };
+
+  const canInstallApp = Boolean(pwaState.canInstall && !pwaState.isStandalone);
+  const showInstallBanner = canInstallApp && !pwaState.installDismissed;
+
   return (
     <WorkoutStoreProvider store={store}>
       <PwaUpdateBridge pwa={pwa} pwaState={pwaState} />
@@ -396,11 +414,42 @@ export function App({
       ) : (
         <>
           <ConnectedHeaderBar
+            isOnline={pwaState.isOnline !== false}
             floorModeActive={floorMode.active}
             onToggleFloorMode={() => foldable.toggleFloorMode()}
             onOpenSettings={() => setModal({ kind: 'settings', tab: 'general' })}
             onOpenHistory={() => setModal({ kind: 'history' })}
           />
+
+          {showInstallBanner && (
+            <div
+              data-testid="pwa-install-banner"
+              class="w-full bg-emerald-950/70 border-b border-emerald-500/30"
+            >
+              <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex items-center justify-between gap-2 text-xs">
+                <span class="text-emerald-100 font-medium truncate min-w-0">
+                  Install Circuit Studio for instant offline workouts
+                </span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleInstallApp}
+                    class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-[11px] transition"
+                  >
+                    Install
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => pwa.dismissInstallBanner?.()}
+                    aria-label="Dismiss install banner"
+                    class="px-1.5 py-1 rounded-lg text-emerald-200/80 hover:text-white hover:bg-white/10 transition"
+                  >
+                    ×
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           <main class="max-w-7xl mx-auto w-full px-3 sm:px-6 py-4 sm:py-5 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
             <ConnectedWorkoutStage
@@ -421,6 +470,8 @@ export function App({
         modal={modal}
         onChangeModal={setModal}
         updateAvailable={pwaState.updateAvailable}
+        canInstallApp={canInstallApp}
+        onInstallApp={handleInstallApp}
         onCheckForUpdate={handleCheckForUpdate}
         onForceReload={handleForceReload}
       />

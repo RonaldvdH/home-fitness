@@ -8,6 +8,8 @@ export interface WakeLockController {
   release: () => Promise<void>;
   handleVisibilityChange: (isWorkoutRunning: boolean) => void;
   isSupported: () => boolean;
+  isActive?: () => boolean;
+  subscribe?: (listener: () => void) => () => void;
 }
 
 function isWakeLockSupported(): boolean {
@@ -16,13 +18,20 @@ function isWakeLockSupported(): boolean {
 
 export function createWakeLockController(): WakeLockController {
   let sentinel: WakeLockSentinel | null = null;
+  const listeners = new Set<() => void>();
+
+  function notify(): void {
+    listeners.forEach((listener) => listener());
+  }
 
   async function acquire(): Promise<void> {
     if (!isWakeLockSupported() || sentinel !== null) return;
     try {
       sentinel = await navigator.wakeLock.request('screen');
+      notify();
       sentinel.addEventListener('release', () => {
         sentinel = null;
+        notify();
       });
     } catch {
       sentinel = null;
@@ -33,6 +42,7 @@ export function createWakeLockController(): WakeLockController {
     if (!sentinel) return;
     const current = sentinel;
     sentinel = null;
+    notify();
     try {
       await current.release();
     } catch {
@@ -52,5 +62,12 @@ export function createWakeLockController(): WakeLockController {
     release,
     handleVisibilityChange,
     isSupported: isWakeLockSupported,
+    isActive: () => sentinel !== null,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
   };
 }
