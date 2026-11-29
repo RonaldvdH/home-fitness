@@ -10,6 +10,7 @@ import { SCHEMA_VERSION, type AppDataV4 } from '../domain/schema';
 
 export const V4_STORAGE_KEY = 'home_fitness_app_v4';
 export const V3_STORAGE_KEY = 'home_fitness_app_v3';
+export const SESSION_CHECKPOINT_KEY = 'home_fitness_session_checkpoint_v1';
 
 export const LEGACY_V2_KEYS = {
   EXERCISES: 'db5kg_studio_exercises_v2',
@@ -17,9 +18,18 @@ export const LEGACY_V2_KEYS = {
   HISTORY: 'db5kg_studio_history_v2',
 } as const;
 
+export interface SessionCheckpoint {
+  routineId: string;
+  stepIndex: number;
+  remainingMs: number;
+  updatedAt: number;
+}
+
 export interface StorageAdapter {
   load: () => AppDataV4;
   save: (data: AppDataV4) => boolean;
+  loadCheckpoint?: () => SessionCheckpoint | null;
+  saveCheckpoint?: (checkpoint: SessionCheckpoint | null) => void;
 }
 
 function safeParseJson(raw: string | null): unknown {
@@ -29,6 +39,30 @@ function safeParseJson(raw: string | null): unknown {
   } catch {
     return null;
   }
+}
+
+function parseSessionCheckpoint(raw: unknown): SessionCheckpoint | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as Record<string, unknown>;
+  if (
+    typeof obj.routineId !== 'string' ||
+    typeof obj.stepIndex !== 'number' ||
+    !Number.isInteger(obj.stepIndex) ||
+    obj.stepIndex < 0 ||
+    typeof obj.remainingMs !== 'number' ||
+    !Number.isFinite(obj.remainingMs) ||
+    obj.remainingMs < 0 ||
+    typeof obj.updatedAt !== 'number' ||
+    !Number.isFinite(obj.updatedAt)
+  ) {
+    return null;
+  }
+  return {
+    routineId: obj.routineId,
+    stepIndex: obj.stepIndex,
+    remainingMs: obj.remainingMs,
+    updatedAt: obj.updatedAt,
+  };
 }
 
 /**
@@ -79,9 +113,9 @@ function migrateFromLegacyV2(storage: Pick<Storage, 'getItem'>): AppDataV4 | nul
 }
 
 export function createLocalStorageAdapter(
-  storage: Pick<Storage, 'getItem' | 'setItem'> | null = typeof window !== 'undefined'
-    ? window.localStorage
-    : null,
+  storage:
+    | (Pick<Storage, 'getItem' | 'setItem'> & Partial<Pick<Storage, 'removeItem'>>)
+    | null = typeof window !== 'undefined' ? window.localStorage : null,
 ): StorageAdapter {
   return {
     load(): AppDataV4 {
@@ -123,6 +157,28 @@ export function createLocalStorageAdapter(
         return true;
       } catch {
         return false;
+      }
+    },
+
+    loadCheckpoint(): SessionCheckpoint | null {
+      if (!storage) return null;
+      try {
+        return parseSessionCheckpoint(safeParseJson(storage.getItem(SESSION_CHECKPOINT_KEY)));
+      } catch {
+        return null;
+      }
+    },
+
+    saveCheckpoint(checkpoint: SessionCheckpoint | null): void {
+      if (!storage) return;
+      try {
+        if (checkpoint === null) {
+          storage.removeItem?.(SESSION_CHECKPOINT_KEY);
+        } else {
+          storage.setItem(SESSION_CHECKPOINT_KEY, JSON.stringify(checkpoint));
+        }
+      } catch {
+        // Ephemeral checkpoints fail silently if storage quota is full.
       }
     },
   };
@@ -182,6 +238,7 @@ export function clearAppStorage(
   try {
     storage.removeItem(V4_STORAGE_KEY);
     storage.removeItem(V3_STORAGE_KEY);
+    storage.removeItem(SESSION_CHECKPOINT_KEY);
     storage.removeItem(LEGACY_V2_KEYS.EXERCISES);
     storage.removeItem(LEGACY_V2_KEYS.SETTINGS);
     storage.removeItem(LEGACY_V2_KEYS.HISTORY);

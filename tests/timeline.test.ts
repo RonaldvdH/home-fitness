@@ -36,8 +36,14 @@ describe('buildCircuitTimeline', () => {
       'overhead-reach',
     ]);
     expect(warmupSteps.every((s) => s.exercise.equipment.kind === 'bodyweight')).toBe(true);
-    expect(timeline[timeline.length - 1]?.phase).toBe('COOL-DOWN');
-    expect(timeline[timeline.length - 1]?.duration).toBe(60);
+    const cooldownSteps = timeline.filter((s) => s.phase === 'COOL-DOWN');
+    expect(cooldownSteps).toHaveLength(2);
+    expect(cooldownSteps.map((s) => s.duration)).toEqual([30, 30]);
+    expect(cooldownSteps.map((s) => s.exercise.animationType)).toEqual([
+      'cross-body-stretch',
+      'chest-opener',
+    ]);
+    expect(cooldownSteps.every((s) => s.exercise.equipment.kind === 'bodyweight')).toBe(true);
 
     const workSteps = timeline.filter((s) => s.phase === 'WORK');
     const restSteps = timeline.filter((s) => s.phase === 'REST');

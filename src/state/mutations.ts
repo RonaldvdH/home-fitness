@@ -254,3 +254,14 @@ export function applyPresetMetadataToData(
     preferredStyle: style,
   };
 }
+
+export function insertExerciseAt(
+  exercises: readonly Exercise[],
+  exercise: Exercise,
+  index: number,
+): Exercise[] {
+  if (exercises.some((item) => item.id === exercise.id)) return [...exercises];
+  const next = [...exercises];
+  next.splice(Math.min(Math.max(0, index), next.length), 0, exercise);
+  return next;
+}

@@ -125,4 +125,43 @@ export const WARMUP_3D_ANIMATIONS: Partial<Record<AnimationId, Animation3DDefini
       });
     },
   },
+
+  'cross-body-stretch': {
+    id: 'cross-body-stretch',
+    cameraPreset: 'front',
+    computePose: (p) => {
+      // Right arm glides smoothly across the chest toward left shoulder while left hand cradles the forearm.
+      const stretchX = lerp(0.06, 0.28, p);
+      const stretchZ = lerp(0.32, 0.23, p);
+      return buildStandingFrontPose({
+        stanceHalfW: 0.16,
+        leftHand: v3(lerp(0.14, 0.1, p), 1.18, lerp(0.32, 0.27, p)),
+        rightHand: v3(stretchX, 1.24, stretchZ),
+        leftPole: v3(0.6, -0.75, 0.25),
+        rightPole: v3(-0.15, -0.35, 0.92),
+        cameraPreset: 'front',
+        prop: { kind: 'none' },
+      });
+    },
+  },
+
+  'chest-opener': {
+    id: 'chest-opener',
+    cameraPreset: 'three-quarter',
+    computePose: (p) => {
+      // Hands clasp gently behind lower back and lift slightly back as chest opens with deep breath.
+      const handY = lerp(0.84, 0.98, p);
+      const handZ = lerp(-0.18, -0.34, p);
+      return buildStandingFrontPose({
+        stanceHalfW: 0.16,
+        torsoForwardZ: lerp(0, 0.04, p),
+        leftHand: v3(0.05, handY, handZ),
+        rightHand: v3(-0.05, handY, handZ),
+        leftPole: v3(0.45, -0.25, -0.86),
+        rightPole: v3(-0.45, -0.25, -0.86),
+        cameraPreset: 'three-quarter',
+        prop: { kind: 'none' },
+      });
+    },
+  },
 };

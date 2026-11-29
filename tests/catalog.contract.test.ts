@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 import {
-  COOLDOWN_ITEM,
+  COOLDOWN_ITEMS,
   DEFAULT_EXERCISES,
   DEFAULT_SPACES,
   WARMUP_ITEMS,
@@ -126,7 +126,9 @@ describe('catalog & tag contracts', () => {
     for (const warmup of WARMUP_ITEMS) {
       assertValidExerciseContract(warmup);
     }
-    assertValidExerciseContract(COOLDOWN_ITEM);
+    for (const cooldown of COOLDOWN_ITEMS) {
+      assertValidExerciseContract(cooldown);
+    }
   });
 
   it('guarantees every (default Space x duration x target muscle group) combination has valid equipment-matched exercises', () => {

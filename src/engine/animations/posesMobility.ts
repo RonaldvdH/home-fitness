@@ -229,4 +229,59 @@ export const MOBILITY_ANIMATIONS: Partial<Record<AnimationId, AnimationDefinitio
       };
     },
   },
+
+  'cross-body-stretch': {
+    id: 'cross-body-stretch',
+    label: 'Cool-Down: Cross-Body Shoulder Stretch',
+    view: 'front',
+    cues: ['Draw Arm Across', 'Relax Shoulder Down', 'Breathe Slowly', 'Switch Sides Smoothly'],
+    breathCues: ['Inhale Tall', 'Exhale Deepen', 'Inhale Soften', 'Exhale Release'],
+    computePose: (p) => {
+      const rHandX = lerp(148, 128, p);
+      return {
+        ...STANDING_BASE,
+        leftArm: {
+          shoulder: { x: 140, y: 94 },
+          elbow: { x: 132, y: 120 },
+          hand: { x: lerp(152, 144, p), y: 102 },
+          dumbbellAngleDeg: 0,
+        },
+        rightArm: {
+          shoulder: { x: 180, y: 94 },
+          elbow: { x: lerp(164, 152, p), y: 98 },
+          hand: { x: rHandX, y: 96 },
+          dumbbellAngleDeg: 0,
+        },
+        motionGuidePath: 'M 148 96 L 128 96',
+      };
+    },
+  },
+
+  'chest-opener': {
+    id: 'chest-opener',
+    label: 'Cool-Down: Chest Opener Breathing',
+    view: 'front',
+    cues: ['Clasp Hands Behind', 'Broaden Collarbones', 'Deep Belly Breath', 'Soften Neck'],
+    breathCues: ['Inhale Open Chest', 'Inhale Expand', 'Exhale Melt Tension', 'Exhale Soften'],
+    computePose: (p) => {
+      const liftY = lerp(148, 134, p);
+      const spreadX = lerp(24, 28, p);
+      return {
+        ...STANDING_BASE,
+        leftArm: {
+          shoulder: { x: 140, y: 94 },
+          elbow: { x: 160 - spreadX, y: lerp(124, 118, p) },
+          hand: { x: 154, y: liftY },
+          dumbbellAngleDeg: 0,
+        },
+        rightArm: {
+          shoulder: { x: 180, y: 94 },
+          elbow: { x: 160 + spreadX, y: lerp(124, 118, p) },
+          hand: { x: 166, y: liftY },
+          dumbbellAngleDeg: 0,
+        },
+        motionGuidePath: 'M 154 148 L 154 134 M 166 148 L 166 134',
+      };
+    },
+  },
 };

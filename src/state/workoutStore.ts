@@ -36,6 +36,7 @@ import {
   didTimingSettingsChange,
   getActiveRoutine,
   getActiveSpace,
+  insertExerciseAt,
   removeSpaceFromData,
   reorderExercises,
   toggleExerciseActiveInList,
@@ -44,6 +45,7 @@ import {
   type IdGenerator,
   type SpaceFormInput,
 } from './mutations';
+import { createSessionCheckpointController } from './sessionCheckpoint';
 import { createCoachBridge } from './storeCoachBridge';
 import { createToastQueue } from './toastQueue';
 import type {
@@ -139,6 +141,7 @@ export function createWorkoutStore(deps: WorkoutStoreDependencies = {}): Workout
     wakeLock,
     onTimerChange: notify,
     onWorkoutComplete: () => {
+      checkpoint.clear();
       recordSession('completed');
       toastQueue.push('Circuit complete! Session saved to your workout history.', 'success');
     },
@@ -150,17 +153,34 @@ export function createWorkoutStore(deps: WorkoutStoreDependencies = {}): Workout
     deps.clock,
   );
 
-  cachedState = buildSnapshot(timer.getSnapshot());
+  const checkpoint = createSessionCheckpointController({
+    storage,
+    timer,
+    toastQueue,
+    getRoutineId: () => activeRoutine.id,
+    getTimeline: () => timeline,
+    now,
+  });
 
   function clearPreviewState(): void {
     previewExerciseId = null;
     previewExerciseItem = null;
   }
 
+  checkpoint.restoreOnBoot(() => {
+    checkpoint.clear();
+    clearPreviewState();
+    coach.onPauseOrReset();
+    timer.reset();
+  });
+
+  cachedState = buildSnapshot(timer.getSnapshot());
+
   function resetTimelineState(): void {
     timeline = buildCircuitTimeline(activeRoutine.exercises, activeRoutine.settings);
     totalDurationSec = computeTotalDuration(timeline);
     clearPreviewState();
+    checkpoint.clear();
     coach.onPauseOrReset();
     timer.setTimeline(timeline, { preserveProgress: false });
   }
@@ -187,59 +207,49 @@ export function createWorkoutStore(deps: WorkoutStoreDependencies = {}): Workout
     notify();
   }
 
-  const handleVisibilityChange = (): void => {
-    if (timer.getSnapshot().status === 'running') {
-      timer.sync();
-      coach.onVisibilityRunning();
-    }
-  };
-
-  if (typeof document !== 'undefined') {
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-  }
+  const unbindVisibility = checkpoint.bindVisibility(() => coach.onVisibilityRunning());
 
   return {
     getState: () => cachedState,
-
     subscribe(listener: StoreListener) {
       listeners.add(listener);
       return () => {
         listeners.delete(listener);
       };
     },
-
     start() {
       clearPreviewState();
       coach.onStart();
       timer.start();
     },
-
     pause() {
       coach.onPauseOrReset();
       timer.pause();
+      checkpoint.persist();
     },
-
     toggleStartPause() {
       if (timer.getSnapshot().status === 'running') this.pause();
       else this.start();
     },
-
     reset() {
+      const prev = timer.getSnapshot();
       clearPreviewState();
+      checkpoint.clear();
       coach.onPauseOrReset();
       timer.reset();
+      checkpoint.offerResetUndo(prev);
     },
-
     stepForward() {
       clearPreviewState();
       coach.onStepNavigate();
       timer.stepForward();
+      checkpoint.persist();
     },
-
     stepBackward() {
       clearPreviewState();
       coach.onStepNavigate();
       timer.stepBackward();
+      checkpoint.persist();
     },
 
     previewExercise(exerciseId: string) {
@@ -260,10 +270,9 @@ export function createWorkoutStore(deps: WorkoutStoreDependencies = {}): Workout
     },
 
     clearPreview() {
-      if (previewExerciseId !== null || previewExerciseItem !== null) {
-        clearPreviewState();
-        notify();
-      }
+      if (previewExerciseId === null && previewExerciseItem === null) return;
+      clearPreviewState();
+      notify();
     },
 
     addCatalogExercise(exercise: Exercise) {
@@ -317,11 +326,19 @@ export function createWorkoutStore(deps: WorkoutStoreDependencies = {}): Workout
         toastQueue.push('Keep at least one exercise in your circuit.', 'error');
         return;
       }
+      const removedIndex = activeRoutine.exercises.findIndex((item) => item.id === exerciseId);
+      const removed = removedIndex >= 0 ? activeRoutine.exercises[removedIndex] : null;
+      if (!removed) return;
       updateActiveRoutine((r) => ({
         ...r,
         exercises: r.exercises.filter((item) => item.id !== exerciseId),
       }));
-      toastQueue.push('Exercise removed and saved.');
+      checkpoint.offerDeleteUndo(removed.name, () => {
+        updateActiveRoutine((r) => ({
+          ...r,
+          exercises: insertExerciseAt(r.exercises, removed, removedIndex),
+        }));
+      });
     },
 
     restoreDefaultExercises() {
@@ -368,20 +385,20 @@ export function createWorkoutStore(deps: WorkoutStoreDependencies = {}): Workout
     },
 
     saveSpace(input: SpaceFormInput): WorkoutSpace | null {
-      const result = upsertSpaceInData(data, input, createId);
-      if (!result) {
+      const res = upsertSpaceInData(data, input, createId);
+      if (!res) {
         toastQueue.push('Please enter a name for your workout space.', 'error');
         return null;
       }
-      data = result.nextData;
-      activeSpace = result.space;
+      data = res.nextData;
+      activeSpace = res.space;
       persistData();
       notify();
-      toastQueue.push(
-        result.isUpdate ? `Updated "${result.space.name}".` : `Added "${result.space.name}" space.`,
-        'success',
-      );
-      return result.space;
+      const msg = res.isUpdate
+        ? `Updated "${res.space.name}".`
+        : `Added "${res.space.name}" space.`;
+      toastQueue.push(msg, 'success');
+      return res.space;
     },
 
     deleteSpace(spaceId: string) {
@@ -389,13 +406,13 @@ export function createWorkoutStore(deps: WorkoutStoreDependencies = {}): Workout
         toastQueue.push('Keep at least one workout space.', 'error');
         return;
       }
-      const result = removeSpaceFromData(data, spaceId);
-      if (!result) return;
-      data = result.nextData;
+      const res = removeSpaceFromData(data, spaceId);
+      if (!res) return;
+      data = res.nextData;
       activeSpace = getActiveSpace(data);
       persistData();
       notify();
-      toastQueue.push(`Removed "${result.removed.name}" space.`);
+      toastQueue.push(`Removed "${res.removed.name}" space.`);
     },
 
     updateSettings(next: Partial<WorkoutSettings>) {
@@ -471,9 +488,7 @@ export function createWorkoutStore(deps: WorkoutStoreDependencies = {}): Workout
       timer.destroy();
       coach.destroy();
       toastQueue.destroy();
-      if (typeof document !== 'undefined') {
-        document.removeEventListener('visibilitychange', handleVisibilityChange);
-      }
+      unbindVisibility();
     },
   };
 }

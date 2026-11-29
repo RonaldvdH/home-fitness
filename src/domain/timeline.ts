@@ -1,9 +1,10 @@
-import { COOLDOWN_ITEM, DEFAULT_EXERCISES, WARMUP_ITEMS } from './defaults';
+import { COOLDOWN_ITEMS, DEFAULT_EXERCISES, WARMUP_ITEMS } from './defaults';
 import type { Exercise, TimelineStep, WorkoutSettings } from './schema';
 
 export const WARMUP_STEP_DURATION_SEC = 40;
 export const WARMUP_DURATION_SEC = WARMUP_ITEMS.length * WARMUP_STEP_DURATION_SEC;
-export const COOLDOWN_DURATION_SEC = 60;
+export const COOLDOWN_STEP_DURATION_SEC = 30;
+export const COOLDOWN_DURATION_SEC = COOLDOWN_ITEMS.length * COOLDOWN_STEP_DURATION_SEC;
 
 /**
  * Format seconds as MM:SS, clamping negative values to 00:00.
@@ -96,13 +97,15 @@ export function buildCircuitTimeline(
   }
 
   if (settings.includeCooldown) {
-    list.push({
-      phase: 'COOL-DOWN',
-      duration: COOLDOWN_DURATION_SEC,
-      round: settings.rounds,
-      totalRounds: settings.rounds,
-      exercise: COOLDOWN_ITEM,
-    });
+    for (const cooldownExercise of COOLDOWN_ITEMS) {
+      list.push({
+        phase: 'COOL-DOWN',
+        duration: COOLDOWN_STEP_DURATION_SEC,
+        round: settings.rounds,
+        totalRounds: settings.rounds,
+        exercise: cooldownExercise,
+      });
+    }
   }
 
   if (list.length === 0) {

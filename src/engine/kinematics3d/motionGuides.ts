@@ -62,6 +62,8 @@ const MOTION_GUIDE_JOINTS: Record<AnimationId, readonly MotionGuideJoint[]> = {
   'arm-circles': ['leftHand', 'rightHand'],
   'torso-twist': ['leftHand', 'rightHand'],
   'overhead-reach': ['leftHand', 'rightHand'],
+  'cross-body-stretch': ['rightHand'],
+  'chest-opener': ['leftHand', 'rightHand'],
 };
 
 function readMotionGuidePoint(pose: RigPose3D, joint: MotionGuideJoint): Vec3 {
