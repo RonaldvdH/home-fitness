@@ -11,6 +11,7 @@ export interface ToastAction {
 
 export interface ToastOptions {
   persistent?: boolean;
+  durationMs?: number;
   action?: ToastAction;
 }
 
@@ -66,9 +67,10 @@ export function createToastQueue(
     onChange(toasts);
 
     if (!options?.persistent) {
+      const delay = options?.durationMs ?? autoDismissMs;
       const handle = setTimeout(() => {
         dismiss(id);
-      }, autoDismissMs);
+      }, delay);
       timers.set(id, handle);
     }
     return id;

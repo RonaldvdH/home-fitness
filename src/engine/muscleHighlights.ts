@@ -179,6 +179,8 @@ export const ANIMATION_MUSCLE_HIGHLIGHTS: Record<AnimationId, AnimationMuscleSpe
   'arm-circles': { primary: ['shoulders'], secondary: ['upperArms', 'chestBack'] },
   'torso-twist': { primary: ['core', 'chestBack'], secondary: ['shoulders'] },
   'overhead-reach': { primary: ['shoulders', 'chestBack'], secondary: ['upperArms', 'core'] },
+  'cross-body-stretch': { primary: ['shoulders'], secondary: ['chestBack', 'upperArms'] },
+  'chest-opener': { primary: ['chestBack'], secondary: ['shoulders', 'upperArms'] },
 };
 
 const KEYWORD_MATCHERS: readonly { pattern: RegExp; region: BodyRegion }[] = [

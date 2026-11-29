@@ -140,6 +140,8 @@ export function inferWorkoutStyles(
     animationType === 'arm-circles' ||
     animationType === 'torso-twist' ||
     animationType === 'overhead-reach' ||
+    animationType === 'cross-body-stretch' ||
+    animationType === 'chest-opener' ||
     /mobility|stretch|release|recovery/.test(lower)
   ) {
     styles.add('mobility');
@@ -175,7 +177,9 @@ export function inferWorkoutStyles(
       animationType !== 'childs-pose' &&
       animationType !== 'arm-circles' &&
       animationType !== 'torso-twist' &&
-      animationType !== 'overhead-reach')
+      animationType !== 'overhead-reach' &&
+      animationType !== 'cross-body-stretch' &&
+      animationType !== 'chest-opener')
   ) {
     if (!/stretch|recovery/.test(lower)) {
       styles.add('strength');
@@ -265,6 +269,8 @@ export function inferMuscleGroupTags(
     animationType === 'arm-circles' ||
     animationType === 'torso-twist' ||
     animationType === 'overhead-reach' ||
+    animationType === 'cross-body-stretch' ||
+    animationType === 'chest-opener' ||
     /shoulder|delt|chest|pec|back|lat|bicep|tricep|arm|upper|thoracic|spine/.test(lower)
   ) {
     inferred.add('upper');

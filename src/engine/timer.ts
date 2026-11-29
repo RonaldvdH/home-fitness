@@ -47,6 +47,7 @@ export interface WorkoutTimerController {
   stepForward: () => void;
   stepBackward: () => void;
   jumpToStep: (index: number) => void;
+  restore: (index: number, remainingMs: number) => void;
   sync: () => void;
   destroy: () => void;
 }
@@ -241,6 +242,19 @@ export function createWorkoutTimer(
     reset();
   }
 
+  function restore(index: number, nextRemainingMs: number): void {
+    if (timeline.length === 0) return;
+    clearTicker();
+    stepEndsAtMs = null;
+    lastCountdownSec = null;
+    const clampedIdx = Math.min(timeline.length - 1, Math.max(0, index));
+    const stepDurationMs = (timeline[clampedIdx]?.duration ?? 0) * 1000;
+    currentIndex = clampedIdx;
+    remainingMs = Math.min(stepDurationMs, Math.max(1000, nextRemainingMs));
+    status = 'paused';
+    emitChange();
+  }
+
   function destroy(): void {
     clearTicker();
     stepEndsAtMs = null;
@@ -255,6 +269,7 @@ export function createWorkoutTimer(
     stepForward,
     stepBackward,
     jumpToStep,
+    restore,
     sync,
     destroy,
   };

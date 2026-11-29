@@ -195,27 +195,52 @@ export const WARMUP_ITEMS: readonly Exercise[] = [
 
 export const WARMUP_ITEM: Exercise = WARMUP_ITEMS[0]!;
 
-export const COOLDOWN_ITEM: Exercise = {
-  id: 'phase-cooldown',
-  name: 'Cool-Down: Upper Body Stretch',
-  muscleGroup: 'Deltoids • Chest • Biceps',
-  muscleGroups: ['upper', 'lower', 'abs'],
-  durations: [10, 15, 20],
-  requiredEquipment: [],
-  styles: ['mobility'],
-  equipment: {
-    kind: 'bodyweight',
-    label: 'Recovery Stretch',
+export const COOLDOWN_ITEMS: readonly Exercise[] = [
+  {
+    id: 'phase-cooldown-shoulder',
+    name: 'Cool-Down: Cross-Body Shoulder Stretch',
+    muscleGroup: 'Deltoids • Rear Shoulders • Upper Back',
+    muscleGroups: ['upper', 'lower', 'abs'],
+    durations: [10, 15, 20],
+    requiredEquipment: [],
+    styles: ['mobility'],
+    equipment: {
+      kind: 'bodyweight',
+      label: 'Recovery Stretch',
+    },
+    animationType: 'cross-body-stretch',
+    active: true,
+    steps: [
+      'Stand tall and draw one straight arm gently across your chest at shoulder height.',
+      'Cradle your forearm with your opposite hand to feel a smooth stretch across the back of your shoulder.',
+      'Hold with slow, steady breaths for 15 seconds, then release and switch smoothly to the other side.',
+    ],
+    tip: 'Keep the stretching shoulder relaxed down away from your ear rather than shrugging upward.',
   },
-  animationType: 'overhead-press',
-  active: true,
-  steps: [
-    'Cross-body shoulder stretch: Gently pull your right arm across your chest for 15s, then switch sides.',
-    'Chest & bicep opener: Clasp your hands behind your back and lift your chest gently for 15 seconds.',
-    'Take slow, deep belly breaths while letting your shoulders drop away from your ears.',
-  ],
-  tip: 'Slow breathing signals your nervous system to shift into recovery.',
-};
+  {
+    id: 'phase-cooldown-chest',
+    name: 'Cool-Down: Chest Opener Breathing',
+    muscleGroup: 'Chest • Biceps • Front Shoulders',
+    muscleGroups: ['upper', 'lower', 'abs'],
+    durations: [10, 15, 20],
+    requiredEquipment: [],
+    styles: ['mobility'],
+    equipment: {
+      kind: 'bodyweight',
+      label: 'Recovery Stretch',
+    },
+    animationType: 'chest-opener',
+    active: true,
+    steps: [
+      'Clasp both hands gently behind your lower back with soft elbows and tall posture.',
+      'Inhale deeply to roll your shoulders back, broaden your collarbones, and lift your chest gently.',
+      'Exhale slowly through your mouth while letting any remaining tension melt out of your neck and arms.',
+    ],
+    tip: 'Slow breathing signals your nervous system to shift smoothly into recovery.',
+  },
+];
+
+export const COOLDOWN_ITEM: Exercise = COOLDOWN_ITEMS[0]!;
 
 export function cloneDefaultExercises(): Exercise[] {
   return structuredClone(DEFAULT_EXERCISES) as Exercise[];

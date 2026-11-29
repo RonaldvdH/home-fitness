@@ -80,7 +80,8 @@ export function createVoiceCoach(initialEnabled = true): VoiceCoach {
         const cleanName = step.exercise.name.replace(/^Warm-Up:\s*/i, '');
         speak(`Warm up. ${cleanName}.`, rate);
       } else {
-        speak('Cool down. Breathe deeply and stretch.', 0.94);
+        const cleanName = step.exercise.name.replace(/^Cool-Down:\s*/i, '');
+        speak(`Cool down. ${cleanName}.`, 0.94);
       }
     },
     announceCountdown(sec: number) {
