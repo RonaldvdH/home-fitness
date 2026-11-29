@@ -32,6 +32,7 @@ export interface WorkoutStoreState {
   previewExerciseItem: Exercise | null;
   toasts: ToastItem[];
   voiceSupported: boolean;
+  wakeLockActive: boolean;
 }
 
 export interface WorkoutStoreDependencies {

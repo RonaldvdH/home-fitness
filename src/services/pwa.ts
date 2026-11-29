@@ -1,14 +1,26 @@
 /**
- * Prompt-based PWA Service Worker update controller.
- * Surfaces update availability cleanly without auto-reloading mid-workout,
- * and supports manual update checks and safe app-shell reloads from Settings.
+ * Prompt-based PWA Service Worker update, network status, and install prompt controller.
+ * Surfaces update availability cleanly without auto-reloading mid-workout, tracks live
+ * online/offline state, and captures `beforeinstallprompt` for 1-tap PWA installation.
  */
+
+import { loadInstallBannerDismissed, saveInstallBannerDismissed } from './storage';
+
+export interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
 
 export interface PwaUpdateSnapshot {
   updateAvailable: boolean;
+  isOnline?: boolean;
+  canInstall?: boolean;
+  isStandalone?: boolean;
+  installDismissed?: boolean;
 }
 
 export type UpdateCheckResult = 'update-found' | 'up-to-date' | 'unsupported';
+export type InstallPromptResult = 'accepted' | 'dismissed' | 'unavailable';
 
 export function describeUpdateCheckResult(result: UpdateCheckResult): {
   message: string;
@@ -32,6 +44,8 @@ export interface PwaUpdateController {
   applyUpdate: () => Promise<void>;
   checkForUpdate: () => Promise<UpdateCheckResult>;
   forceReload: () => Promise<void>;
+  promptInstall?: () => Promise<InstallPromptResult>;
+  dismissInstallBanner?: () => void;
   dismiss: () => void;
   destroy: () => void;
 }
@@ -45,24 +59,76 @@ type RegisterSWFn = (options?: {
 
 export interface PwaUpdateDependencies {
   register?: RegisterSWFn;
+  loadInstallDismissed?: () => boolean;
+  saveInstallDismissed?: (dismissed: boolean) => void;
+}
+
+function detectStandaloneMode(): boolean {
+  if (typeof window === 'undefined') return false;
+  const nav = navigator as Navigator & { standalone?: boolean };
+  if (nav.standalone === true) return true;
+  if (typeof window.matchMedia !== 'function') return false;
+  try {
+    return window.matchMedia('(display-mode: standalone)').matches;
+  } catch {
+    return false;
+  }
 }
 
 export function createPwaUpdateController(deps: PwaUpdateDependencies = {}): PwaUpdateController {
-  let snapshot: PwaUpdateSnapshot = { updateAvailable: false };
+  const readDismissed = deps.loadInstallDismissed ?? (() => loadInstallBannerDismissed());
+  const writeDismissed =
+    deps.saveInstallDismissed ?? ((dismissed: boolean) => saveInstallBannerDismissed(dismissed));
+
+  let snapshot: PwaUpdateSnapshot = {
+    updateAvailable: false,
+    isOnline: typeof navigator === 'undefined' ? true : navigator.onLine !== false,
+    canInstall: false,
+    isStandalone: detectStandaloneMode(),
+    installDismissed: readDismissed(),
+  };
   let triggerUpdate: ((reloadPage?: boolean) => Promise<void>) | null = null;
+  let deferredInstallPrompt: BeforeInstallPromptEvent | null = null;
   let swRegistration: ServiceWorkerRegistration | undefined;
   let destroyed = false;
   const listeners = new Set<() => void>();
 
-  function setAvailable(next: boolean): void {
-    if (destroyed || snapshot.updateAvailable === next) return;
-    snapshot = { updateAvailable: next };
+  function patchSnapshot(partial: Partial<PwaUpdateSnapshot>): void {
+    if (destroyed) return;
+    const next = { ...snapshot, ...partial };
+    const changed =
+      next.updateAvailable !== snapshot.updateAvailable ||
+      next.isOnline !== snapshot.isOnline ||
+      next.canInstall !== snapshot.canInstall ||
+      next.isStandalone !== snapshot.isStandalone ||
+      next.installDismissed !== snapshot.installDismissed;
+    if (!changed) return;
+    snapshot = next;
     listeners.forEach((listener) => listener());
+  }
+
+  const handleOnline = (): void => patchSnapshot({ isOnline: true });
+  const handleOffline = (): void => patchSnapshot({ isOnline: false });
+  const handleBeforeInstallPrompt = (event: Event): void => {
+    event.preventDefault();
+    deferredInstallPrompt = event as BeforeInstallPromptEvent;
+    patchSnapshot({ canInstall: true });
+  };
+  const handleAppInstalled = (): void => {
+    deferredInstallPrompt = null;
+    patchSnapshot({ canInstall: false, isStandalone: true });
+  };
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    window.addEventListener('appinstalled', handleAppInstalled);
   }
 
   const registerOptions = {
     immediate: true,
-    onNeedRefresh: () => setAvailable(true),
+    onNeedRefresh: () => patchSnapshot({ updateAvailable: true }),
     onRegisteredSW: (_url: string, reg: ServiceWorkerRegistration | undefined) => {
       swRegistration = reg;
     },
@@ -92,7 +158,7 @@ export function createPwaUpdateController(deps: PwaUpdateDependencies = {}): Pwa
       };
     },
     async applyUpdate() {
-      setAvailable(false);
+      patchSnapshot({ updateAvailable: false });
       if (triggerUpdate) {
         await triggerUpdate(true);
       } else if (typeof window !== 'undefined') {
@@ -110,7 +176,7 @@ export function createPwaUpdateController(deps: PwaUpdateDependencies = {}): Pwa
         swRegistration = reg;
         await reg.update();
         if (reg.waiting || reg.installing) {
-          setAvailable(true);
+          patchSnapshot({ updateAvailable: true });
           return 'update-found';
         }
         return 'up-to-date';
@@ -120,7 +186,7 @@ export function createPwaUpdateController(deps: PwaUpdateDependencies = {}): Pwa
     },
     async forceReload(): Promise<void> {
       if (snapshot.updateAvailable && triggerUpdate) {
-        setAvailable(false);
+        patchSnapshot({ updateAvailable: false });
         await triggerUpdate(true);
         return;
       }
@@ -140,11 +206,38 @@ export function createPwaUpdateController(deps: PwaUpdateDependencies = {}): Pwa
         window.location.reload();
       }
     },
+    async promptInstall(): Promise<InstallPromptResult> {
+      if (!deferredInstallPrompt) return 'unavailable';
+      const promptEvent = deferredInstallPrompt;
+      deferredInstallPrompt = null;
+      patchSnapshot({ canInstall: false });
+      try {
+        await promptEvent.prompt();
+        const { outcome } = await promptEvent.userChoice;
+        if (outcome === 'accepted') {
+          patchSnapshot({ isStandalone: true });
+        }
+        return outcome;
+      } catch {
+        return 'dismissed';
+      }
+    },
+    dismissInstallBanner() {
+      writeDismissed(true);
+      patchSnapshot({ installDismissed: true });
+    },
     dismiss() {
-      setAvailable(false);
+      patchSnapshot({ updateAvailable: false });
     },
     destroy() {
       destroyed = true;
+      deferredInstallPrompt = null;
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('online', handleOnline);
+        window.removeEventListener('offline', handleOffline);
+        window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+        window.removeEventListener('appinstalled', handleAppInstalled);
+      }
       listeners.clear();
     },
   };

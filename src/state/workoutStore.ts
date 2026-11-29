@@ -102,6 +102,7 @@ export function createWorkoutStore(deps: WorkoutStoreDependencies = {}): Workout
       previewExerciseItem,
       toasts: toastQueue.getToasts(),
       voiceSupported: voice.isSupported(),
+      wakeLockActive: wakeLock.isActive?.() ?? false,
     };
   }
 

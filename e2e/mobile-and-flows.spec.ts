@@ -546,3 +546,56 @@ test('Phase 6 Progression & Polish (360x800): History consistency calendar and S
 
   expect(errors).toEqual([]);
 });
+
+test('Phase 7 v1.0 Stability & PWA Polish (360x800): reload recovery, Delete/Reset Undo, and live Offline Mode pill', async ({
+  page,
+  context,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/');
+
+  // 1. Mid-workout checkpoint recovery across reload + Start Fresh
+  for (let i = 0; i < 3; i += 1) {
+    await page.getByLabel('Next step').click();
+  }
+  await expect(page.getByTestId('step-counter')).toContainText('4/');
+
+  await page.reload();
+  await expect(page.getByTestId('step-counter')).toContainText('4/');
+  await expect(page.getByText('Resumed where you left off.')).toBeVisible();
+  await page.getByRole('button', { name: 'Start Fresh' }).click();
+  await expect(page.getByTestId('step-counter')).toContainText('1/');
+
+  // 2. Mid-workout Reset Undo restores exact step
+  for (let i = 0; i < 3; i += 1) {
+    await page.getByLabel('Next step').click();
+  }
+  await page.getByLabel('Reset circuit').click();
+  await expect(page.getByTestId('step-counter')).toContainText('1/');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByTestId('step-counter')).toContainText('4/');
+
+  // 3. Delete Exercise Undo restores removed exercise
+  await page.getByLabel('Delete Bent-Over Dumbbell Rows').click();
+  await expect(page.locator('aside')).not.toContainText('Bent-Over Dumbbell Rows');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.locator('aside')).toContainText('Bent-Over Dumbbell Rows');
+
+  // 4. Live Offline Mode status pill updates cleanly with zero overflow
+  const statusPill = page.getByTestId('network-status-pill');
+  await expect(statusPill).toHaveAttribute('data-online', 'true');
+  try {
+    await context.setOffline(true);
+    await expect(statusPill).toHaveAttribute('data-online', 'false');
+    await expect(statusPill).toContainText('Offline Mode');
+    await expectZeroHorizontalOverflow(page, '360x800 Offline Mode pill');
+  } finally {
+    await context.setOffline(false);
+  }
+  await expect(statusPill).toHaveAttribute('data-online', 'true');
+
+  expect(errors).toEqual([]);
+});

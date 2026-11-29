@@ -11,6 +11,7 @@ import { SCHEMA_VERSION, type AppDataV4 } from '../domain/schema';
 export const V4_STORAGE_KEY = 'home_fitness_app_v4';
 export const V3_STORAGE_KEY = 'home_fitness_app_v3';
 export const SESSION_CHECKPOINT_KEY = 'home_fitness_session_checkpoint_v1';
+export const INSTALL_BANNER_DISMISSED_KEY = 'home_fitness_install_banner_dismissed_v1';
 
 export const LEGACY_V2_KEYS = {
   EXERCISES: 'db5kg_studio_exercises_v2',
@@ -226,6 +227,34 @@ export function readRawStorageSnapshot(
   }
 }
 
+export function loadInstallBannerDismissed(
+  storage: Pick<Storage, 'getItem'> | null = typeof window !== 'undefined'
+    ? window.localStorage
+    : null,
+): boolean {
+  if (!storage) return false;
+  try {
+    return storage.getItem(INSTALL_BANNER_DISMISSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function saveInstallBannerDismissed(
+  dismissed: boolean,
+  storage: Pick<Storage, 'setItem' | 'removeItem'> | null = typeof window !== 'undefined'
+    ? window.localStorage
+    : null,
+): void {
+  if (!storage) return;
+  try {
+    if (dismissed) storage.setItem(INSTALL_BANNER_DISMISSED_KEY, '1');
+    else storage.removeItem(INSTALL_BANNER_DISMISSED_KEY);
+  } catch {
+    // Ignore storage errors for non-critical banner preference.
+  }
+}
+
 /**
  * Remove all Home Fitness Studio localStorage keys during an explicit user-confirmed reset.
  */
@@ -239,6 +268,7 @@ export function clearAppStorage(
     storage.removeItem(V4_STORAGE_KEY);
     storage.removeItem(V3_STORAGE_KEY);
     storage.removeItem(SESSION_CHECKPOINT_KEY);
+    storage.removeItem(INSTALL_BANNER_DISMISSED_KEY);
     storage.removeItem(LEGACY_V2_KEYS.EXERCISES);
     storage.removeItem(LEGACY_V2_KEYS.SETTINGS);
     storage.removeItem(LEGACY_V2_KEYS.HISTORY);

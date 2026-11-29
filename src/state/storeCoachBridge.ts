@@ -35,6 +35,8 @@ export function createCoachBridge({
   onTimerChange,
   onWorkoutComplete,
 }: CoachBridgeOptions): CoachBridge {
+  const unsubscribeWakeLock = wakeLock.subscribe?.(onTimerChange) ?? (() => {});
+
   return {
     syncPreferences(settings, style) {
       audio.setEnabled(settings.soundEnabled);
@@ -80,6 +82,7 @@ export function createCoachBridge({
       wakeLock.handleVisibilityChange(true);
     },
     destroy() {
+      unsubscribeWakeLock();
       audio.dispose();
       voice.cancel();
       void wakeLock.release();

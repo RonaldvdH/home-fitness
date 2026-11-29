@@ -32,6 +32,8 @@ export interface AppModalsProps {
   modal: ActiveModal;
   onChangeModal: (next: ActiveModal) => void;
   updateAvailable: boolean;
+  canInstallApp?: boolean;
+  onInstallApp?: () => void;
   onCheckForUpdate: () => void;
   onForceReload: () => void;
 }
@@ -40,6 +42,8 @@ export function AppModals({
   modal,
   onChangeModal,
   updateAvailable,
+  canInstallApp,
+  onInstallApp,
   onCheckForUpdate,
   onForceReload,
 }: AppModalsProps) {
@@ -142,6 +146,8 @@ export function AppModals({
           onImportFile={handleImportFile}
           onRestoreDefaults={() => store.restoreDefaultExercises()}
           updateAvailable={updateAvailable}
+          canInstallApp={canInstallApp}
+          onInstallApp={onInstallApp}
           onCheckForUpdate={onCheckForUpdate}
           onForceReload={onForceReload}
         />
