@@ -210,4 +210,52 @@ describe('Phase 7 PR B — Mobile/PWA status, Wake Lock indicator & Install UX',
 
     store.destroy();
   });
+
+  it('shows inline Checking... state, status message, and elevated toast when tapping Check for Update', async () => {
+    // Offline controller returns explicit 'offline' result
+    const offlinePwa = createPwaUpdateController({ register: () => async () => {} });
+    window.dispatchEvent(new Event('offline'));
+    expect(await offlinePwa.checkForUpdate()).toBe('offline');
+    offlinePwa.destroy();
+
+    const store = createWorkoutStore({ storage: createMemoryStorage() });
+    let resolveCheck!: (result: 'up-to-date') => void;
+    const pendingCheck = new Promise<'up-to-date'>((resolve) => {
+      resolveCheck = resolve;
+    });
+    const fakePwa = createFakePwa({
+      updateAvailable: false,
+      isOnline: true,
+      canInstall: false,
+      isStandalone: false,
+      installDismissed: false,
+    });
+    fakePwa.controller.checkForUpdate = () => pendingCheck;
+
+    render(<App store={store} pwa={fakePwa.controller} />);
+
+    // ToastHost must sit above Base UI Dialog portals (z-50)
+    const toastSection = screen.getByLabelText('Notifications');
+    expect(toastSection.className).toContain('z-[60]');
+
+    fireEvent.click(screen.getByLabelText('Open settings'));
+    const dataTab = await screen.findByRole('tab', { name: /Data & Backup/i }, { timeout: 5000 });
+    fireEvent.click(dataTab);
+
+    const checkBtn = await screen.findByRole('button', { name: 'Check for Update' });
+    fireEvent.click(checkBtn);
+
+    // Button immediately shows Checking... while awaiting SW update check
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Checking...' })).toBeTruthy();
+    });
+
+    resolveCheck('up-to-date');
+
+    // Inline status message appears directly inside Settings -> Data & Backup
+    const status = await screen.findByTestId('update-check-status');
+    expect(status.textContent).toContain('You are already on the latest version.');
+
+    store.destroy();
+  });
 });
