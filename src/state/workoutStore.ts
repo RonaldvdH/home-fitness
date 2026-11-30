@@ -12,8 +12,6 @@ import {
   type Exercise,
   type Routine,
   type WorkoutSettings,
-  type WorkoutSpace,
-  type WorkoutStyle,
 } from '../domain/schema';
 import { buildCircuitTimeline, computeTotalDuration } from '../domain/timeline';
 import {
@@ -37,16 +35,14 @@ import {
   getActiveRoutine,
   getActiveSpace,
   insertExerciseAt,
-  removeSpaceFromData,
   reorderExercises,
   toggleExerciseActiveInList,
-  upsertSpaceInData,
   type ExerciseFormInput,
   type IdGenerator,
-  type SpaceFormInput,
 } from './mutations';
 import { createSessionCheckpointController } from './sessionCheckpoint';
 import { createCoachBridge } from './storeCoachBridge';
+import { createPlanSpaceActions } from './storePlanSpaceActions';
 import { createToastQueue } from './toastQueue';
 import type {
   StoreListener,
@@ -368,53 +364,21 @@ export function createWorkoutStore(deps: WorkoutStoreDependencies = {}): Workout
       }
     },
 
-    selectSpace(spaceId: string) {
-      const target = data.spaces.find((s) => s.id === spaceId);
-      if (!target || target.id === data.activeSpaceId) return;
-      data = { ...data, activeSpaceId: target.id };
-      activeSpace = target;
-      persistData();
-      notify();
-    },
-
-    setPreferredStyle(style: WorkoutStyle) {
-      if ((data.preferredStyle ?? 'strength') === style) return;
-      data = { ...data, preferredStyle: style };
-      coach.syncPreferences(activeRoutine.settings, style);
-      persistData();
-      notify();
-    },
-
-    saveSpace(input: SpaceFormInput): WorkoutSpace | null {
-      const res = upsertSpaceInData(data, input, createId);
-      if (!res) {
-        toastQueue.push('Please enter a name for your workout space.', 'error');
-        return null;
-      }
-      data = res.nextData;
-      activeSpace = res.space;
-      persistData();
-      notify();
-      const msg = res.isUpdate
-        ? `Updated "${res.space.name}".`
-        : `Added "${res.space.name}" space.`;
-      toastQueue.push(msg, 'success');
-      return res.space;
-    },
-
-    deleteSpace(spaceId: string) {
-      if (data.spaces.length <= 1) {
-        toastQueue.push('Keep at least one workout space.', 'error');
-        return;
-      }
-      const res = removeSpaceFromData(data, spaceId);
-      if (!res) return;
-      data = res.nextData;
-      activeSpace = getActiveSpace(data);
-      persistData();
-      notify();
-      toastQueue.push(`Removed "${res.removed.name}" space.`);
-    },
+    ...createPlanSpaceActions({
+      getData: () => data,
+      setData: (next, nextSpace) => {
+        data = next;
+        if (nextSpace) activeSpace = nextSpace;
+      },
+      onStyleChanged: (style) => coach.syncPreferences(activeRoutine.settings, style),
+      persistAndNotify: () => {
+        persistData();
+        notify();
+      },
+      createId,
+      now,
+      toastQueue,
+    }),
 
     updateSettings(next: Partial<WorkoutSettings>) {
       const timingChanged = didTimingSettingsChange(activeRoutine.settings, next);
