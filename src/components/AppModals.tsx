@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'preact/compat';
 import type { Exercise } from '../domain/schema';
 import { downloadJsonBackup, readBackupFile } from '../services/backup';
+import type { UpdateCheckResult } from '../services/pwa';
 import { shallowEqual, useStoreSelector, useWorkoutStore } from '../state/storeContext';
 import type { SettingsTab } from './modals/SettingsModal';
 
@@ -34,7 +35,7 @@ export interface AppModalsProps {
   updateAvailable: boolean;
   canInstallApp?: boolean;
   onInstallApp?: () => void;
-  onCheckForUpdate: () => void;
+  onCheckForUpdate: () => Promise<UpdateCheckResult | null> | void;
   onForceReload: () => void;
 }
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { WorkoutSettings, WorkoutSpace } from '../../domain/schema';
+import { describeUpdateCheckResult, type UpdateCheckResult } from '../../services/pwa';
 import type { SpaceFormInput } from '../../state/workoutStore';
 import { GeneralSettingsPanel } from '../settings/GeneralSettingsPanel';
 import { SpacesPanel } from '../settings/SpacesPanel';
@@ -28,7 +29,7 @@ export interface SettingsModalProps {
   updateAvailable?: boolean;
   canInstallApp?: boolean;
   onInstallApp?: () => void;
-  onCheckForUpdate?: () => void;
+  onCheckForUpdate?: () => Promise<UpdateCheckResult | null> | void;
   onForceReload?: () => void;
 }
 
@@ -56,16 +57,41 @@ export function SettingsModal({
   onForceReload,
 }: SettingsModalProps) {
   const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [updateStatus, setUpdateStatus] = useState<{
+    message: string;
+    tone: 'success' | 'info';
+  } | null>(null);
+
   const lastSyncedRef = useRef({ open, initialTab });
 
   useEffect(() => {
     const prev = lastSyncedRef.current;
     lastSyncedRef.current = { open, initialTab };
-    if (!open) return;
+    if (!open) {
+      setCheckingUpdate(false);
+      setUpdateStatus(null);
+      return;
+    }
     if (prev.open !== open || prev.initialTab !== initialTab) {
       setActiveTab(initialTab);
+      setUpdateStatus(null);
     }
   }, [open, initialTab]);
+
+  const handleCheckForUpdateClick = async (): Promise<void> => {
+    if (!onCheckForUpdate || checkingUpdate) return;
+    setCheckingUpdate(true);
+    setUpdateStatus(null);
+    try {
+      const result = await onCheckForUpdate();
+      if (result) {
+        setUpdateStatus(describeUpdateCheckResult(result));
+      }
+    } finally {
+      setCheckingUpdate(false);
+    }
+  };
 
   return (
     <ModalDialog
@@ -192,10 +218,15 @@ export function SettingsModal({
               <div class="grid grid-cols-2 gap-2 pt-0.5">
                 <button
                   type="button"
-                  onClick={onCheckForUpdate}
-                  class="px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-semibold text-emerald-300 transition"
+                  disabled={checkingUpdate}
+                  onClick={() => void handleCheckForUpdateClick()}
+                  class="px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 disabled:opacity-60 border border-emerald-500/35 text-xs font-semibold text-emerald-300 transition"
                 >
-                  {updateAvailable ? 'Install Update' : 'Check for Update'}
+                  {checkingUpdate
+                    ? 'Checking...'
+                    : updateAvailable
+                      ? 'Install Update'
+                      : 'Check for Update'}
                 </button>
                 <button
                   type="button"
@@ -205,6 +236,20 @@ export function SettingsModal({
                   Force Reload App
                 </button>
               </div>
+              {updateStatus && (
+                <p
+                  role="status"
+                  aria-live="polite"
+                  data-testid="update-check-status"
+                  class={`px-3 py-2 rounded-xl border text-[11px] font-medium leading-snug ${
+                    updateStatus.tone === 'success'
+                      ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200'
+                      : 'bg-slate-900 border-slate-800 text-slate-300'
+                  }`}
+                >
+                  {updateStatus.message}
+                </p>
+              )}
             </section>
 
             <div class="flex justify-end pt-2 border-t border-slate-800">

@@ -11,6 +11,7 @@ import {
   describeUpdateCheckResult,
   type PwaUpdateController,
   type PwaUpdateSnapshot,
+  type UpdateCheckResult,
 } from '../services/pwa';
 import {
   shallowEqual,
@@ -373,15 +374,15 @@ export function App({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [store, foldable, anyModalOpen]);
 
-  const handleCheckForUpdate = () => {
+  const handleCheckForUpdate = async (): Promise<UpdateCheckResult | null> => {
     if (pwaState.updateAvailable) {
-      void pwa.applyUpdate();
-      return;
+      await pwa.applyUpdate();
+      return null;
     }
-    void pwa.checkForUpdate().then((result) => {
-      const { message, tone } = describeUpdateCheckResult(result);
-      store.pushToast(message, tone);
-    });
+    const result = await pwa.checkForUpdate();
+    const { message, tone } = describeUpdateCheckResult(result);
+    store.pushToast(message, tone);
+    return result;
   };
 
   const handleForceReload = () => {
