@@ -108,9 +108,6 @@ function ConnectedHeaderBar({
       timer: s.timer,
       preferredStyle: s.preferredStyle,
       wakeLockActive: s.wakeLockActive,
-      soundEnabled: s.activeRoutine.settings.soundEnabled,
-      voiceEnabled: s.activeRoutine.settings.voiceEnabled,
-      voiceSupported: s.voiceSupported,
     }),
     shallowEqual,
   );
@@ -124,16 +121,11 @@ function ConnectedHeaderBar({
       preferredStyle={slice.preferredStyle}
       isOnline={isOnline}
       wakeLockActive={slice.wakeLockActive}
-      soundEnabled={slice.soundEnabled}
-      voiceEnabled={slice.voiceEnabled}
-      voiceSupported={slice.voiceSupported}
       floorModeActive={floorModeActive}
       onToggleStartPause={() => store.toggleStartPause()}
       onPrev={() => store.stepBackward()}
       onNext={() => store.stepForward()}
       onReset={() => store.reset()}
-      onToggleSound={() => store.toggleSound()}
-      onToggleVoice={() => store.toggleVoice()}
       onToggleFloorMode={onToggleFloorMode}
       onOpenSettings={onOpenSettings}
       onOpenHistory={onOpenHistory}
@@ -156,7 +148,9 @@ function ConnectedWorkoutStage({
       nextStep: s.timeline[s.timer.currentIndex + 1] ?? null,
       previewExercise: selectPreviewExercise(s),
       isCompleted: s.timer.status === 'completed',
+      isRunning: s.timer.status === 'running',
       demoSpeed: s.activeRoutine.settings.demoSpeed,
+      demonstratorMode: s.activeRoutine.settings.demonstratorMode ?? '3d',
     }),
     shallowEqual,
   );
@@ -168,9 +162,10 @@ function ConnectedWorkoutStage({
       nextStep={slice.nextStep}
       previewExercise={slice.previewExercise}
       isCompleted={slice.isCompleted}
+      isRunning={slice.isRunning}
       demoSpeed={slice.demoSpeed}
+      demonstratorMode={slice.demonstratorMode}
       stagePaused={stagePaused}
-      onSetDemoSpeed={(speed) => store.setDemoSpeed(speed)}
       onClearPreview={() => store.clearPreview()}
       onOpenNewWorkout={onOpenNewWorkout}
     />
@@ -198,6 +193,7 @@ function ConnectedRoutineSidebar({
     return {
       exercises: s.activeRoutine.exercises,
       highlightedExerciseId,
+      isRunning: s.timer.status === 'running',
     };
   }, shallowEqual);
 
@@ -205,6 +201,7 @@ function ConnectedRoutineSidebar({
     <RoutineSidebar
       exercises={slice.exercises}
       highlightedExerciseId={slice.highlightedExerciseId}
+      isRunning={slice.isRunning}
       onAddExercise={onAddExercise}
       onOpenLibrary={onOpenLibrary}
       onPreviewExercise={(id) => store.previewExercise(id)}
@@ -237,6 +234,7 @@ function ConnectedFlexView({
       timer: s.timer,
       previewExercise: selectPreviewExercise(s),
       demoSpeed: s.activeRoutine.settings.demoSpeed,
+      demonstratorMode: s.activeRoutine.settings.demonstratorMode ?? '3d',
       soundEnabled: s.activeRoutine.settings.soundEnabled,
       voiceEnabled: s.activeRoutine.settings.voiceEnabled,
       voiceSupported: s.voiceSupported,
@@ -254,6 +252,7 @@ function ConnectedFlexView({
         timer={slice.timer}
         previewExercise={slice.previewExercise}
         demoSpeed={slice.demoSpeed}
+        demonstratorMode={slice.demonstratorMode}
         stagePaused={stagePaused}
         soundEnabled={slice.soundEnabled}
         voiceEnabled={slice.voiceEnabled}

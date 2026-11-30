@@ -1,8 +1,12 @@
-import { formatDumbbellWeight, type Exercise, type TimelineStep } from '../domain/schema';
+import {
+  formatDumbbellWeight,
+  type DemonstratorMode,
+  type Exercise,
+  type TimelineStep,
+} from '../domain/schema';
 import { ExerciseDemonstrator } from './ExerciseDemonstrator';
 import { BoltIcon } from './icons';
 import { resolveSpotlightClass } from './phaseTheme';
-import { SegmentedControl } from './ui/segmented-control';
 
 export interface WorkoutStageProps {
   routineName: string;
@@ -10,9 +14,10 @@ export interface WorkoutStageProps {
   nextStep: TimelineStep | null;
   previewExercise: Exercise | null;
   isCompleted: boolean;
+  isRunning?: boolean;
   demoSpeed: number;
+  demonstratorMode?: DemonstratorMode;
   stagePaused?: boolean;
-  onSetDemoSpeed: (speed: number) => void;
   onClearPreview: () => void;
   onOpenNewWorkout: () => void;
 }
@@ -23,9 +28,10 @@ export function WorkoutStage({
   nextStep,
   previewExercise,
   isCompleted,
+  isRunning = false,
   demoSpeed,
+  demonstratorMode = '3d',
   stagePaused = false,
-  onSetDemoSpeed,
   onClearPreview,
   onOpenNewWorkout,
 }: WorkoutStageProps) {
@@ -49,9 +55,11 @@ export function WorkoutStage({
           <button
             type="button"
             onClick={onOpenNewWorkout}
-            class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 font-bold text-xs flex items-center gap-1.5 shrink-0 transition active:scale-95"
+            class={`px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/90 text-slate-200 hover:text-white font-semibold text-xs flex items-center gap-1.5 shrink-0 transition active:scale-95 ${
+              isRunning ? 'opacity-55 hover:opacity-100' : ''
+            }`}
           >
-            <BoltIcon />
+            <BoltIcon class="w-3.5 h-3.5 text-emerald-400" />
             <span>New Workout</span>
           </button>
         </div>
@@ -90,12 +98,12 @@ export function WorkoutStage({
           </div>
         )}
 
-        {/* Top Exercise Header Bar (full-width stacked rows on <sm, 2-column split on sm+) */}
+        {/* Top Exercise Header Bar */}
         <div
           data-testid="exercise-header"
-          class="px-3.5 sm:px-7 py-3 sm:py-5 border-b border-slate-800/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-4 bg-slate-900/60"
+          class="px-3.5 sm:px-7 py-3 sm:py-5 border-b border-slate-800/80 bg-slate-900/60"
         >
-          <div class="min-w-0 w-full sm:flex-1">
+          <div class="min-w-0 w-full">
             <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mb-1">
               <span
                 data-testid="exercise-equipment-badge"
@@ -114,24 +122,6 @@ export function WorkoutStage({
               {activeExercise.name}
             </h2>
           </div>
-
-          {/* Animation Tempo Control Pill */}
-          <div class="flex items-center justify-between sm:justify-start gap-2 sm:gap-1 bg-slate-950 p-1 pl-2.5 sm:pl-1 rounded-xl border border-slate-800 text-xs w-full sm:w-auto shrink-0">
-            <span class="sm:px-2 text-slate-400 sm:text-slate-500 font-medium">
-              <span class="sm:hidden">Demo Pace</span>
-              <span class="hidden sm:inline">Pace:</span>
-            </span>
-            <SegmentedControl<'slow' | 'normal'>
-              value={demoSpeed < 0.9 ? 'slow' : 'normal'}
-              onChange={(next) => onSetDemoSpeed(next === 'slow' ? 0.65 : 1)}
-              ariaLabel="Demo animation pace"
-              options={[
-                { value: 'slow', label: 'Slow' },
-                { value: 'normal', label: 'Normal' },
-              ]}
-              className="border-0 bg-transparent p-0"
-            />
-          </div>
         </div>
 
         {/* Centerpiece Split: Left = 60fps 3D/2D Stage | Right = Coaching Cues */}
@@ -144,6 +134,7 @@ export function WorkoutStage({
               muscleGroup={activeExercise.muscleGroup}
               speedMultiplier={demoSpeed}
               weightLabel={weightLabel}
+              preferredMode={demonstratorMode}
               paused={stagePaused}
             />
           </div>

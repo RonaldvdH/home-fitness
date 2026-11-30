@@ -60,6 +60,7 @@ describe('<App /> integration flows', () => {
     render(<App store={store} />);
 
     // Disable Standing Bicep Curls, then advance past 3 warm-up steps to step 4 (WORK: Overhead Press)
+    fireEvent.click(screen.getByTestId('routine-edit-toggle'));
     fireEvent.click(screen.getByLabelText('Disable Standing Bicep Curls'));
     fireEvent.click(screen.getByLabelText('Next step'));
     fireEvent.click(screen.getByLabelText('Next step'));
@@ -85,6 +86,7 @@ describe('<App /> integration flows', () => {
     const store = createWorkoutStore({ storage: createMemoryAdapter() });
     render(<App store={store} />);
 
+    fireEvent.click(screen.getByTestId('routine-edit-toggle'));
     fireEvent.click(screen.getByLabelText('Edit Dumbbell Floor Chest Press'));
     const nameInput = (await screen.findByLabelText(
       'Exercise Name *',
@@ -263,6 +265,7 @@ describe('<App /> integration flows', () => {
     const store = createWorkoutStore({ storage: createMemoryAdapter() });
     render(<App store={store} />);
 
+    fireEvent.click(screen.getByTestId('routine-edit-toggle'));
     fireEvent.click(screen.getByRole('button', { name: 'Add Exercise' }));
     const animSelect = (await screen.findByLabelText(
       '60 FPS Animation Template',
@@ -280,6 +283,43 @@ describe('<App /> integration flows', () => {
     // Switching animation template to Foam Roller Core March resolves the mismatch
     fireEvent.change(animSelect, { target: { value: 'roller-core-march' } });
     expect(screen.queryByTestId('exercise-equipment-warning')).toBeNull();
+
+    store.destroy();
+  });
+
+  it('keeps main page decluttered by default, auto-collapses routine edit controls on Start, and persists Display settings', async () => {
+    const store = createWorkoutStore({ storage: createMemoryAdapter() });
+    render(<App store={store} />);
+
+    // Default view hides per-row editing buttons, Add Exercise, and stage 3D/2D & Pace controls
+    expect(screen.queryByRole('button', { name: 'Add Exercise' })).toBeNull();
+    expect(screen.queryByLabelText('Delete Bent-Over Dumbbell Rows')).toBeNull();
+    expect(screen.queryByLabelText('Demo animation pace')).toBeNull();
+    expect(screen.queryByTestId('demonstrator-mode-3d')).toBeNull();
+    // Network status pill is passive (span, not a duplicate History button)
+    expect(screen.getByTestId('network-status-pill').tagName).toBe('SPAN');
+
+    // Toggling Edit reveals row actions and Add Exercise
+    fireEvent.click(screen.getByTestId('routine-edit-toggle'));
+    expect(screen.getByRole('button', { name: 'Add Exercise' })).toBeTruthy();
+    expect(screen.getByLabelText('Delete Bent-Over Dumbbell Rows')).toBeTruthy();
+
+    // Pressing Start automatically exits routine Edit mode
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Add Exercise' })).toBeNull();
+    });
+    expect(screen.queryByLabelText('Delete Bent-Over Dumbbell Rows')).toBeNull();
+
+    // Demo Pace & 3D/2D demonstrator mode live in Settings -> Timer & Audio and persist
+    fireEvent.click(screen.getByLabelText('Open settings'));
+    const slowBtn = await screen.findByTestId('settings-demo-pace-slow', {}, { timeout: 5000 });
+    fireEvent.click(slowBtn);
+    fireEvent.click(screen.getByTestId('demonstrator-mode-2d'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save & Apply' }));
+
+    expect(store.getState().activeRoutine.settings.demoSpeed).toBe(0.65);
+    expect(store.getState().activeRoutine.settings.demonstratorMode).toBe('2d');
 
     store.destroy();
   });

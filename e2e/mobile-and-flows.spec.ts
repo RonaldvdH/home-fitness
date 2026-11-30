@@ -146,13 +146,15 @@ test('Galaxy Z Flip core workout flow: New Workout -> Shuffle -> Start -> Pause 
   await backBtn.click();
   await expect(page.getByTestId('step-counter')).toContainText('4/');
 
-  // Verify RoutineSidebar header keeps title and Add Exercise button on one row
-  const addExBtn = page.getByRole('button', { name: 'Add Exercise' });
-  const sidebarHeaderBox = await addExBtn.locator('..').boundingBox();
+  // Verify RoutineSidebar header keeps title and Edit toggle on one row
+  const editToggle = page.getByTestId('routine-edit-toggle');
+  const sidebarHeaderBox = await editToggle.locator('../..').boundingBox();
   expect(sidebarHeaderBox).not.toBeNull();
   expect(sidebarHeaderBox!.height).toBeLessThanOrEqual(52);
 
-  // Open Add Exercise modal and dismiss with Escape
+  // Enter routine Edit mode, open Add Exercise modal, and dismiss with Escape
+  await editToggle.click();
+  const addExBtn = page.getByRole('button', { name: 'Add Exercise' });
   await addExBtn.click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await expectZeroHorizontalOverflow(page, '360x800 Add Exercise modal');
@@ -370,14 +372,18 @@ test('3D Exercise Demonstrator (360x800): WebGL canvas renders, orbits + resets,
   await resetViewBtn.click();
   await expect(resetViewBtn).toBeHidden();
 
-  // Switch cleanly to 2D SVG and back to 3D WebGL
+  // Switch cleanly to 2D SVG via Settings -> Timer & Audio -> Demo & Display and back to 3D WebGL
+  await page.getByLabel('Open settings').click();
   await page.getByTestId('demonstrator-mode-2d').click();
+  await page.getByRole('button', { name: 'Save & Apply' }).click();
   await expect(demonstrator).toHaveAttribute('data-mode', '2d');
   await expect(page.locator('svg[aria-label="Animated exercise form demonstrator"]')).toBeVisible();
 
+  await page.getByLabel('Open settings').click();
   await page.getByTestId('demonstrator-mode-3d').click();
+  await page.getByRole('button', { name: 'Save & Apply' }).click();
   await expect(demonstrator).toHaveAttribute('data-mode', '3d');
-  await expect(page.getByTestId('stage-3d-canvas')).toBeVisible();
+  await expect(page.getByTestId('stage-3d-canvas')).toBeVisible({ timeout: 10000 });
 
   await expectZeroHorizontalOverflow(page, '360x800 3D stage');
   expect(errors).toEqual([]);
@@ -579,6 +585,7 @@ test('Phase 7 v1.0 Stability & PWA Polish (360x800): reload recovery, Delete/Res
   await expect(page.getByTestId('step-counter')).toContainText('4/');
 
   // 3. Delete Exercise Undo restores removed exercise
+  await page.getByTestId('routine-edit-toggle').click();
   await page.getByLabel('Delete Bent-Over Dumbbell Rows').click();
   await expect(page.locator('aside')).not.toContainText('Bent-Over Dumbbell Rows');
   await page.getByRole('button', { name: 'Undo' }).click();

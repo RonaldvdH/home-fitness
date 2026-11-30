@@ -11,9 +11,6 @@ import {
   PrevStepIcon,
   ResetIcon,
   SettingsGearIcon,
-  SoundOffIcon,
-  SoundOnIcon,
-  VoiceMicIcon,
 } from './icons';
 import {
   computeTimerProgress,
@@ -36,16 +33,11 @@ export interface HeaderBarProps {
   preferredStyle?: WorkoutStyle;
   isOnline?: boolean;
   wakeLockActive?: boolean;
-  soundEnabled: boolean;
-  voiceEnabled: boolean;
-  voiceSupported: boolean;
   floorModeActive: boolean;
   onToggleStartPause: () => void;
   onPrev: () => void;
   onNext: () => void;
   onReset: () => void;
-  onToggleSound: () => void;
-  onToggleVoice: () => void;
   onToggleFloorMode: () => void;
   onOpenSettings: () => void;
   onOpenHistory: () => void;
@@ -59,16 +51,11 @@ export function HeaderBar({
   preferredStyle = 'strength',
   isOnline = true,
   wakeLockActive = false,
-  soundEnabled,
-  voiceEnabled,
-  voiceSupported,
   floorModeActive,
   onToggleStartPause,
   onPrev,
   onNext,
   onReset,
-  onToggleSound,
-  onToggleVoice,
   onToggleFloorMode,
   onOpenSettings,
   onOpenHistory,
@@ -91,7 +78,7 @@ export function HeaderBar({
   return (
     <header class="sticky top-0 z-30 w-full bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80">
       <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 sm:py-2.5 flex flex-wrap items-center justify-between gap-2 sm:gap-2.5">
-        {/* Left: App Brand, Live Network/Wake-Lock Status & Style Subtitle */}
+        {/* Left: App Brand, Passive Network/Wake-Lock Status & Style Subtitle */}
         <div class="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
           <div class="w-7 h-7 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-md shadow-emerald-500/20 shrink-0">
             <DumbbellBrandIcon class="w-4 h-4 sm:w-5 sm:h-5 text-slate-950" />
@@ -101,25 +88,18 @@ export function HeaderBar({
               <h1 class="font-bold text-sm sm:text-base tracking-tight text-white truncate">
                 Circuit Studio
               </h1>
-              <button
-                type="button"
+              <span
                 data-testid="network-status-pill"
                 data-online={isOnline ? 'true' : 'false'}
-                onClick={onOpenHistory}
                 title={
                   isOnline
-                    ? 'Offline Ready — view workout history and local storage details'
+                    ? 'Offline Ready — cached locally for offline workouts'
                     : 'Offline Mode — running locally from cached PWA storage'
                 }
-                aria-label={
+                class={`inline-flex items-center gap-1.5 px-1.5 sm:px-2 py-0.5 rounded-full text-[11px] font-medium border shrink-0 ${
                   isOnline
-                    ? 'Offline ready, open workout history'
-                    : 'Offline mode active, open workout history'
-                }
-                class={`inline-flex items-center gap-1.5 px-1.5 sm:px-2 py-0.5 rounded-full text-[11px] font-medium border transition shrink-0 ${
-                  isOnline
-                    ? 'bg-slate-900 hover:bg-slate-800 border-slate-800 text-slate-300'
-                    : 'bg-amber-500/15 hover:bg-amber-500/25 border-amber-500/40 text-amber-200'
+                    ? 'bg-slate-900 border-slate-800 text-slate-300'
+                    : 'bg-amber-500/15 border-amber-500/40 text-amber-200'
                 }`}
               >
                 <span
@@ -129,7 +109,7 @@ export function HeaderBar({
                 <span class={isOnline ? 'hidden sm:inline' : 'inline'}>
                   {isOnline ? 'Offline Ready' : 'Offline Mode'}
                 </span>
-              </button>
+              </span>
               {isRunning && wakeLockActive && (
                 <span
                   data-testid="wake-lock-badge"
@@ -245,7 +225,7 @@ export function HeaderBar({
           </div>
         </div>
 
-        {/* Right: Floor Mode, Audio, Voice, Settings, History */}
+        {/* Right: Floor Mode, Settings, History */}
         <div class="flex items-center gap-1 sm:gap-1.5 order-2 lg:order-3 shrink-0">
           <span class="hidden 2xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-mono font-medium bg-slate-900 border border-slate-800 text-slate-300">
             {formatMMSS(totalDurationSec)} Total
@@ -269,33 +249,9 @@ export function HeaderBar({
 
           <button
             type="button"
-            onClick={onToggleSound}
-            aria-label={soundEnabled ? 'Mute interval beeps' : 'Enable interval beeps'}
-            aria-pressed={soundEnabled}
-            title="Toggle Interval Beeps (M)"
-            class="p-1.5 sm:p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 transition"
-          >
-            {soundEnabled ? <SoundOnIcon /> : <SoundOffIcon />}
-          </button>
-
-          {voiceSupported && (
-            <button
-              type="button"
-              onClick={onToggleVoice}
-              aria-label={voiceEnabled ? 'Mute voice coaching' : 'Enable voice coaching'}
-              aria-pressed={voiceEnabled}
-              title="Toggle Voice Announcements (V)"
-              class="p-1.5 sm:p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 transition"
-            >
-              <VoiceMicIcon class={`w-4 h-4 ${voiceEnabled ? 'text-sky-400' : 'text-slate-500'}`} />
-            </button>
-          )}
-
-          <button
-            type="button"
             onClick={onOpenSettings}
             aria-label="Open settings"
-            title="Settings (Timer, Spaces & Backup)"
+            title="Settings (Timer, Audio, Display, Spaces & Backup)"
             class="p-1.5 sm:p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white transition"
           >
             <SettingsGearIcon />
