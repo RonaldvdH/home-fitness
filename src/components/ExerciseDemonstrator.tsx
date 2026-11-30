@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'preact/compat';
 import { useCallback, useRef, useState } from 'preact/hooks';
-import type { AnimationId } from '../domain/schema';
+import type { AnimationId, DemonstratorMode } from '../domain/schema';
 import { getAnimationDefinition, getBreathCues } from '../engine/animations';
 import { AthleteSvg } from './AthleteSvg';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -8,7 +8,7 @@ import { SegmentedControl } from './ui/segmented-control';
 
 const LazyStage3D = lazy(() => import('./stage3d/Stage3D').then((m) => ({ default: m.Stage3D })));
 
-export type DemonstratorMode = '3d' | '2d';
+export type { DemonstratorMode };
 
 export interface ExerciseDemonstratorProps {
   animationType: AnimationId;
@@ -17,8 +17,10 @@ export interface ExerciseDemonstratorProps {
   weightLabel: string | null;
   variant?: 'default' | 'flex' | 'compact';
   paused?: boolean;
-  /** Optional override (e.g., compact modal previews keep lightweight 2D SVG). */
+  /** Controlled demonstrator mode (persisted in Settings -> Timer & Audio -> Demo & Display). */
   preferredMode?: DemonstratorMode;
+  /** Optional inline 3D/2D overlay toggle (hidden by default to keep the stage clutter-free). */
+  showModeToggle?: boolean;
 }
 
 let cachedWebGLSupport: boolean | null = null;
@@ -59,7 +61,6 @@ export function resetWebGLSupportCache(): void {
  * - Renders the lazy-loaded Three.js 3D mannequin when WebGL is available.
  * - Paints `AthleteSvg` immediately during the first async chunk load (zero blank flash).
  * - Automatically falls back to `AthleteSvg` if WebGL is unavailable or context is lost.
- * - Exposes a compact 3D / 2D quick toggle on full stages.
  */
 export function ExerciseDemonstrator({
   animationType,
@@ -69,12 +70,13 @@ export function ExerciseDemonstrator({
   variant = 'default',
   paused = false,
   preferredMode,
+  showModeToggle: showModeToggleProp = false,
 }: ExerciseDemonstratorProps) {
   const isCompact = variant === 'compact';
   const [webglAvailable, setWebglAvailable] = useState<boolean>(() =>
-    isCompact || preferredMode === '2d' ? false : detectWebGLSupport(),
+    isCompact ? false : detectWebGLSupport(),
   );
-  const [userMode, setUserMode] = useState<DemonstratorMode>(preferredMode ?? '3d');
+  const [localMode, setLocalMode] = useState<DemonstratorMode>(preferredMode ?? '3d');
   const cueItemRefs = useRef<Array<HTMLLIElement | null>>([]);
   const breathBadgeRef = useRef<HTMLSpanElement | null>(null);
   const breathCues = getBreathCues(animationType);
@@ -116,9 +118,10 @@ export function ExerciseDemonstrator({
     );
   }
 
-  const effectiveMode: DemonstratorMode = webglAvailable && userMode === '3d' ? '3d' : '2d';
+  const desiredMode: DemonstratorMode = preferredMode ?? localMode;
+  const effectiveMode: DemonstratorMode = webglAvailable && desiredMode === '3d' ? '3d' : '2d';
   const isFlex = variant === 'flex';
-  const showModeToggle = webglAvailable && preferredMode === undefined;
+  const showModeToggle = showModeToggleProp && webglAvailable && preferredMode === undefined;
   const phaseCues = getAnimationDefinition(animationType).cues;
 
   const svgFallback = (
@@ -173,7 +176,7 @@ export function ExerciseDemonstrator({
         {showModeToggle && (
           <SegmentedControl<DemonstratorMode>
             value={effectiveMode}
-            onChange={setUserMode}
+            onChange={setLocalMode}
             ariaLabel="Demonstrator view mode"
             size="xs"
             options={[

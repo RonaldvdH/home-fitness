@@ -134,6 +134,7 @@ export interface Exercise {
 }
 
 export type AudioTheme = 'auto' | 'classic' | 'chime';
+export type DemonstratorMode = '3d' | '2d';
 
 export interface WorkoutSettings {
   workSec: number;
@@ -145,6 +146,7 @@ export interface WorkoutSettings {
   voiceEnabled: boolean;
   audioTheme?: AudioTheme;
   demoSpeed: number;
+  demonstratorMode?: DemonstratorMode;
 }
 
 export interface Routine {

@@ -44,23 +44,49 @@ describe('ExerciseDemonstrator seam', () => {
     expect(getContextSpy).not.toHaveBeenCalled();
   });
 
-  it('exposes the 3D/2D mode toggle when WebGL is available and switches cleanly to 2D', () => {
+  it('honors controlled preferredMode when WebGL is available and supports optional inline 3D/2D toggle', () => {
     resetWebGLSupportCache();
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
       getExtension: () => null,
     } as unknown as RenderingContext);
 
-    render(
-      <ExerciseDemonstrator animationType="overhead-press" speedMultiplier={1} weightLabel="5kg" />,
+    const { rerender } = render(
+      <ExerciseDemonstrator
+        animationType="overhead-press"
+        speedMultiplier={1}
+        weightLabel="5kg"
+        preferredMode="3d"
+      />,
     );
 
     const wrapper = screen.getByTestId('exercise-demonstrator');
     expect(wrapper.getAttribute('data-mode')).toBe('3d');
-    expect(screen.getByTestId('demonstrator-mode-3d')).toBeTruthy();
+    expect(screen.queryByTestId('demonstrator-mode-3d')).toBeNull();
 
-    fireEvent.click(screen.getByTestId('demonstrator-mode-2d'));
+    // Switching controlled preferredMode (from Settings) updates live to 2D
+    rerender(
+      <ExerciseDemonstrator
+        animationType="overhead-press"
+        speedMultiplier={1}
+        weightLabel="5kg"
+        preferredMode="2d"
+      />,
+    );
     expect(wrapper.getAttribute('data-mode')).toBe('2d');
     expect(screen.getByRole('img', { name: 'Animated exercise form demonstrator' })).toBeTruthy();
+
+    // Opt-in inline toggle works when showModeToggle is explicitly enabled
+    rerender(
+      <ExerciseDemonstrator
+        animationType="overhead-press"
+        speedMultiplier={1}
+        weightLabel="5kg"
+        showModeToggle
+      />,
+    );
+    expect(screen.getByTestId('demonstrator-mode-3d')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('demonstrator-mode-2d'));
+    expect(wrapper.getAttribute('data-mode')).toBe('2d');
   });
 
   it('dynamically colors targeted muscle regions in-place on 2D SVG as exercises change', () => {

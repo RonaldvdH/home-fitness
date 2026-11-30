@@ -250,6 +250,7 @@ export function normalizeSettings(raw: unknown): WorkoutSettings {
         ? raw.audioTheme
         : 'auto',
     demoSpeed: clampFloat(raw.demoSpeed, 0.5, 1.5, DEFAULT_SETTINGS.demoSpeed),
+    demonstratorMode: raw.demonstratorMode === '2d' ? '2d' : '3d',
   };
 }
 

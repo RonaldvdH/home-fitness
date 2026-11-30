@@ -1,5 +1,10 @@
 import { cn } from '@/lib/utils';
-import { formatDumbbellWeight, type Exercise, type TimelineStep } from '../domain/schema';
+import {
+  formatDumbbellWeight,
+  type DemonstratorMode,
+  type Exercise,
+  type TimelineStep,
+} from '../domain/schema';
 import { formatMMSS } from '../domain/timeline';
 import type { TimerSnapshot } from '../engine/timer';
 import type { FloorModeActivation } from '../services/foldable';
@@ -32,6 +37,7 @@ export interface FlexWorkoutViewProps {
   timer: TimerSnapshot;
   previewExercise: Exercise | null;
   demoSpeed: number;
+  demonstratorMode?: DemonstratorMode;
   stagePaused?: boolean;
   soundEnabled: boolean;
   voiceEnabled: boolean;
@@ -65,6 +71,7 @@ export function FlexWorkoutView({
   timer,
   previewExercise,
   demoSpeed,
+  demonstratorMode = '3d',
   stagePaused = false,
   soundEnabled,
   voiceEnabled,
@@ -182,6 +189,7 @@ export function FlexWorkoutView({
             muscleGroup={activeExercise.muscleGroup}
             speedMultiplier={demoSpeed}
             weightLabel={weightLabel}
+            preferredMode={demonstratorMode}
             variant="flex"
             paused={stagePaused}
           />
