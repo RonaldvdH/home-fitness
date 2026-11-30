@@ -2,12 +2,15 @@
  * Shared public interfaces for the reactive workout store.
  */
 
+import type { PlannedDayPatch } from '../domain/planner';
 import type { GeneratedWorkoutPreset } from '../domain/presets';
 import type {
   AppDataV4,
   Exercise,
   Routine,
   TimelineStep,
+  Weekday,
+  WeeklyPlan,
   WorkoutSettings,
   WorkoutSpace,
   WorkoutStyle,
@@ -77,6 +80,9 @@ export interface WorkoutStore {
   testAudioBeep: () => void;
   testVoice: () => void;
   logManualSession: () => void;
+  setWeeklyPlan: (plan: WeeklyPlan) => void;
+  updatePlannedDay: (weekday: Weekday, patch: PlannedDayPatch) => void;
+  clearWeeklyPlan: () => void;
   exportJson: () => string;
   importJson: (jsonText: string) => boolean;
   pushToast: (message: string, variant?: ToastVariant, options?: ToastOptions) => number;

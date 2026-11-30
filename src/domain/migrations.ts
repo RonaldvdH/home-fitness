@@ -9,6 +9,7 @@ import {
   normalizeRoutine,
   normalizeSessionRecord,
   normalizeSettings,
+  normalizeWeeklyPlan,
   normalizeWorkoutSpace,
 } from './normalizers';
 import {
@@ -28,6 +29,7 @@ export {
   normalizeRoutine,
   normalizeSessionRecord,
   normalizeSettings,
+  normalizeWeeklyPlan,
   normalizeWorkoutSpace,
 } from './normalizers';
 export {
@@ -98,6 +100,7 @@ export function parseAppData(raw: unknown, fallbackData: AppDataV4): ParseImport
     const preferredStyle = isWorkoutStyle(raw.preferredStyle)
       ? raw.preferredStyle
       : (fallbackData.preferredStyle ?? 'strength');
+    const weeklyPlan = normalizeWeeklyPlan(raw.weeklyPlan);
 
     const isV3 = raw.schemaVersion === 3;
 
@@ -111,6 +114,7 @@ export function parseAppData(raw: unknown, fallbackData: AppDataV4): ParseImport
         spaces,
         activeSpaceId,
         preferredStyle,
+        ...(weeklyPlan ? { weeklyPlan } : {}),
         history,
       },
     };

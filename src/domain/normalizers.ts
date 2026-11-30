@@ -8,13 +8,21 @@ import {
   DEFAULT_SETTINGS,
   EQUIPMENT_TAGS,
   isAnimationId,
+  isWorkoutStyle,
+  WEEKDAY_ORDER,
+  WORKOUT_DURATIONS,
   type AnimationId,
   type EquipmentKind,
   type EquipmentSpec,
   type EquipmentTag,
   type Exercise,
+  type PlannedDay,
   type Routine,
   type SessionRecord,
+  type TargetMuscleGroup,
+  type Weekday,
+  type WeeklyPlan,
+  type WorkoutDurationMin,
   type WorkoutSettings,
   type WorkoutSpace,
 } from './schema';
@@ -328,6 +336,62 @@ export function normalizeRoutine(
     name: parseNonEmptyString(raw.name, fallbackRoutine.name),
     exercises,
     settings: normalizeSettings(raw.settings),
+    updatedAt: parseIsoTimestamp(raw.updatedAt, new Date().toISOString()),
+  };
+}
+
+const VALID_TARGET_FOCUSES: ReadonlySet<string> = new Set<TargetMuscleGroup>([
+  'upper',
+  'lower',
+  'abs',
+  'full',
+]);
+
+function normalizeDurationMin(raw: unknown, fallback: WorkoutDurationMin): WorkoutDurationMin {
+  return typeof raw === 'number' && (WORKOUT_DURATIONS as readonly number[]).includes(raw)
+    ? (raw as WorkoutDurationMin)
+    : fallback;
+}
+
+function normalizeReminderTime(raw: unknown): string {
+  if (typeof raw === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(raw.trim())) {
+    return raw.trim();
+  }
+  return '18:00';
+}
+
+export function normalizeWeeklyPlan(raw: unknown): WeeklyPlan | undefined {
+  if (!isRecord(raw) || !Array.isArray(raw.days)) return undefined;
+
+  const defaultStyle = isWorkoutStyle(raw.defaultStyle) ? raw.defaultStyle : 'strength';
+  const defaultDurationMin = normalizeDurationMin(raw.defaultDurationMin, 15);
+  const byWeekday = new Map<Weekday, PlannedDay>();
+
+  for (const entry of raw.days) {
+    if (!isRecord(entry)) continue;
+    const wd = entry.weekday;
+    if (typeof wd !== 'number' || !Number.isInteger(wd) || wd < 0 || wd > 6) continue;
+    const weekday = wd as Weekday;
+    if (byWeekday.has(weekday)) continue;
+    const focus: TargetMuscleGroup =
+      typeof entry.focus === 'string' && VALID_TARGET_FOCUSES.has(entry.focus)
+        ? (entry.focus as TargetMuscleGroup)
+        : 'full';
+    const style = isWorkoutStyle(entry.style) ? entry.style : defaultStyle;
+    const durationMin = normalizeDurationMin(entry.durationMin, defaultDurationMin);
+    byWeekday.set(weekday, { weekday, focus, style, durationMin });
+  }
+
+  const days = WEEKDAY_ORDER.map((wd) => byWeekday.get(wd)).filter(
+    (d): d is PlannedDay => d !== undefined,
+  );
+  if (days.length === 0) return undefined;
+
+  return {
+    reminderTime: normalizeReminderTime(raw.reminderTime),
+    defaultDurationMin,
+    defaultStyle,
+    days,
     updatedAt: parseIsoTimestamp(raw.updatedAt, new Date().toISOString()),
   };
 }

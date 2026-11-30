@@ -175,6 +175,41 @@ export interface SessionRecord {
   workSec?: number;
 }
 
+/** JavaScript `Date.getDay()` weekday index (0 = Sun, 1 = Mon, ..., 6 = Sat). */
+export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
+/** Monday-first display ordering for weekly planners. */
+export const WEEKDAY_ORDER: readonly Weekday[] = [1, 2, 3, 4, 5, 6, 0] as const;
+
+export const WEEKDAY_SHORT_LABELS: Record<Weekday, string> = {
+  1: 'Mon',
+  2: 'Tue',
+  3: 'Wed',
+  4: 'Thu',
+  5: 'Fri',
+  6: 'Sat',
+  0: 'Sun',
+};
+
+export interface PlannedDay {
+  weekday: Weekday;
+  focus: TargetMuscleGroup;
+  style: WorkoutStyle;
+  durationMin: WorkoutDurationMin;
+}
+
+export interface WeeklyPlan {
+  /** Preferred reminder time in 24h `HH:MM` format (e.g. `"18:00"`). */
+  reminderTime: string;
+  /** Default duration used when generating or resetting splits. */
+  defaultDurationMin: WorkoutDurationMin;
+  /** Default style used when generating or resetting splits. */
+  defaultStyle: WorkoutStyle;
+  /** Ordered planned days (Monday-first, unique weekdays). */
+  days: PlannedDay[];
+  updatedAt: string;
+}
+
 export interface AppDataV4 {
   schemaVersion: typeof SCHEMA_VERSION;
   activeRoutineId: string;
@@ -182,6 +217,7 @@ export interface AppDataV4 {
   spaces: WorkoutSpace[];
   activeSpaceId: string;
   preferredStyle?: WorkoutStyle;
+  weeklyPlan?: WeeklyPlan;
   history: SessionRecord[];
 }
 
