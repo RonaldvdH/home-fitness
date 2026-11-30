@@ -1,7 +1,10 @@
+import { FOCUS_LABELS } from '../domain/planner';
 import {
   formatDumbbellWeight,
+  WORKOUT_STYLE_LABELS,
   type DemonstratorMode,
   type Exercise,
+  type PlannedDay,
   type TimelineStep,
 } from '../domain/schema';
 import { ExerciseDemonstrator } from './ExerciseDemonstrator';
@@ -18,6 +21,8 @@ export interface WorkoutStageProps {
   demoSpeed: number;
   demonstratorMode?: DemonstratorMode;
   stagePaused?: boolean;
+  todaysPlan?: PlannedDay | null;
+  onStartTodaysPlan?: (day: PlannedDay) => void;
   onClearPreview: () => void;
   onOpenNewWorkout: () => void;
 }
@@ -32,6 +37,8 @@ export function WorkoutStage({
   demoSpeed,
   demonstratorMode = '3d',
   stagePaused = false,
+  todaysPlan = null,
+  onStartTodaysPlan,
   onClearPreview,
   onOpenNewWorkout,
 }: WorkoutStageProps) {
@@ -63,6 +70,31 @@ export function WorkoutStage({
             <span>New Workout</span>
           </button>
         </div>
+
+        {/* Subtle 1-Tap Today's Scheduled Workout Banner */}
+        {todaysPlan && onStartTodaysPlan && !isRunning && !isPreview && !isCompleted && (
+          <div
+            data-testid="todays-plan-banner"
+            class="px-3.5 sm:px-7 py-2 bg-emerald-950/40 border-b border-emerald-500/25 flex items-center justify-between gap-2 text-xs"
+          >
+            <span class="font-medium text-emerald-100 truncate min-w-0">
+              Today&apos;s Plan:{' '}
+              <strong class="font-bold text-white">{FOCUS_LABELS[todaysPlan.focus]}</strong>
+              <span class="text-emerald-200/80">
+                {' '}
+                • {WORKOUT_STYLE_LABELS[todaysPlan.style]} • {todaysPlan.durationMin}m
+              </span>
+            </span>
+            <button
+              type="button"
+              data-testid="start-todays-plan-btn"
+              onClick={() => onStartTodaysPlan(todaysPlan)}
+              class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 font-bold text-[11px] shrink-0 transition active:scale-95"
+            >
+              Start Plan
+            </button>
+          </div>
+        )}
 
         {/* Workout Completed Banner */}
         {isCompleted && !isPreview && (
