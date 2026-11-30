@@ -1,7 +1,9 @@
 import { lazy, Suspense } from 'preact/compat';
 import type { Exercise } from '../domain/schema';
 import { downloadJsonBackup, readBackupFile } from '../services/backup';
+import { downloadWeeklyPlanIcs } from '../services/calendarExport';
 import type { UpdateCheckResult } from '../services/pwa';
+import { launchPlannedDay } from '../state/launchPlannedDay';
 import { shallowEqual, useStoreSelector, useWorkoutStore } from '../state/storeContext';
 import type { SettingsTab } from './modals/SettingsModal';
 
@@ -55,6 +57,7 @@ export function AppModals({
       activeSpace: s.activeSpace,
       preferredStyle: s.preferredStyle,
       spaces: s.data.spaces,
+      weeklyPlan: s.data.weeklyPlan,
       history: s.data.history,
       voiceSupported: s.voiceSupported,
     }),
@@ -158,10 +161,23 @@ export function AppModals({
         <HistoryModal
           open
           history={slice.history}
+          weeklyPlan={slice.weeklyPlan}
+          preferredStyle={slice.preferredStyle}
           activeSpace={slice.activeSpace}
           currentSettings={slice.activeRoutine.settings}
           onClose={closeModal}
           onLogManualSession={() => store.logManualSession()}
+          onSaveWeeklyPlan={(plan) => store.setWeeklyPlan(plan)}
+          onUpdatePlannedDay={(wd, patch) => store.updatePlannedDay(wd, patch)}
+          onClearWeeklyPlan={() => store.clearWeeklyPlan()}
+          onStartPlannedDay={(day) => launchPlannedDay(store, day)}
+          onExportCalendar={(plan) => {
+            downloadWeeklyPlanIcs(plan);
+            store.pushToast(
+              'Calendar reminders downloaded (.ics) — open to add weekly alerts!',
+              'success',
+            );
+          }}
           onApplyProgressionNudge={(nudge) => {
             if (nudge.kind === 'weight') {
               store.saveSpace({

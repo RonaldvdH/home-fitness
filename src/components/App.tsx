@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'preact/compat';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { computeWeeklyPlanProgress } from '../domain/planner';
 import type { Exercise } from '../domain/schema';
 import {
   createFoldableController,
@@ -13,6 +14,7 @@ import {
   type PwaUpdateSnapshot,
   type UpdateCheckResult,
 } from '../services/pwa';
+import { launchPlannedDay } from '../state/launchPlannedDay';
 import {
   shallowEqual,
   useStoreSelector,
@@ -142,8 +144,11 @@ function ConnectedWorkoutStage({
   onOpenNewWorkout: () => void;
 }) {
   const store = useWorkoutStore();
-  const slice = useStoreSelector(
-    (s) => ({
+  const slice = useStoreSelector((s) => {
+    const progress = s.data.weeklyPlan
+      ? computeWeeklyPlanProgress(s.data.weeklyPlan, s.data.history)
+      : null;
+    return {
       routineName: s.activeRoutine.name,
       currentStep: s.timeline[s.timer.currentIndex] ?? s.timeline[0]!,
       nextStep: s.timeline[s.timer.currentIndex + 1] ?? null,
@@ -152,9 +157,9 @@ function ConnectedWorkoutStage({
       isRunning: s.timer.status === 'running',
       demoSpeed: s.activeRoutine.settings.demoSpeed,
       demonstratorMode: s.activeRoutine.settings.demonstratorMode ?? '3d',
-    }),
-    shallowEqual,
-  );
+      todaysPlan: progress && !progress.isTodayCompleted ? progress.todaysPlan : null,
+    };
+  }, shallowEqual);
 
   return (
     <WorkoutStage
@@ -167,6 +172,8 @@ function ConnectedWorkoutStage({
       demoSpeed={slice.demoSpeed}
       demonstratorMode={slice.demonstratorMode}
       stagePaused={stagePaused}
+      todaysPlan={slice.todaysPlan}
+      onStartTodaysPlan={(day) => launchPlannedDay(store, day)}
       onClearPreview={() => store.clearPreview()}
       onOpenNewWorkout={onOpenNewWorkout}
     />

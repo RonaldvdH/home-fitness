@@ -606,3 +606,47 @@ test('Phase 7 v1.0 Stability & PWA Polish (360x800): reload recovery, Delete/Res
 
   expect(errors).toEqual([]);
 });
+
+test('Phase 8 Weekly Workout Planner (360x800): generates schedule, persists across reload, and launches Today’s Plan with zero overflow', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') errors.push(msg.text());
+  });
+
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/');
+
+  // Open History -> Weekly Plan tab
+  await page.getByLabel('Open workout history').click();
+  await page.getByRole('tab', { name: /Weekly Plan/i }).click();
+  await expectZeroHorizontalOverflow(page, '360x800 Weekly Plan tab');
+
+  // Ensure today's weekday is included, then generate schedule
+  const todayWd = await page.evaluate(() => new Date().getDay());
+  const todayBtn = page.getByTestId(`plan-weekday-${todayWd}`);
+  if ((await todayBtn.getAttribute('aria-pressed')) !== 'true') {
+    await todayBtn.click();
+  }
+  await page.getByTestId('generate-weekly-plan-btn').click();
+  await expect(page.getByTestId('active-weekly-plan')).toBeVisible();
+  await expect(page.getByTestId('export-plan-ics-btn')).toBeVisible();
+  await expectZeroHorizontalOverflow(page, '360x800 Active Weekly Plan');
+
+  // Close modal and verify Today's Plan banner persists across reload
+  await dismissDialogWithEscape(page);
+  await expect(page.getByTestId('todays-plan-banner')).toBeVisible();
+  await expectZeroHorizontalOverflow(page, '360x800 Today Plan banner');
+
+  await page.reload();
+  await expect(page.getByTestId('todays-plan-banner')).toBeVisible();
+
+  // Launch Today's Plan directly from the stage
+  await page.getByTestId('start-todays-plan-btn').click();
+  await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+  await expect(page.getByTestId('todays-plan-banner')).toBeHidden();
+
+  expect(errors).toEqual([]);
+});
