@@ -19,7 +19,7 @@ export interface PwaUpdateSnapshot {
   installDismissed?: boolean;
 }
 
-export type UpdateCheckResult = 'update-found' | 'up-to-date' | 'unsupported';
+export type UpdateCheckResult = 'update-found' | 'up-to-date' | 'offline' | 'unsupported';
 export type InstallPromptResult = 'accepted' | 'dismissed' | 'unavailable';
 
 export function describeUpdateCheckResult(result: UpdateCheckResult): {
@@ -27,10 +27,13 @@ export function describeUpdateCheckResult(result: UpdateCheckResult): {
   tone: 'success' | 'info';
 } {
   if (result === 'update-found') {
-    return { message: 'Update found! Tap Refresh to install.', tone: 'success' };
+    return { message: 'Update found! Tap Install Update to refresh.', tone: 'success' };
   }
   if (result === 'up-to-date') {
     return { message: 'You are already on the latest version.', tone: 'info' };
+  }
+  if (result === 'offline') {
+    return { message: 'You are offline — connect to check for updates.', tone: 'info' };
   }
   return {
     message: 'Update check unavailable — use Force Reload App to refresh.',
@@ -167,6 +170,7 @@ export function createPwaUpdateController(deps: PwaUpdateDependencies = {}): Pwa
     },
     async checkForUpdate(): Promise<UpdateCheckResult> {
       if (snapshot.updateAvailable) return 'update-found';
+      if (snapshot.isOnline === false) return 'offline';
       if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
         return 'unsupported';
       }

@@ -10,7 +10,7 @@ export function ToastHost({ toasts, onDismiss }: ToastHostProps) {
   return (
     <section
       aria-label="Notifications"
-      class="fixed bottom-5 right-4 left-4 sm:left-auto sm:right-5 z-50 flex flex-col items-end gap-2 pointer-events-none"
+      class="fixed bottom-5 right-4 left-4 sm:left-auto sm:right-5 z-[60] flex flex-col items-end gap-2 pointer-events-none"
     >
       {toasts.map((toast) => {
         const isError = toast.variant === 'error';
