@@ -276,4 +276,34 @@ describe('tag-driven & space-aware workout preset generator', () => {
       }
     }
   });
+
+  it('builds a 1-round all-unique exercise session when formatMode is single-round or settings.rounds === 1', () => {
+    const preset = generateWorkoutPreset({
+      durationMin: 15,
+      target: 'full',
+      style: 'strength',
+      formatMode: 'single-round',
+      currentSettings: DEFAULT_SETTINGS,
+      random: createSeededRandom(42),
+    });
+
+    expect(preset.formatMode).toBe('single-round');
+    expect(preset.settings.rounds).toBe(1);
+    expect(preset.exercises.length).toBeGreaterThanOrEqual(10);
+    // Every exercise in the 1-round session must be unique
+    const uniqueIds = new Set(preset.exercises.map((ex) => ex.id));
+    expect(uniqueIds.size).toBe(preset.exercises.length);
+
+    // Automatically defaults to single-round when user previously saved rounds = 1 in Settings
+    const autoSingle = generateWorkoutPreset({
+      durationMin: 10,
+      target: 'full',
+      style: 'strength',
+      currentSettings: { ...DEFAULT_SETTINGS, rounds: 1 },
+      random: createSeededRandom(42),
+    });
+    expect(autoSingle.formatMode).toBe('single-round');
+    expect(autoSingle.settings.rounds).toBe(1);
+    expect(autoSingle.exercises.length).toBeGreaterThanOrEqual(6);
+  });
 });

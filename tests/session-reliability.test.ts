@@ -67,7 +67,7 @@ describe('Phase 7 PR A — session reliability, checkpoint recovery & undo toast
     const baseData = createDefaultAppData('2026-01-01T00:00:00.000Z');
     const { adapter, getCheckpoint } = createMemoryStorageWithCheckpoint(baseData, {
       routineId: baseData.activeRoutineId,
-      stepIndex: 3,
+      stepIndex: 4,
       remainingMs: 25_000,
       updatedAt: nowMs - 60_000,
     });
@@ -76,7 +76,7 @@ describe('Phase 7 PR A — session reliability, checkpoint recovery & undo toast
     const state = store.getState();
 
     expect(state.timer.status).toBe('paused');
-    expect(state.timer.currentIndex).toBe(3);
+    expect(state.timer.currentIndex).toBe(4);
     expect(state.timer.remainingSec).toBe(25);
 
     const resumeToast = state.toasts.find((t) => t.message.includes('Resumed where you left off'));

@@ -48,7 +48,13 @@ describe('buildCircuitTimeline', () => {
     const workSteps = timeline.filter((s) => s.phase === 'WORK');
     const restSteps = timeline.filter((s) => s.phase === 'REST');
     expect(workSteps).toHaveLength(8);
-    expect(restSteps).toHaveLength(7);
+    expect(restSteps).toHaveLength(8);
+    // Step right after the 3 warm-up drills is a Get Ready prep transition for exercise 1
+    expect(timeline[3]?.phase).toBe('REST');
+    expect(timeline[3]?.duration).toBe(20);
+    expect(timeline[3]?.exercise.name).toBe(`Get Ready: ${DEFAULT_EXERCISES[0]!.name}`);
+    expect(timeline[4]?.phase).toBe('WORK');
+    expect(timeline[4]?.exercise.id).toBe(DEFAULT_EXERCISES[0]!.id);
   });
 
   it('honors per-exercise workSecOverride when present', () => {
