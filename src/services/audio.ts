@@ -23,6 +23,7 @@ export interface AudioCoach {
   getTheme: () => ResolvedAudioTheme;
   unlock: () => void;
   beepCountdown: () => void;
+  beepTempoTick?: () => void;
   beepWorkStart: () => void;
   beepRestStart: () => void;
   beepComplete: () => void;
@@ -102,6 +103,13 @@ export function createAudioCoach(
         return;
       }
       playTone(540, 0.11, 'triangle', 0, 0.2);
+    },
+    beepTempoTick() {
+      if (theme === 'chime') {
+        playTone(396, 0.09, 'sine', 0, 0.06);
+        return;
+      }
+      playTone(660, 0.045, 'triangle', 0, 0.075);
     },
     beepWorkStart() {
       if (theme === 'chime') {

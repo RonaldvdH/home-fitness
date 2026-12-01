@@ -29,6 +29,7 @@ export function GeneralSettingsPanel({
   const [includeCooldown, setIncludeCooldown] = useState(settings.includeCooldown);
   const [soundEnabled, setSoundEnabled] = useState(settings.soundEnabled);
   const [voiceEnabled, setVoiceEnabled] = useState(settings.voiceEnabled);
+  const [tempoTicksEnabled, setTempoTicksEnabled] = useState(Boolean(settings.tempoTicksEnabled));
   const [audioTheme, setAudioTheme] = useState<AudioTheme>(settings.audioTheme ?? 'auto');
   const [demoPace, setDemoPace] = useState<'slow' | 'normal'>(
     settings.demoSpeed < 0.9 ? 'slow' : 'normal',
@@ -51,6 +52,7 @@ export function GeneralSettingsPanel({
     setIncludeCooldown(settings.includeCooldown);
     setSoundEnabled(settings.soundEnabled);
     setVoiceEnabled(settings.voiceEnabled);
+    setTempoTicksEnabled(Boolean(settings.tempoTicksEnabled));
     setAudioTheme(settings.audioTheme ?? 'auto');
     setDemoPace(settings.demoSpeed < 0.9 ? 'slow' : 'normal');
     setDemonstratorMode(settings.demonstratorMode ?? '3d');
@@ -66,6 +68,7 @@ export function GeneralSettingsPanel({
       includeCooldown,
       soundEnabled,
       voiceEnabled,
+      tempoTicksEnabled,
       audioTheme,
       demoSpeed: demoPace === 'slow' ? 0.65 : 1,
       demonstratorMode,
@@ -219,6 +222,26 @@ export function GeneralSettingsPanel({
             checked={voiceEnabled}
             disabled={!voiceSupported}
             onCheckedChange={(checked) => setVoiceEnabled(checked)}
+          />
+        </div>
+
+        <div class="flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <span
+              id="label-tempo-ticks"
+              class="text-xs sm:text-sm font-semibold text-slate-200 block"
+            >
+              Rep-Tempo Metronome Ticks
+            </span>
+            <span class="text-[11px] text-slate-400">
+              Optional gentle pacing pulse every 2s during work intervals
+            </span>
+          </div>
+          <Switch
+            aria-labelledby="label-tempo-ticks"
+            data-testid="settings-tempo-ticks-switch"
+            checked={tempoTicksEnabled}
+            onCheckedChange={(checked) => setTempoTicksEnabled(checked)}
           />
         </div>
 

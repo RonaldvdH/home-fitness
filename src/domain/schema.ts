@@ -145,6 +145,7 @@ export interface WorkoutSettings {
   soundEnabled: boolean;
   voiceEnabled: boolean;
   audioTheme?: AudioTheme;
+  tempoTicksEnabled?: boolean;
   demoSpeed: number;
   demonstratorMode?: DemonstratorMode;
 }

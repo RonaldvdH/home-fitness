@@ -23,6 +23,7 @@ export interface TimerClock {
 export interface TimerCallbacks {
   onChange: (snapshot: TimerSnapshot) => void;
   onCountdown?: (secRemaining: number, step: TimelineStep) => void;
+  onSecondTick?: (secRemaining: number, step: TimelineStep) => void;
   onStepStart?: (step: TimelineStep, index: number, autoTriggered: boolean) => void;
   onComplete?: () => void;
 }
@@ -63,6 +64,7 @@ export function createWorkoutTimer(
   let remainingMs = (timeline[0]?.duration ?? 0) * 1000;
   let stepEndsAtMs: number | null = null;
   let lastCountdownSec: number | null = null;
+  let lastTickSec: number | null = null;
   let intervalId: ReturnType<typeof setInterval> | null = null;
 
   function getSnapshot(): TimerSnapshot {
@@ -89,6 +91,7 @@ export function createWorkoutTimer(
     clearTicker();
     stepEndsAtMs = null;
     lastCountdownSec = null;
+    lastTickSec = null;
     status = 'completed';
     remainingMs = 0;
     currentIndex = Math.max(0, timeline.length - 1);
@@ -105,9 +108,13 @@ export function createWorkoutTimer(
     if (deltaRemaining > 0) {
       remainingMs = deltaRemaining;
       const sec = Math.ceil(remainingMs / 1000);
+      const step = timeline[currentIndex];
+      if (step && sec !== lastTickSec) {
+        lastTickSec = sec;
+        callbacks.onSecondTick?.(sec, step);
+      }
       if (sec <= 3 && sec >= 1 && sec !== lastCountdownSec) {
         lastCountdownSec = sec;
-        const step = timeline[currentIndex];
         if (step) callbacks.onCountdown?.(sec, step);
       }
       emitChange();
@@ -126,6 +133,7 @@ export function createWorkoutTimer(
         remainingMs = nextDurationMs - overdueMs;
         stepEndsAtMs = now + remainingMs;
         lastCountdownSec = null;
+        lastTickSec = Math.ceil(remainingMs / 1000);
         emitChange();
         callbacks.onStepStart?.(nextStep, nextIdx, true);
         return;
@@ -153,6 +161,7 @@ export function createWorkoutTimer(
     status = 'running';
     stepEndsAtMs = clock.now() + remainingMs;
     lastCountdownSec = null;
+    lastTickSec = Math.ceil(remainingMs / 1000);
 
     clearTicker();
     intervalId = clock.setInterval(sync, TICK_INTERVAL_MS);
