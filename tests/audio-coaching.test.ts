@@ -1,0 +1,152 @@
+import { describe, expect, it, vi } from 'vitest';
+import { DEFAULT_EXERCISES, WARMUP_ITEMS } from '../src/domain/defaults';
+import type { TimelineStep } from '../src/domain/schema';
+import {
+  buildStepAnnouncement,
+  resolveHalfwayCue,
+  resolveTenSecondCue,
+  selectPreferredVoice,
+  shouldPlayTempoTick,
+} from '../src/engine/audioCoaching';
+import { createWorkoutTimer, type TimerClock } from '../src/engine/timer';
+
+function makeStep(overrides: Partial<TimelineStep> = {}): TimelineStep {
+  return {
+    phase: 'WORK',
+    duration: 40,
+    round: 1,
+    totalRounds: 3,
+    exercise: DEFAULT_EXERCISES[0]!,
+    ...overrides,
+  };
+}
+
+describe('Eyes-free Audio & Voice Coaching Engine', () => {
+  it('reads only exercise name + pro tip during Rest / Get Ready and short plain English cues at Work start', () => {
+    const getReadyStep = makeStep({
+      phase: 'REST',
+      duration: 20,
+      exercise: {
+        ...DEFAULT_EXERCISES[0]!,
+        name: 'Get Ready: Dumbbell Overhead Shoulder Press',
+        tip: 'Keep ribs stacked over hips and avoid arching your lower back.',
+      },
+    });
+    const restCue = buildStepAnnouncement(getReadyStep);
+    expect(restCue.text).toBe(
+      'Next: Dumbbell Overhead Shoulder Press. Keep ribs stacked over hips and avoid arching your lower back.',
+    );
+    expect(restCue.text).not.toContain('Get Ready:');
+
+    const workCue = buildStepAnnouncement(makeStep());
+    expect(workCue.text).toBe(`${DEFAULT_EXERCISES[0]!.name}. Go!`);
+
+    const pilatesStep = makeStep({
+      exercise: {
+        ...DEFAULT_EXERCISES[0]!,
+        name: 'The Hundred',
+        styles: ['pilates'],
+      },
+    });
+    expect(buildStepAnnouncement(pilatesStep).text).toBe('The Hundred. Breathe in, breathe out.');
+  });
+
+  it('emits plain English halfway and 10-second cues only at the right moments', () => {
+    const standardStep = makeStep({ duration: 40 });
+    expect(resolveHalfwayCue(standardStep, 21)).toBeNull();
+    expect(resolveHalfwayCue(standardStep, 20)?.text).toBe('Halfway.');
+    expect(resolveHalfwayCue(standardStep, 19)).toBeNull();
+
+    // Unilateral / split exercise -> "Halfway. Switch sides."
+    const splitStep = makeStep({
+      duration: 40,
+      exercise: {
+        ...DEFAULT_EXERCISES[0]!,
+        name: 'Side-Lying Leg Lifts',
+        animationType: 'side-leg-lift',
+        styles: ['pilates'],
+      },
+    });
+    expect(resolveHalfwayCue(splitStep, 20)?.text).toBe('Halfway. Switch sides.');
+
+    // Arm Circles warm-up -> "Halfway. Change direction."
+    const armCirclesStep = makeStep({
+      phase: 'WARM-UP',
+      duration: 40,
+      exercise: WARMUP_ITEMS[0]!,
+    });
+    expect(resolveHalfwayCue(armCirclesStep, 20)?.text).toBe('Halfway. Change direction.');
+
+    // Never fires during REST or short steps
+    expect(resolveHalfwayCue(makeStep({ phase: 'REST', duration: 20 }), 10)).toBeNull();
+    expect(resolveHalfwayCue(makeStep({ duration: 15 }), 7)).toBeNull();
+
+    // 10-second finish cue fires at 10s remaining on WORK steps >= 25s
+    expect(resolveTenSecondCue(standardStep, 10)?.text).toBe('10 seconds left.');
+    expect(resolveTenSecondCue(splitStep, 10)?.text).toBe('10 seconds left.');
+    expect(resolveTenSecondCue(makeStep({ phase: 'REST', duration: 30 }), 10)).toBeNull();
+    expect(resolveTenSecondCue(makeStep({ duration: 20 }), 10)).toBeNull();
+  });
+
+  it('fires gentle rep-tempo metronome ticks every 2s during WORK and pauses for the 3-2-1 countdown', () => {
+    const workStep = makeStep({ duration: 40 });
+    expect(shouldPlayTempoTick(workStep, 38, false)).toBe(false);
+    expect(shouldPlayTempoTick(workStep, 40, true)).toBe(false);
+    expect(shouldPlayTempoTick(workStep, 39, true)).toBe(false);
+    expect(shouldPlayTempoTick(workStep, 38, true)).toBe(true);
+    expect(shouldPlayTempoTick(workStep, 36, true)).toBe(true);
+    expect(shouldPlayTempoTick(workStep, 4, true)).toBe(true);
+    expect(shouldPlayTempoTick(workStep, 3, true)).toBe(false);
+    expect(shouldPlayTempoTick(workStep, 2, true)).toBe(false);
+    expect(shouldPlayTempoTick(makeStep({ phase: 'REST', duration: 20 }), 16, true)).toBe(false);
+  });
+
+  it('locks onto a single consistent local en-US voice over remote or non-US voices', () => {
+    const chosen = selectPreferredVoice([
+      { name: 'eSpeak English', lang: 'en-US', localService: true },
+      { name: 'Daniel (Enhanced)', lang: 'en-GB', localService: true, default: true },
+      { name: 'Microsoft Aria Online (Natural)', lang: 'en-US', localService: false },
+      { name: 'Samantha (Enhanced)', lang: 'en-US', localService: true },
+    ]);
+    expect(chosen?.name).toBe('Samantha (Enhanced)');
+  });
+
+  it('invokes timer onSecondTick exactly once per integer second while running', () => {
+    let nowMs = 1000;
+    const tickRef: { fn: (() => void) | null } = { fn: null };
+    const clock: TimerClock = {
+      now: () => nowMs,
+      setInterval: (fn) => {
+        tickRef.fn = fn;
+        return 1 as unknown as ReturnType<typeof setInterval>;
+      },
+      clearInterval: () => {
+        tickRef.fn = null;
+      },
+    };
+
+    const onSecondTick = vi.fn();
+    const timer = createWorkoutTimer(
+      [makeStep({ duration: 40 })],
+      { onChange: () => {}, onSecondTick },
+      clock,
+    );
+
+    timer.start();
+    // Multiple 200ms polls within the same second only trigger onSecondTick once
+    nowMs += 200;
+    tickRef.fn?.();
+    nowMs += 200;
+    tickRef.fn?.();
+    expect(onSecondTick).not.toHaveBeenCalled(); // still at 40s (initial second)
+
+    nowMs += 800; // 1200ms elapsed -> 39s remaining
+    tickRef.fn?.();
+    nowMs += 200; // 1400ms elapsed -> still 39s remaining
+    tickRef.fn?.();
+    expect(onSecondTick).toHaveBeenCalledTimes(1);
+    expect(onSecondTick).toHaveBeenCalledWith(39, expect.objectContaining({ phase: 'WORK' }));
+
+    timer.destroy();
+  });
+});

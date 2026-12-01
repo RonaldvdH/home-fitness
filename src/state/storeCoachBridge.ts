@@ -5,6 +5,11 @@
  */
 
 import type { WorkoutSettings, WorkoutStyle } from '../domain/schema';
+import {
+  resolveHalfwayCue,
+  resolveTenSecondCue,
+  shouldPlayTempoTick,
+} from '../engine/audioCoaching';
 import type { TimerCallbacks } from '../engine/timer';
 import { resolveAudioTheme, type AudioCoach } from '../services/audio';
 import type { VoiceCoach } from '../services/speech';
@@ -36,12 +41,14 @@ export function createCoachBridge({
   onWorkoutComplete,
 }: CoachBridgeOptions): CoachBridge {
   const unsubscribeWakeLock = wakeLock.subscribe?.(onTimerChange) ?? (() => {});
+  let tempoTicksEnabled = false;
 
   return {
     syncPreferences(settings, style) {
       audio.setEnabled(settings.soundEnabled);
       audio.setTheme(resolveAudioTheme(settings.audioTheme, style));
       voice.setEnabled(settings.voiceEnabled);
+      tempoTicksEnabled = Boolean(settings.tempoTicksEnabled);
     },
     timerCallbacks: {
       onChange: (snap) => {
@@ -53,6 +60,20 @@ export function createCoachBridge({
       onCountdown: (sec) => {
         audio.beepCountdown();
         voice.announceCountdown(sec);
+      },
+      onSecondTick: (secRemaining, step) => {
+        if (shouldPlayTempoTick(step, secRemaining, tempoTicksEnabled)) {
+          audio.beepTempoTick?.();
+        }
+        const halfway = resolveHalfwayCue(step, secRemaining);
+        if (halfway) {
+          voice.announceCue?.(halfway.text, halfway.rate);
+          return;
+        }
+        const tenSec = resolveTenSecondCue(step, secRemaining);
+        if (tenSec) {
+          voice.announceCue?.(tenSec.text, tenSec.rate);
+        }
       },
       onStepStart: (step) => {
         if (step.phase === 'WORK') audio.beepWorkStart();
@@ -69,6 +90,7 @@ export function createCoachBridge({
     },
     onStart() {
       audio.unlock();
+      voice.unlock?.();
       void wakeLock.acquire();
     },
     onPauseOrReset() {
