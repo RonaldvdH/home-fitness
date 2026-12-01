@@ -53,7 +53,7 @@ export function createVoiceCoach(initialEnabled = true): VoiceCoach {
     }
   }
 
-  function speak(text: string, rate = 1.03): void {
+  function speak(text: string, rate = 1.0): void {
     if (!enabled || !text) return;
     const synth = getSpeechSynthesis();
     if (!synth) return;
@@ -69,6 +69,8 @@ export function createVoiceCoach(initialEnabled = true): VoiceCoach {
         if (preferred) {
           utterance.voice = preferred;
           utterance.lang = preferred.lang;
+        } else {
+          utterance.lang = 'en-US';
         }
         utterance.rate = rate;
         utterance.pitch = 1;

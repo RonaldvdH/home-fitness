@@ -3,7 +3,6 @@ import { DEFAULT_EXERCISES, WARMUP_ITEMS } from '../src/domain/defaults';
 import type { TimelineStep } from '../src/domain/schema';
 import {
   buildStepAnnouncement,
-  resolveBreathCueAtSecond,
   resolveHalfwayCue,
   resolveTenSecondCue,
   selectPreferredVoice,
@@ -23,7 +22,7 @@ function makeStep(overrides: Partial<TimelineStep> = {}): TimelineStep {
 }
 
 describe('Eyes-free Audio & Voice Coaching Engine', () => {
-  it('reads form tips during Rest / Get Ready and setup instructions at Work start without redundant prefixes', () => {
+  it('reads only exercise name + pro tip during Rest / Get Ready and short plain English cues at Work start', () => {
     const getReadyStep = makeStep({
       phase: 'REST',
       duration: 20,
@@ -34,22 +33,31 @@ describe('Eyes-free Audio & Voice Coaching Engine', () => {
       },
     });
     const restCue = buildStepAnnouncement(getReadyStep);
-    expect(restCue.text).toContain('Get ready. Dumbbell Overhead Shoulder Press.');
-    expect(restCue.text).toContain('Keep ribs stacked over hips');
+    expect(restCue.text).toBe(
+      'Next: Dumbbell Overhead Shoulder Press. Keep ribs stacked over hips and avoid arching your lower back.',
+    );
     expect(restCue.text).not.toContain('Get Ready:');
 
     const workCue = buildStepAnnouncement(makeStep());
-    expect(workCue.text).toContain(`Work. ${DEFAULT_EXERCISES[0]!.name}.`);
-    expect(workCue.text).toContain(DEFAULT_EXERCISES[0]!.steps[0]!.slice(0, 25));
+    expect(workCue.text).toBe(`${DEFAULT_EXERCISES[0]!.name}. Go!`);
+
+    const pilatesStep = makeStep({
+      exercise: {
+        ...DEFAULT_EXERCISES[0]!,
+        name: 'The Hundred',
+        styles: ['pilates'],
+      },
+    });
+    expect(buildStepAnnouncement(pilatesStep).text).toBe('The Hundred. Breathe in, breathe out.');
   });
 
-  it('emits smart halfway cues (Switch sides / Reverse direction / Halfway there) only at the midpoint of >=20s steps', () => {
+  it('emits plain English halfway and 10-second cues only at the right moments', () => {
     const standardStep = makeStep({ duration: 40 });
     expect(resolveHalfwayCue(standardStep, 21)).toBeNull();
-    expect(resolveHalfwayCue(standardStep, 20)?.text).toBe('Halfway there!');
+    expect(resolveHalfwayCue(standardStep, 20)?.text).toBe('Halfway.');
     expect(resolveHalfwayCue(standardStep, 19)).toBeNull();
 
-    // Unilateral / split exercise -> "Switch sides."
+    // Unilateral / split exercise -> "Halfway. Switch sides."
     const splitStep = makeStep({
       duration: 40,
       exercise: {
@@ -59,48 +67,25 @@ describe('Eyes-free Audio & Voice Coaching Engine', () => {
         styles: ['pilates'],
       },
     });
-    expect(resolveHalfwayCue(splitStep, 20)?.text).toBe('Halfway! Switch sides.');
+    expect(resolveHalfwayCue(splitStep, 20)?.text).toBe('Halfway. Switch sides.');
 
-    // Arm Circles warm-up -> "Reverse direction."
+    // Arm Circles warm-up -> "Halfway. Change direction."
     const armCirclesStep = makeStep({
       phase: 'WARM-UP',
       duration: 40,
       exercise: WARMUP_ITEMS[0]!,
     });
-    expect(resolveHalfwayCue(armCirclesStep, 20)?.text).toBe('Halfway! Reverse direction.');
+    expect(resolveHalfwayCue(armCirclesStep, 20)?.text).toBe('Halfway. Change direction.');
 
     // Never fires during REST or short steps
     expect(resolveHalfwayCue(makeStep({ phase: 'REST', duration: 20 }), 10)).toBeNull();
     expect(resolveHalfwayCue(makeStep({ duration: 15 }), 7)).toBeNull();
 
     // 10-second finish cue fires at 10s remaining on WORK steps >= 25s
-    expect(resolveTenSecondCue(standardStep, 10)?.text).toBe('Ten seconds left, keep going!');
-    expect(resolveTenSecondCue(splitStep, 10)?.text).toBe('Ten seconds left.');
+    expect(resolveTenSecondCue(standardStep, 10)?.text).toBe('10 seconds left.');
+    expect(resolveTenSecondCue(splitStep, 10)?.text).toBe('10 seconds left.');
     expect(resolveTenSecondCue(makeStep({ phase: 'REST', duration: 30 }), 10)).toBeNull();
     expect(resolveTenSecondCue(makeStep({ duration: 20 }), 10)).toBeNull();
-  });
-
-  it('spaces calm Pilates/Mobility breath cues cleanly away from intro, halfway, and countdown', () => {
-    const pilatesStep = makeStep({
-      duration: 45,
-      exercise: {
-        ...DEFAULT_EXERCISES[0]!,
-        name: 'The Hundred',
-        styles: ['pilates'],
-      },
-    });
-
-    // At 9s elapsed (36s remaining) -> Inhale; at 14s elapsed (31s remaining) -> Exhale
-    expect(resolveBreathCueAtSecond(pilatesStep, 36)?.text).toContain('Inhale');
-    expect(resolveBreathCueAtSecond(pilatesStep, 31)?.text).toContain('Exhale');
-
-    // Within +/- 2s of midpoint (22s) -> suppressed so it never collides with halfway cue
-    expect(resolveBreathCueAtSecond(pilatesStep, 22)).toBeNull();
-    expect(resolveBreathCueAtSecond(pilatesStep, 21)).toBeNull();
-
-    // Suppressed during final 5 seconds and for Strength exercises
-    expect(resolveBreathCueAtSecond(pilatesStep, 4)).toBeNull();
-    expect(resolveBreathCueAtSecond(makeStep({ duration: 45 }), 36)).toBeNull();
   });
 
   it('fires gentle rep-tempo metronome ticks every 2s during WORK and pauses for the 3-2-1 countdown', () => {
@@ -116,10 +101,10 @@ describe('Eyes-free Audio & Voice Coaching Engine', () => {
     expect(shouldPlayTempoTick(makeStep({ phase: 'REST', duration: 20 }), 16, true)).toBe(false);
   });
 
-  it('auto-selects the highest quality natural local English voice', () => {
+  it('locks onto a single consistent local en-US voice over remote or non-US voices', () => {
     const chosen = selectPreferredVoice([
       { name: 'eSpeak English', lang: 'en-US', localService: true },
-      { name: 'French Default', lang: 'fr-FR', localService: true, default: true },
+      { name: 'Daniel (Enhanced)', lang: 'en-GB', localService: true, default: true },
       { name: 'Microsoft Aria Online (Natural)', lang: 'en-US', localService: false },
       { name: 'Samantha (Enhanced)', lang: 'en-US', localService: true },
     ]);

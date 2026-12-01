@@ -6,7 +6,6 @@
 
 import type { WorkoutSettings, WorkoutStyle } from '../domain/schema';
 import {
-  resolveBreathCueAtSecond,
   resolveHalfwayCue,
   resolveTenSecondCue,
   shouldPlayTempoTick,
@@ -74,11 +73,6 @@ export function createCoachBridge({
         const tenSec = resolveTenSecondCue(step, secRemaining);
         if (tenSec) {
           voice.announceCue?.(tenSec.text, tenSec.rate);
-          return;
-        }
-        const breath = resolveBreathCueAtSecond(step, secRemaining);
-        if (breath) {
-          voice.announceCue?.(breath.text, breath.rate);
         }
       },
       onStepStart: (step) => {

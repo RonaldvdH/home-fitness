@@ -1,7 +1,10 @@
 /**
  * Pure eyes-free audio & voice coaching planner.
- * Computes spoken step announcements (with form tips and setup cues), smart halfway cues,
- * Pilates/Mobility breath cadence cues, rep-tempo tick timing, and natural voice ranking.
+ * Uses short, plain American English cues tailored for non-native speakers:
+ * - Rest / Get Ready: exercise name + concise form tip only (fits easily in rest time).
+ * - Work start: exercise name (+ one calm breath cue for Pilates/Mobility, no endless repeats).
+ * - Midpoint: "Halfway." / "Halfway. Switch sides." / "Halfway. Change direction."
+ * - 10 seconds left: "10 seconds left."
  * Zero DOM, Web Speech, or UI dependencies.
  */
 
@@ -41,7 +44,7 @@ function stripStepPrefix(name: string): string {
   return name.replace(/^(?:Rest & Prep|Get Ready|Warm-Up|Cool-Down):\s*/i, '').trim();
 }
 
-function trimToSingleSentence(text: string | undefined, maxChars = 115): string {
+function trimToSingleSentence(text: string | undefined, maxChars = 95): string {
   if (!text) return '';
   const cleaned = text.replace(/\s+/g, ' ').trim();
   if (!cleaned) return '';
@@ -53,45 +56,38 @@ function trimToSingleSentence(text: string | undefined, maxChars = 115): string 
 }
 
 /**
- * Build the spoken coaching announcement for the start of any timeline step.
- * - REST / Get Ready: announces the upcoming exercise + its form tip for setup.
- * - WORK / WARM-UP / COOL-DOWN: announces the exercise + concise first setup cue.
+ * Build a short, plain-English spoken announcement for the start of a step.
+ * - REST / Get Ready: announces the upcoming exercise + its pro form tip only.
+ * - WORK: concise exercise name (plus one calm breath cue for Pilates/Mobility).
+ * - WARM-UP / COOL-DOWN: concise phase + exercise name.
  */
 export function buildStepAnnouncement(step: TimelineStep): SpokenCue {
   const calm = isCalmCoachingStep(step);
-  const rate = calm ? 0.94 : 1.03;
+  const rate = calm ? 0.94 : 1.0;
   const cleanName = stripStepPrefix(step.exercise.name);
 
   if (step.phase === 'REST') {
-    const isGetReady = /^Get Ready:/i.test(step.exercise.name);
-    const tip = trimToSingleSentence(step.exercise.tip, 110);
-    const intro = isGetReady
-      ? `Get ready. ${cleanName}.`
-      : calm
-        ? `Transition. Next up: ${cleanName}.`
-        : `Rest. Next up: ${cleanName}.`;
-    return { text: tip ? `${intro} ${tip}` : intro, rate };
+    const tip = trimToSingleSentence(step.exercise.tip, 95);
+    return { text: tip ? `Next: ${cleanName}. ${tip}` : `Next: ${cleanName}.`, rate };
   }
 
-  const setup = trimToSingleSentence(step.exercise.steps[0], 115);
-
   if (step.phase === 'WARM-UP') {
-    const intro = `Warm up. ${cleanName}.`;
-    return { text: setup ? `${intro} ${setup}` : intro, rate: 0.98 };
+    return { text: `Warm up. ${cleanName}.`, rate: 0.98 };
   }
 
   if (step.phase === 'COOL-DOWN') {
-    const intro = `Cool down. ${cleanName}.`;
-    return { text: setup ? `${intro} ${setup}` : intro, rate: 0.92 };
+    return { text: `Cool down. ${cleanName}.`, rate: 0.92 };
   }
 
-  const intro = calm ? `${cleanName}.` : `Work. ${cleanName}.`;
-  return { text: setup ? `${intro} ${setup}` : intro, rate };
+  if (calm) {
+    return { text: `${cleanName}. Breathe in, breathe out.`, rate };
+  }
+
+  return { text: `${cleanName}. Go!`, rate };
 }
 
 /**
- * Determine whether a halfway cue should fire at `remainingSec` and return its text.
- * Fires once at the exact midpoint of steps >= 20s (never during REST).
+ * Emit a single short halfway cue at the midpoint of steps >= 20s (never during REST).
  */
 export function resolveHalfwayCue(step: TimelineStep, remainingSec: number): SpokenCue | null {
   if (step.phase === 'REST' || step.duration < 20) return null;
@@ -99,61 +95,32 @@ export function resolveHalfwayCue(step: TimelineStep, remainingSec: number): Spo
   if (remainingSec !== midpointSec) return null;
 
   const calm = isCalmCoachingStep(step);
-  const rate = calm ? 0.94 : 1.04;
+  const rate = calm ? 0.94 : 1.0;
   const combinedText = `${step.exercise.name} ${step.exercise.steps.join(' ')}`.toLowerCase();
 
   if (step.exercise.animationType === 'arm-circles' || /\breverse\b/.test(combinedText)) {
-    return { text: 'Halfway! Reverse direction.', rate };
+    return { text: 'Halfway. Change direction.', rate };
   }
 
   if (
     UNILATERAL_ANIMATIONS.has(step.exercise.animationType) ||
     /\b(each side|other side|switch sides?|both sides)\b/.test(combinedText)
   ) {
-    return { text: 'Halfway! Switch sides.', rate };
+    return { text: 'Halfway. Switch sides.', rate };
   }
 
-  return { text: calm ? 'Halfway there, stay smooth.' : 'Halfway there!', rate };
+  return { text: 'Halfway.', rate };
 }
 
 /**
- * Emit a brief "10 seconds left" push cue during WORK intervals >= 25 seconds.
+ * Emit a single simple "10 seconds left." cue during WORK intervals >= 25 seconds.
  */
 export function resolveTenSecondCue(step: TimelineStep, remainingSec: number): SpokenCue | null {
   if (step.phase !== 'WORK' || step.duration < 25 || remainingSec !== 10) return null;
   const calm = isCalmCoachingStep(step);
   return {
-    text: calm ? 'Ten seconds left.' : 'Ten seconds left, keep going!',
-    rate: calm ? 0.94 : 1.06,
-  };
-}
-
-/**
- * Resolve periodic calm breath cues ("Inhale..." / "Exhale...") during Pilates & Mobility steps,
- * spaced to avoid colliding with step intros, halfway cues, or 3-2-1 countdowns.
- */
-export function resolveBreathCueAtSecond(
-  step: TimelineStep,
-  remainingSec: number,
-): SpokenCue | null {
-  if (step.phase !== 'WORK' && step.phase !== 'COOL-DOWN') return null;
-  if (!isCalmCoachingStep(step) || step.duration < 20) return null;
-
-  const elapsedSec = step.duration - remainingSec;
-  if (elapsedSec < 9 || remainingSec <= 5) return null;
-
-  // Never collide with the halfway cue (+/- 2 seconds)
-  const midpointSec = Math.floor(step.duration / 2);
-  if (Math.abs(remainingSec - midpointSec) <= 2) return null;
-
-  // Alternate calm Inhale / Exhale every 5 seconds starting at 9s elapsed
-  const offset = elapsedSec - 9;
-  if (offset % 5 !== 0) return null;
-
-  const isInhale = (offset / 5) % 2 === 0;
-  return {
-    text: isInhale ? 'Inhale deeply.' : 'Exhale and engage.',
-    rate: 0.9,
+    text: '10 seconds left.',
+    rate: calm ? 0.94 : 1.02,
   };
 }
 
@@ -173,36 +140,36 @@ export function shouldPlayTempoTick(
 }
 
 /**
- * Pick the most natural-sounding English voice from a list of SpeechSynthesis voices.
- * Prefers natural/neural/enhanced local voices and avoids novelty or robotic voices.
+ * Pick one consistent, simple local American English (`en-US`) voice so voice identity
+ * never shifts mid-workout and works reliably offline.
  */
 export function selectPreferredVoice<T extends VoiceCandidate>(voices: readonly T[]): T | null {
-  if (voices.length === 0) return null;
+  const localVoices = voices.filter((v) => v.localService !== false);
+  if (localVoices.length === 0) return null;
+
+  const usVoices = localVoices.filter((v) =>
+    v.lang.toLowerCase().replace('_', '-').startsWith('en-us'),
+  );
+  const pool =
+    usVoices.length > 0
+      ? usVoices
+      : localVoices.filter((v) => v.lang.toLowerCase().startsWith('en'));
+
+  if (pool.length === 0) return null;
 
   let best: T | null = null;
   let bestScore = -Infinity;
 
-  for (const voice of voices) {
-    // Only use on-device voices so offline/mobile browsers never silently fail on network TTS.
-    if (voice.localService === false) continue;
-
-    const lang = voice.lang.toLowerCase();
+  for (const voice of pool) {
     const name = voice.name.toLowerCase();
-    let score = 0;
+    let score = 10;
 
-    if (lang.startsWith('en-us') || lang.startsWith('en-gb')) score += 40;
-    else if (lang.startsWith('en')) score += 25;
-    else score -= 50;
-
-    if (voice.localService) score += 15;
-    if (/(natural|neural|enhanced|premium|siri)/.test(name)) score += 35;
-    if (/(google us english|google uk english|samantha|daniel|karen|moira|aria|jenny)/.test(name)) {
-      score += 25;
-    }
+    if (voice.default) score += 20;
+    if (/(samantha|google us english|aria|jenny|ava|allison|alex)/.test(name)) score += 25;
+    if (/(natural|neural|enhanced)/.test(name)) score += 20;
     if (/(espeak|compact|whisper|zarvox|trinoids|bubbles|boing|albert)/.test(name)) {
       score -= 40;
     }
-    if (voice.default) score += 5;
 
     if (score > bestScore) {
       bestScore = score;
@@ -210,5 +177,5 @@ export function selectPreferredVoice<T extends VoiceCandidate>(voices: readonly 
     }
   }
 
-  return bestScore > 0 ? best : null;
+  return best;
 }
