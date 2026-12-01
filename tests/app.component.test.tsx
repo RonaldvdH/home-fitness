@@ -44,6 +44,12 @@ describe('<App /> integration flows', () => {
     );
 
     fireEvent.click(screen.getByLabelText('Next step'));
+    expect(screen.getByTestId('phase-badge').textContent).toBe('REST');
+    expect(screen.getByTestId('active-exercise-title').textContent).toBe(
+      'Get Ready: Dumbbell Overhead Shoulder Press',
+    );
+
+    fireEvent.click(screen.getByLabelText('Next step'));
 
     expect(screen.getByTestId('phase-badge').textContent).toBe('WORK');
     expect(screen.getByTestId('active-exercise-title').textContent).toBe(
@@ -59,25 +65,26 @@ describe('<App /> integration flows', () => {
     const store = createWorkoutStore({ storage: createMemoryAdapter() });
     render(<App store={store} />);
 
-    // Disable Standing Bicep Curls, then advance past 3 warm-up steps to step 4 (WORK: Overhead Press)
+    // Disable Standing Bicep Curls, then advance past 3 warm-up drills + Get Ready prep to step 5 (WORK: Overhead Press)
     fireEvent.click(screen.getByTestId('routine-edit-toggle'));
     fireEvent.click(screen.getByLabelText('Disable Standing Bicep Curls'));
     fireEvent.click(screen.getByLabelText('Next step'));
     fireEvent.click(screen.getByLabelText('Next step'));
     fireEvent.click(screen.getByLabelText('Next step'));
-    expect(screen.getByTestId('step-counter').textContent?.startsWith('4/')).toBe(true);
+    fireEvent.click(screen.getByLabelText('Next step'));
+    expect(screen.getByTestId('step-counter').textContent?.startsWith('5/')).toBe(true);
 
     // Click disabled exercise to preview
     fireEvent.click(screen.getByText('Standing Bicep Curls'));
     expect(screen.getByTestId('active-exercise-title').textContent).toBe('Standing Bicep Curls');
     expect(screen.getByText('Back to Workout')).toBeTruthy();
 
-    // Return to workout and verify step 4 was preserved
+    // Return to workout and verify step 5 was preserved
     fireEvent.click(screen.getByText('Back to Workout'));
     expect(screen.getByTestId('active-exercise-title').textContent).toBe(
       'Dumbbell Overhead Shoulder Press',
     );
-    expect(screen.getByTestId('step-counter').textContent?.startsWith('4/')).toBe(true);
+    expect(screen.getByTestId('step-counter').textContent?.startsWith('5/')).toBe(true);
 
     store.destroy();
   });
@@ -129,7 +136,7 @@ describe('<App /> integration flows', () => {
     fireEvent.click(screen.getByText('Abs & Core'));
 
     const preview = screen.getByTestId('new-workout-preview');
-    expect(preview.textContent).toContain('10:00');
+    expect(preview.textContent).toContain('10:20');
     expect(preview.textContent).toContain('tagged moves');
 
     // Shuffle button should be available since >4 exercises are tagged for 10m abs
@@ -166,7 +173,8 @@ describe('<App /> integration flows', () => {
     expect(screen.getByTestId('flex-top-segment')).toBeTruthy();
     expect(screen.getByTestId('flex-bottom-segment')).toBeTruthy();
 
-    // Advance past the 3 warm-up drills to first WORK exercise inside Floor Mode
+    // Advance past the 3 warm-up drills + Get Ready prep step to first WORK exercise inside Floor Mode
+    fireEvent.click(screen.getByLabelText('Next step'));
     fireEvent.click(screen.getByLabelText('Next step'));
     fireEvent.click(screen.getByLabelText('Next step'));
     fireEvent.click(screen.getByLabelText('Next step'));
@@ -181,7 +189,7 @@ describe('<App /> integration flows', () => {
       expect(screen.queryByTestId('flex-workout-view')).toBeNull();
     });
     expect(document.documentElement.classList.contains('floor-mode-active')).toBe(false);
-    expect(screen.getByTestId('step-counter').textContent?.startsWith('4/')).toBe(true);
+    expect(screen.getByTestId('step-counter').textContent?.startsWith('5/')).toBe(true);
 
     foldable.destroy();
     store.destroy();

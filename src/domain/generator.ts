@@ -151,10 +151,35 @@ function computeStyleTiming(
       : { workSec: 45, restSec: 20, rounds: 4 };
 }
 
+export type WorkoutFormatMode = 'circuit' | 'single-round';
+
+function computeSingleRoundPlan(
+  style: WorkoutStyle,
+  durationMin: WorkoutDurationMin,
+): { desiredCount: number; baseWorkSec: number; baseRestSec: number; demoSpeed?: number } {
+  const baseWorkSec = style === 'strength' ? 40 : 45;
+  const baseRestSec = style === 'strength' ? 15 : 10;
+  const demoSpeed = style === 'pilates' ? 0.7 : style === 'mobility' ? 0.65 : undefined;
+  const overheadSec = 180 + baseRestSec; // 2m warm-up + prep rest + 1m cool-down
+  const budgetSec = Math.max(durationMin * 60 - overheadSec, durationMin * 60 * 0.65);
+  const desiredCount = Math.max(
+    4,
+    Math.round((budgetSec + baseRestSec) / (baseWorkSec + baseRestSec)),
+  );
+  return {
+    desiredCount,
+    baseWorkSec,
+    baseRestSec,
+    ...(demoSpeed !== undefined ? { demoSpeed } : {}),
+  };
+}
+
 export interface GenerateWorkoutOptions {
   durationMin: WorkoutDurationMin;
   target: TargetMuscleGroup;
   style?: WorkoutStyle;
+  /** 'circuit' repeats 4-6 moves across 2-4 rounds; 'single-round' fills 1 round with all unique moves. */
+  formatMode?: WorkoutFormatMode;
   currentSettings: WorkoutSettings;
   space?: WorkoutSpace;
   userExercises?: readonly Exercise[];
@@ -167,6 +192,7 @@ export interface GeneratedWorkoutPreset {
   durationMin: WorkoutDurationMin;
   target: TargetMuscleGroup;
   style: WorkoutStyle;
+  formatMode: WorkoutFormatMode;
   spaceId?: string;
   spaceName?: string;
   exercises: Exercise[];
@@ -181,6 +207,7 @@ export function generateWorkoutPreset(options: GenerateWorkoutOptions): Generate
     target,
     style = 'strength',
     currentSettings,
+    formatMode = currentSettings.rounds === 1 ? 'single-round' : 'circuit',
     space,
     userExercises = [],
     previousExerciseIds = [],
@@ -195,13 +222,19 @@ export function generateWorkoutPreset(options: GenerateWorkoutOptions): Generate
 
   const durationTagged = stylePool.filter((ex) => ex.durations.includes(durationMin));
   const durationPool = durationTagged.length >= 4 ? durationTagged : stylePool;
+  // Single-round mode draws from the full stylePool to maximize unique exercises without repeats.
+  const activePool = formatMode === 'single-round' ? stylePool : durationPool;
 
   const previousSet = new Set(previousExerciseIds);
   const targetMeta =
     TARGET_MUSCLE_GROUP_OPTIONS.find((opt) => opt.id === target) ?? TARGET_MUSCLE_GROUP_OPTIONS[0]!;
 
-  const desiredCount =
-    target === 'full'
+  const singleRoundPlan =
+    formatMode === 'single-round' ? computeSingleRoundPlan(style, durationMin) : null;
+
+  const desiredCount = singleRoundPlan
+    ? singleRoundPlan.desiredCount
+    : target === 'full'
       ? durationMin === 10
         ? 4
         : durationMin === 15
@@ -215,10 +248,10 @@ export function generateWorkoutPreset(options: GenerateWorkoutOptions): Generate
   let rawSelected: Exercise[];
 
   if (target === 'full') {
-    matchingPool = durationPool;
-    rawSelected = selectFullBodyExercises(durationPool, desiredCount, previousSet, random);
+    matchingPool = activePool;
+    rawSelected = selectFullBodyExercises(activePool, desiredCount, previousSet, random);
   } else {
-    matchingPool = durationPool.filter((ex) => ex.muscleGroups.includes(target));
+    matchingPool = activePool.filter((ex) => ex.muscleGroups.includes(target));
     const fallbackPool =
       matchingPool.length > 0
         ? matchingPool
@@ -230,7 +263,24 @@ export function generateWorkoutPreset(options: GenerateWorkoutOptions): Generate
     ? rawSelected.map((ex) => applySpaceToExercise(ex, space))
     : (structuredClone(rawSelected) as Exercise[]);
 
-  const timing = computeStyleTiming(style, durationMin, selected.length);
+  let timing: Pick<WorkoutSettings, 'workSec' | 'restSec' | 'rounds'> & { demoSpeed?: number };
+  if (singleRoundPlan) {
+    const overheadSec = 180 + singleRoundPlan.baseRestSec;
+    const budgetSec = Math.max(durationMin * 60 - overheadSec, 240);
+    const count = Math.max(1, selected.length);
+    const fittedWorkSec =
+      Math.round((budgetSec - Math.max(0, count - 1) * singleRoundPlan.baseRestSec) / count / 5) *
+      5;
+    const workSec = Math.min(60, Math.max(35, fittedWorkSec || singleRoundPlan.baseWorkSec));
+    timing = {
+      workSec,
+      restSec: singleRoundPlan.baseRestSec,
+      rounds: 1,
+      ...(singleRoundPlan.demoSpeed !== undefined ? { demoSpeed: singleRoundPlan.demoSpeed } : {}),
+    };
+  } else {
+    timing = computeStyleTiming(style, durationMin, selected.length);
+  }
 
   const settings: WorkoutSettings = {
     ...currentSettings,
@@ -252,6 +302,7 @@ export function generateWorkoutPreset(options: GenerateWorkoutOptions): Generate
     durationMin,
     target,
     style,
+    formatMode,
     ...(space ? { spaceId: space.id, spaceName: space.name } : {}),
     exercises: selected,
     settings,

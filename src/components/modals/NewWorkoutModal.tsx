@@ -8,6 +8,7 @@ import {
   type GeneratedWorkoutPreset,
   type TargetMuscleGroup,
   type WorkoutDurationMin,
+  type WorkoutFormatMode,
   type WorkoutStyle,
 } from '../../domain/presets';
 import {
@@ -69,6 +70,9 @@ export function NewWorkoutModal({
   onApply,
 }: NewWorkoutModalProps) {
   const [durationMin, setDurationMin] = useState<WorkoutDurationMin>(15);
+  const [formatMode, setFormatMode] = useState<WorkoutFormatMode>(() =>
+    currentSettings.rounds === 1 ? 'single-round' : 'circuit',
+  );
   const [target, setTarget] = useState<TargetMuscleGroup>(
     activeStyle === 'strength' ? 'upper' : 'full',
   );
@@ -77,6 +81,7 @@ export function NewWorkoutModal({
       durationMin: 15,
       target: activeStyle === 'strength' ? 'upper' : 'full',
       style: activeStyle,
+      formatMode: currentSettings.rounds === 1 ? 'single-round' : 'circuit',
       currentSettings,
       space: activeSpace,
       userExercises,
@@ -86,6 +91,7 @@ export function NewWorkoutModal({
   const lastSyncedRef = useRef({
     open,
     durationMin,
+    formatMode,
     target,
     activeStyle,
     currentSettings,
@@ -99,6 +105,7 @@ export function NewWorkoutModal({
     lastSyncedRef.current = {
       open,
       durationMin,
+      formatMode,
       target,
       activeStyle,
       currentSettings,
@@ -109,6 +116,7 @@ export function NewWorkoutModal({
       !open ||
       (prev.open === open &&
         prev.durationMin === durationMin &&
+        prev.formatMode === formatMode &&
         prev.target === target &&
         prev.activeStyle === activeStyle &&
         prev.currentSettings === currentSettings &&
@@ -122,13 +130,23 @@ export function NewWorkoutModal({
         durationMin,
         target,
         style: activeStyle,
+        formatMode,
         currentSettings,
         space: activeSpace,
         userExercises,
         previousExerciseIds: prevPreview.exercises.map((e) => e.id),
       }),
     );
-  }, [open, durationMin, target, activeStyle, currentSettings, activeSpace, userExercises]);
+  }, [
+    open,
+    durationMin,
+    formatMode,
+    target,
+    activeStyle,
+    currentSettings,
+    activeSpace,
+    userExercises,
+  ]);
 
   const handleShuffle = (): void => {
     setPreview((prev) =>
@@ -136,6 +154,7 @@ export function NewWorkoutModal({
         durationMin,
         target,
         style: activeStyle,
+        formatMode,
         currentSettings,
         space: activeSpace,
         userExercises,
@@ -268,6 +287,23 @@ export function NewWorkoutModal({
               );
             })}
           </div>
+          <div class="mt-2">
+            <SegmentedControl<WorkoutFormatMode>
+              value={formatMode}
+              onChange={setFormatMode}
+              ariaLabel="Workout round format"
+              size="xs"
+              className="w-full grid grid-cols-2"
+              options={[
+                { value: 'circuit', label: 'Multi-Round Circuit', testId: 'format-mode-circuit' },
+                {
+                  value: 'single-round',
+                  label: '1 Round (All Unique)',
+                  testId: 'format-mode-single-round',
+                },
+              ]}
+            />
+          </div>
         </div>
 
         {/* Question 3: Target Muscle Group */}
@@ -347,8 +383,8 @@ export function NewWorkoutModal({
               <p class="text-[11px] text-slate-400">
                 Picked {preview.exercises.length} of {preview.matchingPoolSize} tagged moves for{' '}
                 <span class="text-slate-200 font-semibold">{activeSpace.name}</span> •{' '}
-                {preview.settings.rounds} rounds ({preview.settings.workSec}s /{' '}
-                {preview.settings.restSec}s)
+                {preview.settings.rounds} {preview.settings.rounds === 1 ? 'round' : 'rounds'} (
+                {preview.settings.workSec}s / {preview.settings.restSec}s)
               </p>
 
               <div class="flex flex-wrap gap-1.5 pt-0.5">

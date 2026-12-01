@@ -105,10 +105,14 @@ test('Galaxy Z Flip core workout flow: New Workout -> Shuffle -> Start -> Pause 
   await page.getByRole('button', { name: 'New Workout' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
 
-  // Pick 10 min + Abs & Core and shuffle once
+  // Pick 10 min + Abs & Core, verify 1 Round (All Unique) toggle, then shuffle multi-round
   await page.getByRole('button', { name: /10 min/i }).click();
   await page.getByRole('button', { name: /Abs & Core/i }).click();
-  await expect(page.getByTestId('new-workout-preview')).toContainText('10:00');
+  await page.getByTestId('format-mode-single-round').click();
+  await expect(page.getByTestId('new-workout-preview')).toContainText('1 round');
+  await expectZeroHorizontalOverflow(page, '360x800 New Workout 1-round mode');
+  await page.getByTestId('format-mode-circuit').click();
+  await expect(page.getByTestId('new-workout-preview')).toContainText('10:20');
   await page.getByRole('button', { name: 'Shuffle' }).click();
 
   // Start Workout immediately
@@ -117,9 +121,9 @@ test('Galaxy Z Flip core workout flow: New Workout -> Shuffle -> Start -> Pause 
   await expect(page.getByTestId('active-routine-name')).toHaveText('10 min • Abs & Core');
   await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
 
-  // Pause & advance past the 3 warm-up drills to the first WORK step
+  // Pause & advance past the 3 warm-up drills + Get Ready prep step to the first WORK step
   await page.getByRole('button', { name: 'Pause' }).click();
-  for (let i = 0; i < 3; i += 1) {
+  for (let i = 0; i < 4; i += 1) {
     await page.getByLabel('Next step').click();
   }
   await expect(page.getByTestId('phase-badge')).toHaveText('WORK');
@@ -144,7 +148,7 @@ test('Galaxy Z Flip core workout flow: New Workout -> Shuffle -> Start -> Pause 
   expect(previewBannerBox).not.toBeNull();
   expect(previewBannerBox!.height).toBeLessThanOrEqual(48);
   await backBtn.click();
-  await expect(page.getByTestId('step-counter')).toContainText('4/');
+  await expect(page.getByTestId('step-counter')).toContainText('5/');
 
   // Verify RoutineSidebar header keeps title and Edit toggle on one row
   const editToggle = page.getByTestId('routine-edit-toggle');
@@ -220,7 +224,7 @@ test('Galaxy Z Flip Flex / Floor Mode (360x780): top half display, bottom half c
   await bottomSeg.getByRole('button', { name: 'Start' }).click();
   await expect(bottomSeg.getByRole('button', { name: 'Pause' })).toBeVisible();
   await bottomSeg.getByRole('button', { name: 'Pause' }).click();
-  for (let i = 0; i < 3; i += 1) {
+  for (let i = 0; i < 4; i += 1) {
     await bottomSeg.getByLabel('Next step').click();
   }
   await expect(topSeg.getByTestId('phase-badge')).toHaveText('WORK');
@@ -235,7 +239,7 @@ test('Galaxy Z Flip Flex / Floor Mode (360x780): top half display, bottom half c
   // Exit Floor Mode cleanly restores normal view with workout step preserved
   await bottomSeg.getByLabel('Exit Floor Mode').click();
   await expect(page.getByTestId('flex-workout-view')).toBeHidden();
-  await expect(page.getByTestId('step-counter')).toContainText('4/');
+  await expect(page.getByTestId('step-counter')).toContainText('5/');
   await expectZeroHorizontalOverflow(page, '360x780 after exiting Floor Mode');
 
   expect(errors).toEqual([]);
@@ -503,8 +507,8 @@ test('Pilates & Mobility style (360x800): selecting Pilates persists across relo
   await page.getByRole('button', { name: 'Load & Preview' }).click();
   await expect(page.getByTestId('active-routine-name')).toContainText('Pilates');
 
-  // Advance past the 3 warm-up drills to first WORK step and verify zero overflow
-  for (let i = 0; i < 3; i += 1) {
+  // Advance past the 3 warm-up drills + Get Ready prep step to first WORK step and verify zero overflow
+  for (let i = 0; i < 4; i += 1) {
     await page.getByLabel('Next step').click();
   }
   await expect(page.getByTestId('phase-badge')).toHaveText('WORK');

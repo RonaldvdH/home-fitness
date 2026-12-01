@@ -10,6 +10,7 @@ export {
   type GeneratedWorkoutPreset,
   type GenerateWorkoutOptions,
   type TargetMuscleGroupOption,
+  type WorkoutFormatMode,
 } from './generator';
 export {
   WORKOUT_DURATIONS,
