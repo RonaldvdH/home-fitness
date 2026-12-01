@@ -192,7 +192,7 @@ export function NewWorkoutModal({
             onChange={onSelectStyle}
             ariaLabel="Workout Style"
             size="sm"
-            className="w-full grid grid-cols-3"
+            fullWidth
             options={WORKOUT_STYLES.map((style) => ({
               value: style,
               label: WORKOUT_STYLE_LABELS[style],
@@ -293,7 +293,7 @@ export function NewWorkoutModal({
               onChange={setFormatMode}
               ariaLabel="Workout round format"
               size="xs"
-              className="w-full grid grid-cols-2"
+              fullWidth
               options={[
                 { value: 'circuit', label: 'Multi-Round Circuit', testId: 'format-mode-circuit' },
                 {
@@ -387,16 +387,22 @@ export function NewWorkoutModal({
                 {preview.settings.workSec}s / {preview.settings.restSec}s)
               </p>
 
-              <div class="flex flex-wrap gap-1.5 pt-0.5">
-                {preview.exercises.map((ex) => (
-                  <span
+              <ol
+                data-testid="new-workout-exercise-list"
+                class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-40 overflow-y-auto pt-1 pr-0.5"
+              >
+                {preview.exercises.map((ex, idx) => (
+                  <li
                     key={ex.id}
-                    class="px-2 py-0.5 rounded-lg bg-slate-900 border border-slate-800 text-[11px] text-slate-200"
+                    class="flex items-center gap-2 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800/90 text-[11px] text-slate-200"
                   >
-                    {ex.name}
-                  </span>
+                    <span class="w-4 text-right font-mono font-bold text-emerald-400/90 shrink-0">
+                      {idx + 1}.
+                    </span>
+                    <span class="min-w-0 truncate font-medium">{ex.name}</span>
+                  </li>
                 ))}
-              </div>
+              </ol>
             </>
           ) : (
             <div class="space-y-2 text-xs">

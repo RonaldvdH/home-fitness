@@ -105,11 +105,30 @@ test('Galaxy Z Flip core workout flow: New Workout -> Shuffle -> Start -> Pause 
   await page.getByRole('button', { name: 'New Workout' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
 
-  // Pick 10 min + Abs & Core, verify 1 Round (All Unique) toggle, then shuffle multi-round
+  // Pick 10 min + Abs & Core, verify equal-width full-bar SegmentedControls & aligned exercise list
+  const styleGroup = page.getByRole('group', { name: 'Workout Style' });
+  const styleGroupBox = await styleGroup.boundingBox();
+  const strengthBtnBox = await page.getByTestId('workout-style-strength').boundingBox();
+  const pilatesBtnBox = await page.getByTestId('workout-style-pilates').boundingBox();
+  expect(styleGroupBox && strengthBtnBox && pilatesBtnBox).toBeTruthy();
+  expect(Math.abs(strengthBtnBox!.width - pilatesBtnBox!.width)).toBeLessThanOrEqual(2);
+  expect(strengthBtnBox!.width * 3).toBeGreaterThanOrEqual(styleGroupBox!.width * 0.9);
+
+  const formatGroup = page.getByRole('group', { name: 'Workout round format' });
+  const formatGroupBox = await formatGroup.boundingBox();
+  const circuitBtnBox = await page.getByTestId('format-mode-circuit').boundingBox();
+  const singleBtnBox = await page.getByTestId('format-mode-single-round').boundingBox();
+  expect(formatGroupBox && circuitBtnBox && singleBtnBox).toBeTruthy();
+  expect(Math.abs(circuitBtnBox!.width - singleBtnBox!.width)).toBeLessThanOrEqual(2);
+  expect(circuitBtnBox!.width + singleBtnBox!.width).toBeGreaterThanOrEqual(
+    formatGroupBox!.width * 0.9,
+  );
+
   await page.getByRole('button', { name: /10 min/i }).click();
   await page.getByRole('button', { name: /Abs & Core/i }).click();
   await page.getByTestId('format-mode-single-round').click();
   await expect(page.getByTestId('new-workout-preview')).toContainText('1 round');
+  await expect(page.getByTestId('new-workout-exercise-list').locator('li').first()).toBeVisible();
   await expectZeroHorizontalOverflow(page, '360x800 New Workout 1-round mode');
   await page.getByTestId('format-mode-circuit').click();
   await expect(page.getByTestId('new-workout-preview')).toContainText('10:20');
