@@ -30,6 +30,8 @@ function getSpeechSynthesis(): SpeechSynthesis | null {
 export function createVoiceCoach(initialEnabled = true): VoiceCoach {
   let enabled = initialEnabled;
   let cachedVoice: SpeechSynthesisVoice | null = null;
+  let activeUtterance: SpeechSynthesisUtterance | null = null;
+  let pendingSpeakTimer: ReturnType<typeof setTimeout> | null = null;
 
   function resolveBestVoice(synth: SpeechSynthesis): SpeechSynthesisVoice | null {
     if (cachedVoice) return cachedVoice;
@@ -44,25 +46,58 @@ export function createVoiceCoach(initialEnabled = true): VoiceCoach {
     return cachedVoice;
   }
 
+  function clearPendingSpeak(): void {
+    if (pendingSpeakTimer !== null) {
+      clearTimeout(pendingSpeakTimer);
+      pendingSpeakTimer = null;
+    }
+  }
+
   function speak(text: string, rate = 1.03): void {
     if (!enabled || !text) return;
     const synth = getSpeechSynthesis();
     if (!synth) return;
 
-    try {
-      synth.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      const preferred = resolveBestVoice(synth);
-      if (preferred) {
-        utterance.voice = preferred;
-        utterance.lang = preferred.lang;
+    clearPendingSpeak();
+
+    const enqueue = () => {
+      if (!enabled) return;
+      try {
+        if (synth.paused) synth.resume();
+        const utterance = new SpeechSynthesisUtterance(text);
+        const preferred = resolveBestVoice(synth);
+        if (preferred) {
+          utterance.voice = preferred;
+          utterance.lang = preferred.lang;
+        }
+        utterance.rate = rate;
+        utterance.pitch = 1;
+        utterance.volume = 0.92;
+        activeUtterance = utterance;
+        const clearActive = () => {
+          if (activeUtterance === utterance) activeUtterance = null;
+        };
+        utterance.addEventListener('end', clearActive, { once: true });
+        utterance.addEventListener('error', clearActive, { once: true });
+        synth.speak(utterance);
+      } catch {
+        // Ignore browser speech errors silently so workout timer is never interrupted.
       }
-      utterance.rate = rate;
-      utterance.pitch = 1;
-      utterance.volume = 0.92;
-      synth.speak(utterance);
+    };
+
+    try {
+      if (synth.speaking || synth.pending) {
+        synth.cancel();
+        // Android Chrome can silently drop an utterance queued in the same tick as cancel().
+        pendingSpeakTimer = setTimeout(() => {
+          pendingSpeakTimer = null;
+          enqueue();
+        }, 35);
+      } else {
+        enqueue();
+      }
     } catch {
-      // Ignore browser speech errors silently so workout timer is never interrupted.
+      // Ignore browser speech errors silently.
     }
   }
 
@@ -83,6 +118,13 @@ export function createVoiceCoach(initialEnabled = true): VoiceCoach {
       const synth = getSpeechSynthesis();
       if (!synth) return;
       resolveBestVoice(synth);
+      if (synth.paused) {
+        try {
+          synth.resume();
+        } catch {
+          // No-op
+        }
+      }
     },
     announceStep(step: TimelineStep) {
       const cue = buildStepAnnouncement(step);
@@ -106,6 +148,8 @@ export function createVoiceCoach(initialEnabled = true): VoiceCoach {
       enabled = prev;
     },
     cancel() {
+      clearPendingSpeak();
+      activeUtterance = null;
       const synth = getSpeechSynthesis();
       if (synth) {
         try {

@@ -143,6 +143,7 @@ export function createWorkoutStore(deps: WorkoutStoreDependencies = {}): Workout
       toastQueue.push('Circuit complete! Session saved to your workout history.', 'success');
     },
   });
+  coach.syncPreferences(activeRoutine.settings, data.preferredStyle);
 
   const timer: WorkoutTimerController = createWorkoutTimer(
     timeline,

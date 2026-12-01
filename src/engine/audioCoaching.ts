@@ -171,6 +171,9 @@ export function selectPreferredVoice<T extends VoiceCandidate>(voices: readonly 
   let bestScore = -Infinity;
 
   for (const voice of voices) {
+    // Only use on-device voices so offline/mobile browsers never silently fail on network TTS.
+    if (voice.localService === false) continue;
+
     const lang = voice.lang.toLowerCase();
     const name = voice.name.toLowerCase();
     let score = 0;
