@@ -67,11 +67,37 @@ jobs:
           pnpm check:budget
 
       - name: Deploy main to gh-pages branch (preserving pr-preview/)
-        uses: JamesIves/github-pages-deploy-action@v4
-        with:
-          branch: gh-pages
-          folder: dist
-          clean: true
-          clean-exclude: |
-            pr-preview
-            pr-preview/**
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APP_VERSION: ${{ steps.version.outputs.app_version }}
+        run: |
+          set -euo pipefail
+          REMOTE="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          WORK_DIR="/tmp/gh-pages"
+          rm -rf "$WORK_DIR"
+
+          if git ls-remote --exit-code --heads "$REMOTE" gh-pages >/dev/null 2>&1; then
+            git clone --depth 1 --branch gh-pages "$REMOTE" "$WORK_DIR"
+          else
+            mkdir -p "$WORK_DIR"
+            git -C "$WORK_DIR" init -b gh-pages
+            git -C "$WORK_DIR" remote add origin "$REMOTE"
+          fi
+
+          find "$WORK_DIR" -mindepth 1 -maxdepth 1 ! -name '.git' ! -name 'pr-preview' -exec rm -rf {} +
+          cp -R dist/. "$WORK_DIR/"
+          touch "$WORK_DIR/.nojekyll"
+
+          git -C "$WORK_DIR" config user.name "github-actions[bot]"
+          git -C "$WORK_DIR" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$WORK_DIR" add -A
+          if [ -n "$(git -C "$WORK_DIR" status --porcelain)" ]; then
+            git -C "$WORK_DIR" commit -m "deploy: ${APP_VERSION} (${GITHUB_SHA::7})"
+            for attempt in 1 2 3; do
+              if git -C "$WORK_DIR" push origin gh-pages; then
+                break
+              fi
+              git -C "$WORK_DIR" pull --rebase origin gh-pages
+              [ "$attempt" -eq 3 ] && exit 1
+            done
+          fi

@@ -46,10 +46,66 @@ jobs:
           VITE_APP_VERSION: pr-${{ github.event.pull_request.number }}
         run: pnpm build
 
-      - name: Deploy or clean up PR preview on gh-pages
-        uses: rossjrw/pr-preview-action@v1
-        with:
-          source-dir: dist
-          preview-branch: gh-pages
-          umbrella-dir: pr-preview
-          action: auto
+      - name: Deploy or clean up PR preview on gh-pages (zero third-party actions)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_ACTION: ${{ github.event.action }}
+          REPO_OWNER: ${{ github.repository_owner }}
+          REPO_NAME: ${{ github.event.repository.name }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          REMOTE="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          WORK_DIR="/tmp/gh-pages"
+          TARGET_DIR="${WORK_DIR}/pr-preview/pr-${PR_NUMBER}"
+          OWNER_LOWER="$(echo "$REPO_OWNER" | tr '[:upper:]' '[:lower:]')"
+          PREVIEW_URL="https://${OWNER_LOWER}.github.io/${REPO_NAME}/pr-preview/pr-${PR_NUMBER}/"
+          rm -rf "$WORK_DIR"
+
+          if git ls-remote --exit-code --heads "$REMOTE" gh-pages >/dev/null 2>&1; then
+            git clone --depth 1 --branch gh-pages "$REMOTE" "$WORK_DIR"
+          else
+            if [ "$PR_ACTION" = "closed" ]; then
+              exit 0
+            fi
+            mkdir -p "$WORK_DIR"
+            git -C "$WORK_DIR" init -b gh-pages
+            git -C "$WORK_DIR" remote add origin "$REMOTE"
+          fi
+
+          if [ "$PR_ACTION" = "closed" ]; then
+            rm -rf "$TARGET_DIR"
+            COMMIT_MSG="chore(preview): remove preview for PR #${PR_NUMBER}"
+            COMMENT_BODY="<!-- pr-preview-comment -->\nPR preview for #${PR_NUMBER} has been removed."
+          else
+            rm -rf "$TARGET_DIR"
+            mkdir -p "$TARGET_DIR"
+            cp -R dist/. "$TARGET_DIR/"
+            touch "${WORK_DIR}/.nojekyll"
+            COMMIT_MSG="chore(preview): deploy PR #${PR_NUMBER} (${HEAD_SHA:0:7})"
+            COMMENT_BODY="<!-- pr-preview-comment -->\n### Live PR Preview\n\nPreview commit \`${HEAD_SHA:0:7}\`: ${PREVIEW_URL}\n\n_(Updates automatically on each push and cleans up when this PR is closed.)_"
+          fi
+
+          git -C "$WORK_DIR" config user.name "github-actions[bot]"
+          git -C "$WORK_DIR" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$WORK_DIR" add -A
+          if [ -n "$(git -C "$WORK_DIR" status --porcelain)" ]; then
+            git -C "$WORK_DIR" commit -m "$COMMIT_MSG"
+            for attempt in 1 2 3; do
+              if git -C "$WORK_DIR" push origin gh-pages; then
+                break
+              fi
+              git -C "$WORK_DIR" pull --rebase origin gh-pages
+              [ "$attempt" -eq 3 ] && exit 1
+            done
+          fi
+
+          EXISTING_ID=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" \
+            --jq '.[] | select(.body | contains("<!-- pr-preview-comment -->")) | .id' | head -n 1 || true)
+          FORMATTED_BODY=$(printf '%b' "$COMMENT_BODY")
+          if [ -n "$EXISTING_ID" ]; then
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${EXISTING_ID}" -f body="$FORMATTED_BODY" >/dev/null
+          elif [ "$PR_ACTION" != "closed" ]; then
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" -f body="$FORMATTED_BODY" >/dev/null
+          fi
