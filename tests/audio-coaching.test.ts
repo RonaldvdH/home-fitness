@@ -5,6 +5,7 @@ import {
   buildStepAnnouncement,
   resolveBreathCueAtSecond,
   resolveHalfwayCue,
+  resolveTenSecondCue,
   selectPreferredVoice,
   shouldPlayTempoTick,
 } from '../src/engine/audioCoaching';
@@ -71,6 +72,12 @@ describe('Eyes-free Audio & Voice Coaching Engine', () => {
     // Never fires during REST or short steps
     expect(resolveHalfwayCue(makeStep({ phase: 'REST', duration: 20 }), 10)).toBeNull();
     expect(resolveHalfwayCue(makeStep({ duration: 15 }), 7)).toBeNull();
+
+    // 10-second finish cue fires at 10s remaining on WORK steps >= 25s
+    expect(resolveTenSecondCue(standardStep, 10)?.text).toBe('Ten seconds left, keep going!');
+    expect(resolveTenSecondCue(splitStep, 10)?.text).toBe('Ten seconds left.');
+    expect(resolveTenSecondCue(makeStep({ phase: 'REST', duration: 30 }), 10)).toBeNull();
+    expect(resolveTenSecondCue(makeStep({ duration: 20 }), 10)).toBeNull();
   });
 
   it('spaces calm Pilates/Mobility breath cues cleanly away from intro, halfway, and countdown', () => {

@@ -8,6 +8,7 @@ import type { WorkoutSettings, WorkoutStyle } from '../domain/schema';
 import {
   resolveBreathCueAtSecond,
   resolveHalfwayCue,
+  resolveTenSecondCue,
   shouldPlayTempoTick,
 } from '../engine/audioCoaching';
 import type { TimerCallbacks } from '../engine/timer';
@@ -68,6 +69,11 @@ export function createCoachBridge({
         const halfway = resolveHalfwayCue(step, secRemaining);
         if (halfway) {
           voice.announceCue?.(halfway.text, halfway.rate);
+          return;
+        }
+        const tenSec = resolveTenSecondCue(step, secRemaining);
+        if (tenSec) {
+          voice.announceCue?.(tenSec.text, tenSec.rate);
           return;
         }
         const breath = resolveBreathCueAtSecond(step, secRemaining);

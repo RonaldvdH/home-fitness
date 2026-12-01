@@ -117,6 +117,18 @@ export function resolveHalfwayCue(step: TimelineStep, remainingSec: number): Spo
 }
 
 /**
+ * Emit a brief "10 seconds left" push cue during WORK intervals >= 25 seconds.
+ */
+export function resolveTenSecondCue(step: TimelineStep, remainingSec: number): SpokenCue | null {
+  if (step.phase !== 'WORK' || step.duration < 25 || remainingSec !== 10) return null;
+  const calm = isCalmCoachingStep(step);
+  return {
+    text: calm ? 'Ten seconds left.' : 'Ten seconds left, keep going!',
+    rate: calm ? 0.94 : 1.06,
+  };
+}
+
+/**
  * Resolve periodic calm breath cues ("Inhale..." / "Exhale...") during Pilates & Mobility steps,
  * spaced to avoid colliding with step intros, halfway cues, or 3-2-1 countdowns.
  */
