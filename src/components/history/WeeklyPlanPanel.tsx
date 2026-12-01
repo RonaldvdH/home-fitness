@@ -159,11 +159,11 @@ export function WeeklyPlanPanel({
               onChange={setDefaultStyle}
               ariaLabel="Weekly plan style"
               size="xs"
+              fullWidth
               options={WORKOUT_STYLES.map((style) => ({
                 value: style,
                 label: WORKOUT_STYLE_LABELS[style],
               }))}
-              className="w-full"
             />
           </div>
           <div class="grid grid-cols-2 gap-2 min-w-0">
@@ -174,8 +174,8 @@ export function WeeklyPlanPanel({
                 onChange={(val) => setDefaultDurationMin(Number(val) as WorkoutDurationMin)}
                 ariaLabel="Weekly plan duration"
                 size="xs"
+                fullWidth
                 options={WORKOUT_DURATIONS.map((d) => ({ value: String(d), label: `${d}m` }))}
-                className="w-full"
               />
             </div>
             <div class="min-w-0">

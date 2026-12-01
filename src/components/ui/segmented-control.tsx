@@ -19,6 +19,7 @@ export interface SegmentedControlProps<T extends string> {
   onChange: (value: T) => void;
   ariaLabel: string;
   size?: 'xs' | 'sm';
+  fullWidth?: boolean;
   className?: string;
 }
 
@@ -28,6 +29,7 @@ export function SegmentedControl<T extends string>({
   onChange,
   ariaLabel,
   size = 'sm',
+  fullWidth = false,
   className,
 }: SegmentedControlProps<T>) {
   return (
@@ -35,9 +37,16 @@ export function SegmentedControl<T extends string>({
       role="group"
       aria-label={ariaLabel}
       data-slot="segmented-control"
-      className={joinClasses(
-        'inline-flex items-center gap-0.5 rounded-lg bg-slate-950/85 border border-slate-800 p-0.5',
-        size === 'xs' ? 'text-[10px]' : 'text-xs gap-1',
+      data-full-width={fullWidth ? 'true' : undefined}
+      style={
+        fullWidth
+          ? { gridTemplateColumns: `repeat(${Math.max(1, options.length)}, minmax(0, 1fr))` }
+          : undefined
+      }
+      class={joinClasses(
+        'items-center rounded-xl bg-slate-950/85 border border-slate-800 p-0.5',
+        fullWidth ? 'grid w-full gap-1' : 'inline-flex gap-0.5',
+        size === 'xs' ? 'text-[11px]' : 'text-xs gap-1',
         className,
       )}
     >
@@ -52,11 +61,15 @@ export function SegmentedControl<T extends string>({
             data-testid={opt.testId}
             aria-pressed={active}
             onClick={() => onChange(opt.value)}
-            className={joinClasses(
-              'rounded-md font-semibold transition outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60',
+            class={joinClasses(
+              'rounded-lg font-semibold transition outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60',
+              fullWidth && 'w-full min-w-0 text-center truncate',
               size === 'xs'
-                ? 'px-2 py-0.5 font-bold tracking-wide border'
-                : 'px-3 sm:px-2.5 py-1 rounded-lg',
+                ? joinClasses(
+                    'px-2 font-bold tracking-wide border',
+                    fullWidth ? 'py-1.5' : 'py-0.5',
+                  )
+                : joinClasses('px-3 sm:px-2.5', fullWidth ? 'py-1.5' : 'py-1'),
               active
                 ? size === 'xs'
                   ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
