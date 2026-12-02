@@ -20,6 +20,7 @@ This document is the authoritative, repo-resident development roadmap for **Home
 | **Phase 6**   | Progression & Delight Polish          | Streaks/weekly history heatmap from ISO `history[]`, gentle weight-progression nudges per Space, refined breath/transition audio chimes, optional sync via `StorageAdapter`        | **Completed** |
 | **Phase 7**   | v1.0 Stability, Resilience & Polish   | Split Cool-Down stretches (`2 × 30s`), 2h mid-workout checkpoint recovery, 6s Undo toasts (Delete/Reset), live Offline/Wake-Lock status, PWA install UX, v1.0 E2E/a11y polish      | **Completed** |
 | **Phase 8**   | Weekly Workout Planner & Reminders    | Balanced weekly schedule generator (preferred weekdays, style & Space aware, per-day override), flexible-week completion tracking, 1-tap `.ics` calendar export, Today's Plan chip | **Completed** |
+| **Phase 9**   | 3D Avatar Contact-Accurate IK Polish  | Explicit `ContactMode` per animation, avatar-length-aware 2-bone IK for planted limbs, clamped forearm supination, universal floor-clipping clamp & 45-animation contact audit     | **Completed** |
 
 ---
 
@@ -243,3 +244,30 @@ Help users stay consistent week-over-week by generating a personalized, balanced
 - `src/domain/planner.ts` stays 100% pure (zero DOM/Preact imports; verified by `tests/architecture.test.ts`).
 - Every file under `src/` stays ≤ 500 lines.
 - Pure unit tests (`tests/planner.test.ts`) verify balanced splits (1–6 days × styles), per-day overrides, flexible-week completion, schema round-trip, and valid RFC 5545 `.ics` output.
+
+---
+
+## Phase 9 — 3D Skinned Avatar Contact-Accurate IK & Floor-Clipping Polish
+
+### Goal & User Value
+
+Eliminate floating hands, sliding feet, and floor-clipping across all 45+ exercises on the realistic skinned 3D trainer (`public/models/trainer-male.glb`, [`ADR-0008`](./ADR/0008-cc0-skinned-3d-trainer-avatar.md)) by adapting retargeting directly to the avatar's measured bone lengths and explicit per-exercise contact contracts.
+
+### Scope
+
+1. **Explicit `ContactMode` Registry** (`src/engine/kinematics3d/contactModes.ts`):
+   - Replace posture heuristics with an exhaustive `Record<AnimationId, ContactMode>` (`feet-planted`, `hands-and-toes`, `hands-and-knees`, `supine-back`, `seated-mat`, `prone-floor`, `side-lying`, `lunge-floor`) so TypeScript enforces a contact contract on every current and future animation.
+2. **Avatar-Length-Aware 2-Bone IK & Proportional Pelvis Scaling** (`src/engine/kinematics3d/retarget.ts`, `src/components/stage3d/skinnedAvatarLoader.ts`, `src/components/stage3d/skinnedAvatarRig.ts`):
+   - Measure the loaded avatar's real scaled bone lengths (`upperArm`, `forearm`, `thigh`, `shin`, `restSoleOffsetY`) once in `bindAvatarSkeleton`.
+   - Scale pelvis height by the avatar's arm/leg reach ratio for floor-anchored poses and solve pure `solveAvatarLimbIK` directly from the avatar's world shoulder position to exact floor hand targets so planted hands stay locked in X/Y/Z without floating or drifting.
+3. **Clamped Forearm Supination & Universal Floor-Clipping Guard** (`src/components/stage3d/skinnedAvatarGrounding.ts`):
+   - Add smooth clamped axial forearm twist (`computeForearmTwistRad`) from `dumbbellAxis` for curls, presses, and rows.
+   - Apply explicit ContactMode root grounding (standing ankle pinning, prone hand-anchor + toe-pivot, mat-resting flush alignment that preserves foam-roller clearance) plus a universal `computeMinAvatarSurfaceY >= 0` clamp across all joints.
+4. **Automated 45-Animation Ground-Contact Audit** (`tests/retarget3d.test.ts`):
+   - Pure deterministic forward-kinematics + avatar-IK simulator (`simulateAvatarContacts`) auditing all 45 animations × 4 cycle phases (`180` poses) against real `trainer-male.glb` bone proportions (`TRAINER_MALE_BONE_LENGTHS`) for zero floor clipping (`y >= -0.015`) and `<= 2–2.5 cm` planted contact accuracy.
+
+### Mandatory Guardrails & Definition of Done
+
+- `src/engine/kinematics3d/contactModes.ts` and `retarget.ts` remain 100% pure (zero DOM/Preact/Three.js imports).
+- Every file under `src/` stays ≤ 500 lines (`tests/architecture.test.ts`).
+- `pnpm check` (including 45-animation contact audit & 55 kB entry JS budget) and `pnpm test:e2e` pass with zero errors or warnings.

@@ -13,7 +13,14 @@ import {
   type MeshStandardMaterial,
   type Object3D,
 } from 'three';
-import type { Basis3D, RetargetFrame3D, RigPose3D, Vec3 } from '../../engine/kinematics3d';
+import {
+  DEFAULT_AVATAR_BONE_LENGTHS,
+  type AvatarBoneLengths,
+  type Basis3D,
+  type RetargetFrame3D,
+  type RigPose3D,
+  type Vec3,
+} from '../../engine/kinematics3d';
 import type { MannequinVectors } from './mannequinRig';
 
 export interface BoneRestData {
@@ -131,6 +138,17 @@ export interface BoundSkeleton {
   leftFingers: Bone[];
   rightFingers: Bone[];
   restSoleOffsetY: number;
+  boneLengths: AvatarBoneLengths;
+}
+
+function measureBoneDist(a: Bone | null, b: Bone | null, fallback: number): number {
+  if (!a || !b) return fallback;
+  const va = new Vector3();
+  const vb = new Vector3();
+  a.getWorldPosition(va);
+  b.getWorldPosition(vb);
+  const d = va.distanceTo(vb);
+  return d > 0.05 && d < 1.2 ? d : fallback;
 }
 
 export function bindAvatarSkeleton(
@@ -177,6 +195,27 @@ export function bindAvatarSkeleton(
     leftToe.getWorldPosition(toeW);
     restSoleOffsetY = Math.max(0.015, toeW.y);
   }
+
+  const boneLengths: AvatarBoneLengths = {
+    leftUpperArm: measureBoneDist(leftArm, leftForeArm, DEFAULT_AVATAR_BONE_LENGTHS.leftUpperArm),
+    leftForearm: measureBoneDist(leftForeArm, leftHand, DEFAULT_AVATAR_BONE_LENGTHS.leftForearm),
+    rightUpperArm: measureBoneDist(
+      rightArm,
+      rightForeArm,
+      DEFAULT_AVATAR_BONE_LENGTHS.rightUpperArm,
+    ),
+    rightForearm: measureBoneDist(
+      rightForeArm,
+      rightHand,
+      DEFAULT_AVATAR_BONE_LENGTHS.rightForearm,
+    ),
+    leftThigh: measureBoneDist(leftUpLeg, leftKnee, DEFAULT_AVATAR_BONE_LENGTHS.leftThigh),
+    leftShin: measureBoneDist(leftKnee, leftAnkle, DEFAULT_AVATAR_BONE_LENGTHS.leftShin),
+    rightThigh: measureBoneDist(rightUpLeg, rightKnee, DEFAULT_AVATAR_BONE_LENGTHS.rightThigh),
+    rightShin: measureBoneDist(rightKnee, rightAnkle, DEFAULT_AVATAR_BONE_LENGTHS.rightShin),
+    restSoleOffsetY,
+    palmOffset: DEFAULT_AVATAR_BONE_LENGTHS.palmOffset,
+  };
 
   const cap = (b: Bone | null, c: Bone | null, fb: Vec3, ov?: Vec3) =>
     captureBoneRest(restMap, b, c, fb, ov);
@@ -248,6 +287,7 @@ export function bindAvatarSkeleton(
     leftFingers,
     rightFingers,
     restSoleOffsetY,
+    boneLengths,
   };
 }
 

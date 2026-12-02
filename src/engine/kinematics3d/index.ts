@@ -37,13 +37,30 @@ export {
 } from './ik';
 export { type MotionGuideJoint } from './motionGuides';
 export {
+  ANIMATION_CONTACT_MODES,
+  computeForearmTwistRad,
+  computeLimbPoleDir,
+  DEFAULT_AVATAR_BONE_LENGTHS,
+  getContactMode,
+  solveAvatarLimbIK,
+  TRAINER_MALE_BONE_LENGTHS,
+  type AvatarBoneLengths,
+  type ContactMode,
+  type SolvedLimbIK,
+} from './contactModes';
+export {
   buildBasisFromUpAndForward,
   buildBasisFromUpAndLeft,
   computeRetargetFrame,
+  HAND_FLOOR_CONTACT_Y,
   resolveHandGripPose,
+  simulateAvatarContacts,
   type Basis3D,
+  type ContactAuditResult,
+  type ContactTargets3D,
   type HandGripPose,
   type LimbDirections3D,
+  type LimbPoles3D,
   type RetargetFrame3D,
 } from './retarget';
 export {
