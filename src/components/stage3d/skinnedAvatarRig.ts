@@ -267,6 +267,7 @@ export function createSkinnedAvatarRig(
 
       const frame = computeRetargetFrame(pose, animationType);
       rootGroup.position.set(0, 0, 0);
+      rootGroup.quaternion.identity();
       rootGroup.updateMatrixWorld(true);
 
       // 1. Position & orient pelvis
@@ -383,12 +384,44 @@ export function createSkinnedAvatarRig(
           rootGroup.position.y += targetLowestY - currentLowestSoleY;
         }
         rootGroup.updateMatrixWorld(true);
-      } else if (frame.isProneHandsOnFloor && skel.leftHand && skel.rightHand) {
+      } else if (
+        frame.isProneHandsOnFloor &&
+        skel.leftHand &&
+        skel.rightHand &&
+        skel.leftToe &&
+        skel.rightToe
+      ) {
+        // 1. Anchor hands strictly at target hand midpoint in X, Y, Z (hands never slide or float)
         skel.leftHand.getWorldPosition(vectors.vLHd);
         skel.rightHand.getWorldPosition(vectors.vRHd);
-        const lowestHandY = Math.min(vectors.vLHd.y, vectors.vRHd.y);
-        if (lowestHandY > 0.03 && lowestHandY < 0.32) {
-          rootGroup.position.y -= lowestHandY - 0.025;
+        const curHandX = (vectors.vLHd.x + vectors.vRHd.x) * 0.5;
+        const curHandY = Math.min(vectors.vLHd.y, vectors.vRHd.y);
+        const curHandZ = (vectors.vLHd.z + vectors.vRHd.z) * 0.5;
+        const anchorX = (pose.leftArm.hand.x + pose.rightArm.hand.x) * 0.5;
+        const anchorY = 0.028;
+        const anchorZ = (pose.leftArm.hand.z + pose.rightArm.hand.z) * 0.5;
+        rootGroup.position.set(anchorX - curHandX, anchorY - curHandY, anchorZ - curHandZ);
+        rootGroup.updateMatrixWorld(true);
+
+        // 2. Pivot gently around the anchored hands so toes rest cleanly ON TOP of the mat (never through floor)
+        skel.leftToe.getWorldPosition(vectors.vLTo);
+        skel.rightToe.getWorldPosition(vectors.vRTo);
+        const curToeX = (vectors.vLTo.x + vectors.vRTo.x) * 0.5;
+        const curToeY = Math.min(vectors.vLTo.y, vectors.vRTo.y);
+        const curToeZ = (vectors.vLTo.z + vectors.vRTo.z) * 0.5;
+        const vx = curToeX - anchorX;
+        const vz = curToeZ - anchorZ;
+        const horizLen = Math.hypot(vx, vz);
+        const targetToeY = Math.max(0.042, skel.restSoleOffsetY + 0.012);
+        const dy = targetToeY - curToeY;
+        if (horizLen > 0.45 && Math.abs(dy) > 0.004 && Math.abs(dy) < 0.45) {
+          tmpVx.set(-vz / horizLen, 0, vx / horizLen).normalize();
+          const sinA = Math.max(-0.45, Math.min(0.45, dy / horizLen));
+          const angle = Math.asin(sinA);
+          tmpDeltaWorldQ.setFromAxisAngle(tmpVx, angle);
+          tmpLocalPos.set(anchorX, anchorY, anchorZ);
+          rootGroup.quaternion.copy(tmpDeltaWorldQ);
+          rootGroup.position.sub(tmpLocalPos).applyQuaternion(tmpDeltaWorldQ).add(tmpLocalPos);
           rootGroup.updateMatrixWorld(true);
         }
       }
