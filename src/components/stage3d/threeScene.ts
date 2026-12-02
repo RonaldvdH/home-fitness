@@ -24,12 +24,13 @@ import {
   SRGBColorSpace,
   WebGLRenderer,
 } from 'three';
-import type { AnimationId } from '../../domain/schema';
+import type { AnimationId, AvatarStyle } from '../../domain/schema';
 import { computeAnimation3DFrame, type RigPose3D } from '../../engine/kinematics3d';
 import { resolveMuscleHighlights, type MuscleHighlightMap } from '../../engine/muscleHighlights';
 import { createMannequinRig } from './mannequinRig';
 import { createOrbitController } from './orbitController';
 import { createPropsRig } from './propsRig';
+import { createSkinnedAvatarRig } from './skinnedAvatarRig';
 import { createResourceTracker } from './stageHelpers';
 
 export interface Stage3DControllerOptions {
@@ -38,6 +39,7 @@ export interface Stage3DControllerOptions {
   initialMuscleGroup?: string;
   initialSpeed: number;
   initialWeightLabel: string | null;
+  initialAvatarStyle?: AvatarStyle;
   paused?: boolean;
   onCueChange?: (cue: string) => void;
   onCueIndexChange?: (cueIndex: 0 | 1 | 2 | 3) => void;
@@ -50,6 +52,7 @@ export interface Stage3DController {
   setMuscleGroup: (muscleGroup?: string) => void;
   setSpeed: (speedMultiplier: number) => void;
   setWeightLabel: (weightLabel: string | null) => void;
+  setAvatarStyle: (style: AvatarStyle) => void;
   setPaused: (paused: boolean) => void;
   resetOrbit: () => void;
   dispose: () => void;
@@ -63,6 +66,7 @@ export function createStage3DController(options: Stage3DControllerOptions): Stag
   let highlights: MuscleHighlightMap = resolveMuscleHighlights(animationType, muscleGroup);
   let speedMultiplier = options.initialSpeed;
   let weightLabel = options.initialWeightLabel;
+  let avatarStyle: AvatarStyle = options.initialAvatarStyle ?? 'trainer';
   let paused = options.paused ?? false;
   let phaseTime = 0;
   let lastCue = '';
@@ -100,7 +104,7 @@ export function createStage3DController(options: Stage3DControllerOptions): Stag
   scene.add(new HemisphereLight(0xe2e8f0, 0x0f172a, 1.05));
   scene.add(new AmbientLight(0x94a3b8, 0.35));
 
-  const keyLight = new DirectionalLight(0xf8fafc, 1.85);
+  const keyLight = new DirectionalLight(0xfffaf2, 1.9);
   keyLight.position.set(2.4, 4.4, 3.2);
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.set(1024, 1024);
@@ -113,6 +117,10 @@ export function createStage3DController(options: Stage3DControllerOptions): Stag
   keyLight.shadow.camera.bottom = -shadowExtent;
   keyLight.shadow.bias = -0.0005;
   scene.add(keyLight);
+
+  const fillLight = new DirectionalLight(0xdbeafe, 0.55);
+  fillLight.position.set(-2.2, 2.2, 2.8);
+  scene.add(fillLight);
 
   const rimLight = new DirectionalLight(0x34d399, 0.95);
   rimLight.position.set(-2.6, 2.5, -2.6);
@@ -181,6 +189,28 @@ export function createStage3DController(options: Stage3DControllerOptions): Stag
   const propsRig = createPropsRig(scene, tracker, matTrimMat, weightLabel, animationType);
   const orbit = createOrbitController(canvas, camera, options.onOrbitChange);
 
+  let disposed = false;
+
+  const syncAvatarVisibility = (): void => {
+    const showSkinned = avatarStyle === 'trainer' && skinnedAvatar.isReady();
+    skinnedAvatar.setVisible(showSkinned);
+    mannequin.setVisible(!showSkinned);
+  };
+
+  const skinnedAvatar = createSkinnedAvatarRig(scene, {
+    initialVisible: avatarStyle === 'trainer',
+    onReady: () => {
+      if (disposed) return;
+      syncAvatarVisibility();
+      renderCurrentFrame();
+    },
+    onError: () => {
+      if (disposed) return;
+      syncAvatarVisibility();
+      renderCurrentFrame();
+    },
+  });
+
   const handleContextLost = (event: Event): void => {
     event.preventDefault();
     options.onContextLost?.();
@@ -212,11 +242,17 @@ export function createStage3DController(options: Stage3DControllerOptions): Stag
       orbit.syncPreset(pose.cameraPreset, false);
     }
 
-    mannequin.applyPose(pose, highlights, progress);
-    propsRig.applyProps(pose, weightLabel, mannequin.vectors);
+    if (avatarStyle === 'trainer' && skinnedAvatar.isReady()) {
+      skinnedAvatar.applyPose(pose, animationType);
+      propsRig.applyProps(pose, weightLabel, skinnedAvatar.vectors);
+    } else {
+      mannequin.applyPose(pose, highlights, progress);
+      propsRig.applyProps(pose, weightLabel, mannequin.vectors);
+    }
   };
 
   // Paint initial frame immediately so first paint has exact pose & camera framing.
+  syncAvatarVisibility();
   const initialFrame = computeAnimation3DFrame(animationType, 0);
   orbit.syncPreset(initialFrame.pose.cameraPreset, true);
   applyPose(initialFrame.pose, initialFrame.cue, initialFrame.cueIndex, initialFrame.progress);
@@ -225,7 +261,7 @@ export function createStage3DController(options: Stage3DControllerOptions): Stag
 
   const handleResize = (): void => {
     const nextW = Math.max(120, container.clientWidth);
-    const nextH = Math.max(120, container.clientHeight);
+    const nextH = Math.max(160, container.clientHeight);
     camera.aspect = nextW / nextH;
     camera.updateProjectionMatrix();
     renderer.setSize(nextW, nextH, false);
@@ -239,7 +275,6 @@ export function createStage3DController(options: Stage3DControllerOptions): Stag
 
   let rafId: number | null = null;
   let lastTimestamp = 0;
-  let disposed = false;
 
   const renderCurrentFrame = (): void => {
     const cycleDuration = 3.2 / Math.max(0.5, speedMultiplier);
@@ -312,6 +347,12 @@ export function createStage3DController(options: Stage3DControllerOptions): Stag
       }
       renderCurrentFrame();
     },
+    setAvatarStyle(nextStyle) {
+      if (nextStyle === avatarStyle) return;
+      avatarStyle = nextStyle;
+      syncAvatarVisibility();
+      renderCurrentFrame();
+    },
     setPaused(nextPaused) {
       paused = nextPaused;
       if (!paused) {
@@ -327,6 +368,7 @@ export function createStage3DController(options: Stage3DControllerOptions): Stag
       resizeObserver?.disconnect();
       orbit.dispose();
       canvas.removeEventListener('webglcontextlost', handleContextLost);
+      skinnedAvatar.dispose();
       propsRig.dispose();
       tracker.disposeAll();
       renderer.dispose();

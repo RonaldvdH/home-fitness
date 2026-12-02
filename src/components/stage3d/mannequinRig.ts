@@ -37,6 +37,7 @@ export interface MannequinVectors {
 }
 
 export interface MannequinRig {
+  setVisible: (visible: boolean) => void;
   syncHighlights: (highlights: MuscleHighlightMap) => void;
   applyPose: (pose: RigPose3D, highlights: MuscleHighlightMap, progress: number) => void;
   vectors: MannequinVectors;
@@ -264,6 +265,9 @@ export function createMannequinRig(
   const vRTo = new Vector3();
 
   return {
+    setVisible(visible: boolean) {
+      mannequinGroup.visible = visible;
+    },
     syncHighlights,
     vectors: { vLHd, vRHd, vLKn, vRKn, vLAn, vRAn, vLTo, vRTo },
     applyPose(pose, highlights, progress) {

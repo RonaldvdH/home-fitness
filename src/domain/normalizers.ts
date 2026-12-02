@@ -260,6 +260,7 @@ export function normalizeSettings(raw: unknown): WorkoutSettings {
     tempoTicksEnabled: typeof raw.tempoTicksEnabled === 'boolean' ? raw.tempoTicksEnabled : false,
     demoSpeed: clampFloat(raw.demoSpeed, 0.5, 1.5, DEFAULT_SETTINGS.demoSpeed),
     demonstratorMode: raw.demonstratorMode === '2d' ? '2d' : '3d',
+    avatarStyle: raw.avatarStyle === 'mannequin' ? 'mannequin' : 'trainer',
   };
 }
 

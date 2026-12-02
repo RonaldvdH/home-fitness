@@ -2,6 +2,7 @@ import { FOCUS_LABELS } from '../domain/planner';
 import {
   formatDumbbellWeight,
   WORKOUT_STYLE_LABELS,
+  type AvatarStyle,
   type DemonstratorMode,
   type Exercise,
   type PlannedDay,
@@ -20,6 +21,7 @@ export interface WorkoutStageProps {
   isRunning?: boolean;
   demoSpeed: number;
   demonstratorMode?: DemonstratorMode;
+  avatarStyle?: AvatarStyle;
   stagePaused?: boolean;
   todaysPlan?: PlannedDay | null;
   onStartTodaysPlan?: (day: PlannedDay) => void;
@@ -36,6 +38,7 @@ export function WorkoutStage({
   isRunning = false,
   demoSpeed,
   demonstratorMode = '3d',
+  avatarStyle = 'trainer',
   stagePaused = false,
   todaysPlan = null,
   onStartTodaysPlan,
@@ -167,6 +170,7 @@ export function WorkoutStage({
               speedMultiplier={demoSpeed}
               weightLabel={weightLabel}
               preferredMode={demonstratorMode}
+              avatarStyle={avatarStyle}
               paused={stagePaused}
             />
           </div>
