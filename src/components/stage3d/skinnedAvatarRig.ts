@@ -1,8 +1,8 @@
 /**
  * Skinned 3D human trainer avatar rig (`public/models/trainer-male.glb`, ADR-0008).
  * Loads the Mixamo-named GLB lazily, retargets `RigPose3D` onto its humanoid skeleton
- * at 60 FPS with zero per-frame allocations, supports 2-pose hands (`closed-grip` vs `open-flat`),
- * and exposes live `MannequinVectors` so dumbbells/bands/roller snap to the trainer's hands & feet.
+ * at 60 FPS with zero per-frame allocations, supports clavicle elevation sharing,
+ * twist-stabilized limbs, flat-sole foot alignment, 2-pose hands, and live prop sockets.
  */
 
 import {
@@ -27,9 +27,12 @@ import {
 import type { MannequinVectors } from './mannequinRig';
 import {
   basisToQuat,
+  captureBoneRest,
   disposeObjectTree,
   fetchTrainerGlbBuffer,
   findBone,
+  syncPropVectors,
+  type BoneRestData,
 } from './skinnedAvatarLoader';
 
 export interface SkinnedAvatarRig {
@@ -38,13 +41,6 @@ export interface SkinnedAvatarRig {
   applyPose: (pose: RigPose3D, animationType: AnimationId) => void;
   vectors: MannequinVectors;
   dispose: () => void;
-}
-
-interface BoneRestData {
-  bone: Bone;
-  restLocalQuat: Quaternion;
-  restWorldQuat: Quaternion;
-  restWorldDir: Vector3;
 }
 
 const FINGER_CURL_RAD = 1.05;
@@ -77,6 +73,7 @@ export function createSkinnedAvatarRig(
   let desiredVisible = options.initialVisible;
   let loadedModel: Object3D | null = null;
   let modelScale = 1.0;
+  let restSoleOffsetY = 0.032;
 
   // Named skeleton bone references
   let hipsBone: Bone | null = null;
@@ -84,8 +81,16 @@ export function createSkinnedAvatarRig(
   let spine2Bone: Bone | null = null;
   let neckBone: Bone | null = null;
   let headBone: Bone | null = null;
+  let leftShoulderBone: Bone | null = null;
+  let rightShoulderBone: Bone | null = null;
+  let leftArmBone: Bone | null = null;
+  let rightArmBone: Bone | null = null;
+  let leftForeArmBone: Bone | null = null;
+  let rightForeArmBone: Bone | null = null;
   let leftHandBone: Bone | null = null;
   let rightHandBone: Bone | null = null;
+  let leftUpLegBone: Bone | null = null;
+  let rightUpLegBone: Bone | null = null;
   let leftKneeBone: Bone | null = null;
   let rightKneeBone: Bone | null = null;
   let leftAnkleBone: Bone | null = null;
@@ -94,10 +99,6 @@ export function createSkinnedAvatarRig(
   let rightToeBone: Bone | null = null;
 
   const restMap = new Map<Bone, BoneRestData>();
-  const limbChain: Array<{
-    key: keyof ReturnType<typeof computeRetargetFrame>['limbDirs'];
-    bone: Bone;
-  }> = [];
   const leftFingerBones: Bone[] = [];
   const rightFingerBones: Bone[] = [];
 
@@ -119,33 +120,15 @@ export function createSkinnedAvatarRig(
   const tmpIdentityQ = new Quaternion();
   const tmpCurlQ = new Quaternion();
   const tmpLocalPos = new Vector3();
-  const tmpWorldPos = new Vector3();
+  const tmpBindDeltaQ = new Quaternion();
   const curlAxis = new Vector3(0, 0, 1);
 
-  const captureBoneRest = (
+  const capture = (
     bone: Bone | null,
     child: Bone | null,
     fallbackDir: Vec3,
-  ): BoneRestData | null => {
-    if (!bone) return null;
-    const restLocalQuat = bone.quaternion.clone();
-    const restWorldQuat = new Quaternion();
-    bone.getWorldQuaternion(restWorldQuat);
-
-    const headW = new Vector3();
-    bone.getWorldPosition(headW);
-    const restWorldDir = new Vector3(fallbackDir.x, fallbackDir.y, fallbackDir.z).normalize();
-    if (child) {
-      const childW = new Vector3();
-      child.getWorldPosition(childW);
-      if (childW.distanceToSquared(headW) > 1e-6) {
-        restWorldDir.copy(childW).sub(headW).normalize();
-      }
-    }
-    const data: BoneRestData = { bone, restLocalQuat, restWorldQuat, restWorldDir };
-    restMap.set(bone, data);
-    return data;
-  };
+    overrideRestDir?: Vec3,
+  ) => captureBoneRest(restMap, bone, child, fallbackDir, overrideRestDir);
 
   const applyWorldDeltaToBone = (bone: Bone, worldDelta: Quaternion): void => {
     const rest = restMap.get(bone);
@@ -163,7 +146,12 @@ export function createSkinnedAvatarRig(
     bone.updateMatrixWorld(true);
   };
 
-  const alignBoneToWorldDir = (bone: Bone, targetDir: Vec3): void => {
+  /**
+   * Align a bone so its rest world direction points along `targetDir`,
+   * optionally blending only `weight` (0..1) of the swing (used for clavicle elevation sharing).
+   */
+  const alignBoneToWorldDir = (bone: Bone | null, targetDir: Vec3, weight = 1): void => {
+    if (!bone) return;
     const rest = restMap.get(bone);
     if (!rest) return;
     if (bone.parent) {
@@ -172,18 +160,65 @@ export function createSkinnedAvatarRig(
     } else {
       tmpParentWorldQ.identity();
     }
-    // Current world quaternion if bone sits at its rest local rotation under its posed parent
     tmpCurrentWorldQ.copy(tmpParentWorldQ).multiply(rest.restLocalQuat);
-    // Compute where the bone's rest world direction currently points under the posed parent
-    tmpDeltaWorldQ.copy(rest.restWorldQuat).invert().premultiply(tmpCurrentWorldQ);
-    tmpCurDir.copy(rest.restWorldDir).applyQuaternion(tmpDeltaWorldQ).normalize();
+    // World rotation change of this bone from bind pose due to parent chain
+    tmpBindDeltaQ.copy(rest.restWorldQuat).invert().premultiply(tmpCurrentWorldQ);
+    tmpCurDir.copy(rest.restWorldDir).applyQuaternion(tmpBindDeltaQ).normalize();
     tmpDir.set(targetDir.x, targetDir.y, targetDir.z).normalize();
 
-    tmpDeltaWorldQ.setFromUnitVectors(tmpCurDir, tmpDir);
+    const dot = tmpCurDir.dot(tmpDir);
+    if (dot < -0.999) {
+      // Anti-parallel: pick an orthogonal axis so quaternion never flips unpredictably
+      tmpVx.set(0, 0, 1);
+      if (Math.abs(tmpCurDir.z) > 0.9) tmpVx.set(0, 1, 0);
+      tmpVx.cross(tmpCurDir).normalize();
+      tmpDeltaWorldQ.setFromAxisAngle(tmpVx, Math.PI * weight);
+    } else {
+      tmpDeltaWorldQ.setFromUnitVectors(tmpCurDir, tmpDir);
+      if (weight < 1) {
+        tmpDeltaWorldQ.slerp(tmpIdentityQ, 1 - weight);
+      }
+    }
+
     tmpDesiredWorldQ.copy(tmpDeltaWorldQ).multiply(tmpCurrentWorldQ);
     tmpParentWorldInvQ.copy(tmpParentWorldQ).invert();
     bone.quaternion.copy(tmpParentWorldInvQ).multiply(tmpDesiredWorldQ);
     bone.updateMatrixWorld(true);
+  };
+
+  /**
+   * Share ~28% of upper-arm elevation/reach with the clavicle (`LeftShoulder`/`RightShoulder`)
+   * so raising arms overhead or sideways never pinches the armpit/lat mesh.
+   */
+  const alignClavicleForArm = (
+    clavicle: Bone | null,
+    upperArm: Bone | null,
+    targetArmDir: Vec3,
+  ): void => {
+    if (!clavicle || !upperArm) return;
+    const armRest = restMap.get(upperArm);
+    const clavRest = restMap.get(clavicle);
+    if (!armRest || !clavRest) return;
+
+    if (clavicle.parent) {
+      clavicle.parent.updateWorldMatrix(true, false);
+      clavicle.parent.getWorldQuaternion(tmpParentWorldQ);
+    } else {
+      tmpParentWorldQ.identity();
+    }
+    // Compare where the upper arm would point under the current chest vs targetArmDir
+    tmpCurrentWorldQ.copy(tmpParentWorldQ).multiply(clavRest.restLocalQuat);
+    tmpBindDeltaQ.copy(clavRest.restWorldQuat).invert().premultiply(tmpCurrentWorldQ);
+    tmpCurDir.copy(armRest.restWorldDir).applyQuaternion(tmpBindDeltaQ).normalize();
+    tmpDir.set(targetArmDir.x, targetArmDir.y, targetArmDir.z).normalize();
+
+    tmpDeltaWorldQ.setFromUnitVectors(tmpCurDir, tmpDir);
+    // Apply only 28% of the shoulder swing to the clavicle
+    tmpDeltaWorldQ.slerp(tmpIdentityQ, 0.72);
+    tmpDesiredWorldQ.copy(tmpDeltaWorldQ).multiply(tmpCurrentWorldQ);
+    tmpParentWorldInvQ.copy(tmpParentWorldQ).invert();
+    clavicle.quaternion.copy(tmpParentWorldInvQ).multiply(tmpDesiredWorldQ);
+    clavicle.updateMatrixWorld(true);
   };
 
   const applyFingerPose = (grip: HandGripPose): void => {
@@ -210,7 +245,6 @@ export function createSkinnedAvatarRig(
     }
   };
 
-  // Start async load of trainer-male.glb
   fetchTrainerGlbBuffer()
     .then((buffer) => {
       if (disposed) return;
@@ -232,13 +266,11 @@ export function createSkinnedAvatarRig(
                 mesh.castShadow = true;
                 mesh.receiveShadow = true;
                 if ((mesh as SkinnedMesh).isSkinnedMesh) {
-                  // Prevent Three.js from frustum-culling the skinned body during floor/lying poses
                   mesh.frustumCulled = false;
                 }
               }
             });
 
-            // Normalize height to match our ~1.72m rig so dumbbells, mat, and camera framing match
             rootGroup.add(model);
             rootGroup.updateMatrixWorld(true);
 
@@ -250,95 +282,75 @@ export function createSkinnedAvatarRig(
             headBone = findBone(model, 'Head');
             const headTop = findBone(model, 'HeadTop_End');
 
-            const leftArm = findBone(model, 'LeftArm');
-            const leftForeArm = findBone(model, 'LeftForeArm');
+            leftShoulderBone = findBone(model, 'LeftShoulder');
+            leftArmBone = findBone(model, 'LeftArm');
+            leftForeArmBone = findBone(model, 'LeftForeArm');
             leftHandBone = findBone(model, 'LeftHand');
-            const rightArm = findBone(model, 'RightArm');
-            const rightForeArm = findBone(model, 'RightForeArm');
+
+            rightShoulderBone = findBone(model, 'RightShoulder');
+            rightArmBone = findBone(model, 'RightArm');
+            rightForeArmBone = findBone(model, 'RightForeArm');
             rightHandBone = findBone(model, 'RightHand');
 
-            const leftUpLeg = findBone(model, 'LeftUpLeg');
+            leftUpLegBone = findBone(model, 'LeftUpLeg');
             leftKneeBone = findBone(model, 'LeftLeg');
             leftAnkleBone = findBone(model, 'LeftFoot');
             leftToeBone = findBone(model, 'LeftToeBase');
 
-            const rightUpLeg = findBone(model, 'RightUpLeg');
+            rightUpLegBone = findBone(model, 'RightUpLeg');
             rightKneeBone = findBone(model, 'RightLeg');
             rightAnkleBone = findBone(model, 'RightFoot');
             rightToeBone = findBone(model, 'RightToeBase');
 
-            if (hipsBone && leftAnkleBone) {
+            if (hipsBone && leftToeBone) {
               const hipW = new Vector3();
-              const ankleW = new Vector3();
+              const toeW = new Vector3();
               hipsBone.getWorldPosition(hipW);
-              leftAnkleBone.getWorldPosition(ankleW);
+              leftToeBone.getWorldPosition(toeW);
               const rawHipHeight = Math.max(0.5, hipW.y);
-              // Target standing pelvis height in RigPose3D is ~0.88m
               modelScale = 0.88 / rawHipHeight;
               model.scale.setScalar(modelScale);
               rootGroup.updateMatrixWorld(true);
+              leftToeBone.getWorldPosition(toeW);
+              restSoleOffsetY = Math.max(0.015, toeW.y);
             }
 
-            // Capture rest pose data AFTER applying scale
-            captureBoneRest(hipsBone, spineBone, { x: 0, y: 1, z: 0 });
-            captureBoneRest(spineBone, spine1Bone, { x: 0, y: 1, z: 0 });
-            captureBoneRest(spine1Bone, spine2Bone, { x: 0, y: 1, z: 0 });
-            captureBoneRest(spine2Bone, neckBone, { x: 0, y: 1, z: 0 });
-            captureBoneRest(neckBone, headBone, { x: 0, y: 1, z: 0 });
-            captureBoneRest(headBone, headTop, { x: 0, y: 1, z: 0 });
+            // Capture rest pose AFTER applying scale
+            capture(hipsBone, spineBone, { x: 0, y: 1, z: 0 });
+            capture(spineBone, spine1Bone, { x: 0, y: 1, z: 0 });
+            capture(spine1Bone, spine2Bone, { x: 0, y: 1, z: 0 });
+            capture(spine2Bone, neckBone, { x: 0, y: 1, z: 0 });
+            capture(neckBone, headBone, { x: 0, y: 1, z: 0 });
+            capture(headBone, headTop, { x: 0, y: 1, z: 0 });
 
-            const registerLimb = (
-              key: keyof ReturnType<typeof computeRetargetFrame>['limbDirs'],
-              bone: Bone | null,
-              child: Bone | null,
-              fallback: Vec3,
-            ) => {
-              if (!bone) return;
-              captureBoneRest(bone, child, fallback);
-              limbChain.push({ key, bone });
-            };
+            capture(leftShoulderBone, leftArmBone, { x: 1, y: 0, z: 0 });
+            capture(leftArmBone, leftForeArmBone, { x: 0.7, y: -0.7, z: 0 });
+            capture(leftForeArmBone, leftHandBone, { x: 0.7, y: -0.7, z: 0 });
 
-            registerLimb('leftUpperArm', leftArm, leftForeArm, { x: 0.7, y: -0.7, z: 0 });
-            registerLimb('leftForearm', leftForeArm, leftHandBone, { x: 0.7, y: -0.7, z: 0 });
-            registerLimb('rightUpperArm', rightArm, rightForeArm, { x: -0.7, y: -0.7, z: 0 });
-            registerLimb('rightForearm', rightForeArm, rightHandBone, { x: -0.7, y: -0.7, z: 0 });
+            capture(rightShoulderBone, rightArmBone, { x: -1, y: 0, z: 0 });
+            capture(rightArmBone, rightForeArmBone, { x: -0.7, y: -0.7, z: 0 });
+            capture(rightForeArmBone, rightHandBone, { x: -0.7, y: -0.7, z: 0 });
 
-            registerLimb('leftThigh', leftUpLeg, leftKneeBone, { x: 0, y: -1, z: 0 });
-            registerLimb('leftShin', leftKneeBone, leftAnkleBone, { x: 0, y: -1, z: 0 });
-            registerLimb('leftFoot', leftAnkleBone, leftToeBone, { x: 0, y: -0.25, z: 0.97 });
+            capture(leftUpLegBone, leftKneeBone, { x: 0, y: -1, z: 0 });
+            capture(leftKneeBone, leftAnkleBone, { x: 0, y: -1, z: 0 });
+            // Shoe sole sits flat along +Z in bind pose (even though ankle->toe slopes down -43 deg)
+            capture(leftAnkleBone, leftToeBone, { x: 0, y: 0, z: 1 }, { x: 0, y: 0, z: 1 });
 
-            registerLimb('rightThigh', rightUpLeg, rightKneeBone, { x: 0, y: -1, z: 0 });
-            registerLimb('rightShin', rightKneeBone, rightAnkleBone, { x: 0, y: -1, z: 0 });
-            registerLimb('rightFoot', rightAnkleBone, rightToeBone, { x: 0, y: -0.25, z: 0.97 });
+            capture(rightUpLegBone, rightKneeBone, { x: 0, y: -1, z: 0 });
+            capture(rightKneeBone, rightAnkleBone, { x: 0, y: -1, z: 0 });
+            capture(rightAnkleBone, rightToeBone, { x: 0, y: 0, z: 1 }, { x: 0, y: 0, z: 1 });
 
-            // Optional finger curl bones (Meshy Mixamo template)
-            for (const name of [
-              'Bone_025',
-              'Bone_024',
-              'Bone_029',
-              'LeftHandIndex1',
-              'LeftHandMiddle1',
-              'LeftHandRing1',
-              'LeftHandPinky1',
-            ]) {
+            for (const name of ['Bone_025', 'Bone_024', 'Bone_029']) {
               const b = findBone(model, name);
               if (b) {
-                captureBoneRest(b, null, { x: 1, y: 0, z: 0 });
+                capture(b, null, { x: 1, y: 0, z: 0 });
                 leftFingerBones.push(b);
               }
             }
-            for (const name of [
-              'Bone_020',
-              'Bone_019',
-              'Bone_030',
-              'RightHandIndex1',
-              'RightHandMiddle1',
-              'RightHandRing1',
-              'RightHandPinky1',
-            ]) {
+            for (const name of ['Bone_020', 'Bone_019', 'Bone_030']) {
               const b = findBone(model, name);
               if (b) {
-                captureBoneRest(b, null, { x: -1, y: 0, z: 0 });
+                capture(b, null, { x: -1, y: 0, z: 0 });
                 rightFingerBones.push(b);
               }
             }
@@ -349,16 +361,12 @@ export function createSkinnedAvatarRig(
             options.onReady?.();
             resolve();
           },
-          (err) => {
-            reject(err);
-          },
+          (err) => reject(err),
         );
       });
     })
     .catch(() => {
-      if (!disposed) {
-        options.onError?.();
-      }
+      if (!disposed) options.onError?.();
     });
 
   return {
@@ -371,8 +379,10 @@ export function createSkinnedAvatarRig(
       if (!ready || !hipsBone) return;
 
       const frame = computeRetargetFrame(pose, animationType);
+      rootGroup.position.set(0, 0, 0);
+      rootGroup.updateMatrixWorld(true);
 
-      // 1. Reset pelvis to target world position and orientation
+      // 1. Position & orient pelvis
       const pelvisQ = basisToQuat(frame.pelvisBasis, tmpTargetBasisQ, tmpMat, tmpVx, tmpVy, tmpVz);
       if (hipsBone.parent) {
         hipsBone.parent.updateWorldMatrix(true, false);
@@ -388,7 +398,7 @@ export function createSkinnedAvatarRig(
       }
       applyWorldDeltaToBone(hipsBone, pelvisQ);
 
-      // 2. Apply upper-torso twist/lean smoothly across Spine1 & Spine2
+      // 2. Upper-torso twist/lean across Spine1 & Spine2
       const chestQ = basisToQuat(frame.chestBasis, tmpDesiredWorldQ, tmpMat, tmpVx, tmpVy, tmpVz);
       tmpChestDeltaQ.copy(pelvisQ).invert().premultiply(chestQ);
       if (spine1Bone) {
@@ -400,7 +410,7 @@ export function createSkinnedAvatarRig(
         applyWorldDeltaToBone(spine2Bone, tmpDeltaWorldQ);
       }
 
-      // 3. Apply neck & head gaze smoothly
+      // 3. Neck & head gaze
       const headQ = basisToQuat(frame.headBasis, tmpDesiredWorldQ, tmpMat, tmpVx, tmpVy, tmpVz);
       tmpHeadDeltaQ.copy(chestQ).invert().premultiply(headQ);
       if (neckBone) {
@@ -412,43 +422,57 @@ export function createSkinnedAvatarRig(
         applyWorldDeltaToBone(headBone, tmpDeltaWorldQ);
       }
 
-      // 4. Align all limb bones in strict top-down hierarchy order
-      for (const entry of limbChain) {
-        alignBoneToWorldDir(entry.bone, frame.limbDirs[entry.key]);
-      }
+      // 4. Arms with clavicle load-sharing so shoulders stay smooth
+      alignClavicleForArm(leftShoulderBone, leftArmBone, frame.limbDirs.leftUpperArm);
+      alignBoneToWorldDir(leftArmBone, frame.limbDirs.leftUpperArm);
+      alignBoneToWorldDir(leftForeArmBone, frame.limbDirs.leftForearm);
 
-      // 5. Apply 2-pose hand grip (`closed-grip` vs `open-flat`)
+      alignClavicleForArm(rightShoulderBone, rightArmBone, frame.limbDirs.rightUpperArm);
+      alignBoneToWorldDir(rightArmBone, frame.limbDirs.rightUpperArm);
+      alignBoneToWorldDir(rightForeArmBone, frame.limbDirs.rightForearm);
+
+      // 5. Legs & flat-sole feet
+      alignBoneToWorldDir(leftUpLegBone, frame.limbDirs.leftThigh);
+      alignBoneToWorldDir(leftKneeBone, frame.limbDirs.leftShin);
+      alignBoneToWorldDir(leftAnkleBone, frame.limbDirs.leftFoot, 0.75);
+
+      alignBoneToWorldDir(rightUpLegBone, frame.limbDirs.rightThigh);
+      alignBoneToWorldDir(rightKneeBone, frame.limbDirs.rightShin);
+      alignBoneToWorldDir(rightAnkleBone, frame.limbDirs.rightFoot, 0.75);
+
+      // 6. 2-pose hand grip
       applyFingerPose(frame.handGrip);
 
       rootGroup.updateMatrixWorld(true);
 
-      // 6. Sync live world hand/knee/ankle/toe vectors for propsRig (dumbbells, band, roller)
-      if (leftHandBone) leftHandBone.getWorldPosition(vectors.vLHd);
-      else vectors.vLHd.set(pose.leftArm.hand.x, pose.leftArm.hand.y, pose.leftArm.hand.z);
+      // 7. Grounding pass: keep lowest foot/toe flush with mat on standing exercises
+      if (leftToeBone && rightToeBone) {
+        leftToeBone.getWorldPosition(vectors.vLTo);
+        rightToeBone.getWorldPosition(vectors.vRTo);
+        const currentLowestSoleY = Math.min(vectors.vLTo.y, vectors.vRTo.y) - restSoleOffsetY;
+        const targetLowestY = Math.max(0, frame.lowestSupportY);
+        if (Math.abs(currentLowestSoleY - targetLowestY) < 0.25) {
+          rootGroup.position.y += targetLowestY - currentLowestSoleY;
+          rootGroup.updateMatrixWorld(true);
+        }
+      }
 
-      if (rightHandBone) rightHandBone.getWorldPosition(vectors.vRHd);
-      else vectors.vRHd.set(pose.rightArm.hand.x, pose.rightArm.hand.y, pose.rightArm.hand.z);
-
-      if (leftKneeBone) leftKneeBone.getWorldPosition(vectors.vLKn);
-      else vectors.vLKn.set(pose.leftLeg.knee.x, pose.leftLeg.knee.y, pose.leftLeg.knee.z);
-
-      if (rightKneeBone) rightKneeBone.getWorldPosition(vectors.vRKn);
-      else vectors.vRKn.set(pose.rightLeg.knee.x, pose.rightLeg.knee.y, pose.rightLeg.knee.z);
-
-      if (leftAnkleBone) leftAnkleBone.getWorldPosition(vectors.vLAn);
-      else vectors.vLAn.set(pose.leftLeg.ankle.x, pose.leftLeg.ankle.y, pose.leftLeg.ankle.z);
-
-      if (rightAnkleBone) rightAnkleBone.getWorldPosition(vectors.vRAn);
-      else vectors.vRAn.set(pose.rightLeg.ankle.x, pose.rightLeg.ankle.y, pose.rightLeg.ankle.z);
-
-      if (leftToeBone) leftToeBone.getWorldPosition(vectors.vLTo);
-      else vectors.vLTo.set(pose.leftLeg.toe.x, pose.leftLeg.toe.y, pose.leftLeg.toe.z);
-
-      if (rightToeBone) rightToeBone.getWorldPosition(vectors.vRTo);
-      else vectors.vRTo.set(pose.rightLeg.toe.x, pose.rightLeg.toe.y, pose.rightLeg.toe.z);
-
-      // Keep tmpWorldPos referenced for future grounding extensions if needed
-      void tmpWorldPos;
+      // 8. Sync live world palm/knee/ankle/toe vectors for propsRig
+      syncPropVectors(
+        vectors,
+        {
+          leftHand: leftHandBone,
+          rightHand: rightHandBone,
+          leftKnee: leftKneeBone,
+          rightKnee: rightKneeBone,
+          leftAnkle: leftAnkleBone,
+          rightAnkle: rightAnkleBone,
+          leftToe: leftToeBone,
+          rightToe: rightToeBone,
+        },
+        pose,
+        frame,
+      );
     },
     vectors,
     dispose() {
@@ -461,7 +485,6 @@ export function createSkinnedAvatarRig(
       }
       scene.remove(rootGroup);
       restMap.clear();
-      limbChain.length = 0;
       leftFingerBones.length = 0;
       rightFingerBones.length = 0;
     },

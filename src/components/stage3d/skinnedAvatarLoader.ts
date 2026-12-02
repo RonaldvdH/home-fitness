@@ -3,17 +3,108 @@
  * and GPU resource disposal helpers for `skinnedAvatarRig.ts`.
  */
 
-import type {
-  Bone,
-  Material,
-  Matrix4,
-  Mesh,
-  MeshStandardMaterial,
-  Object3D,
+import {
   Quaternion,
   Vector3,
+  type Bone,
+  type Material,
+  type Matrix4,
+  type Mesh,
+  type MeshStandardMaterial,
+  type Object3D,
 } from 'three';
-import type { Basis3D } from '../../engine/kinematics3d';
+import type { Basis3D, RetargetFrame3D, RigPose3D, Vec3 } from '../../engine/kinematics3d';
+import type { MannequinVectors } from './mannequinRig';
+
+export interface BoneRestData {
+  bone: Bone;
+  restLocalQuat: Quaternion;
+  restWorldQuat: Quaternion;
+  restWorldDir: Vector3;
+}
+
+export function captureBoneRest(
+  restMap: Map<Bone, BoneRestData>,
+  bone: Bone | null,
+  child: Bone | null,
+  fallbackDir: Vec3,
+  overrideRestDir?: Vec3,
+): BoneRestData | null {
+  if (!bone) return null;
+  const restLocalQuat = bone.quaternion.clone();
+  const restWorldQuat = new Quaternion();
+  bone.getWorldQuaternion(restWorldQuat);
+
+  const restWorldDir = new Vector3(fallbackDir.x, fallbackDir.y, fallbackDir.z).normalize();
+  if (overrideRestDir) {
+    restWorldDir.set(overrideRestDir.x, overrideRestDir.y, overrideRestDir.z).normalize();
+  } else if (child) {
+    const headW = new Vector3();
+    const childW = new Vector3();
+    bone.getWorldPosition(headW);
+    child.getWorldPosition(childW);
+    if (childW.distanceToSquared(headW) > 1e-6) {
+      restWorldDir.copy(childW).sub(headW).normalize();
+    }
+  }
+  const data: BoneRestData = { bone, restLocalQuat, restWorldQuat, restWorldDir };
+  restMap.set(bone, data);
+  return data;
+}
+
+export interface PropSocketBones {
+  leftHand: Bone | null;
+  rightHand: Bone | null;
+  leftKnee: Bone | null;
+  rightKnee: Bone | null;
+  leftAnkle: Bone | null;
+  rightAnkle: Bone | null;
+  leftToe: Bone | null;
+  rightToe: Bone | null;
+}
+
+export function syncPropVectors(
+  vectors: MannequinVectors,
+  bones: PropSocketBones,
+  pose: RigPose3D,
+  frame: RetargetFrame3D,
+): void {
+  if (bones.leftHand) {
+    bones.leftHand.getWorldPosition(vectors.vLHd);
+    vectors.vLHd.x += frame.limbDirs.leftForearm.x * 0.075;
+    vectors.vLHd.y += frame.limbDirs.leftForearm.y * 0.075;
+    vectors.vLHd.z += frame.limbDirs.leftForearm.z * 0.075;
+  } else {
+    vectors.vLHd.set(pose.leftArm.hand.x, pose.leftArm.hand.y, pose.leftArm.hand.z);
+  }
+
+  if (bones.rightHand) {
+    bones.rightHand.getWorldPosition(vectors.vRHd);
+    vectors.vRHd.x += frame.limbDirs.rightForearm.x * 0.075;
+    vectors.vRHd.y += frame.limbDirs.rightForearm.y * 0.075;
+    vectors.vRHd.z += frame.limbDirs.rightForearm.z * 0.075;
+  } else {
+    vectors.vRHd.set(pose.rightArm.hand.x, pose.rightArm.hand.y, pose.rightArm.hand.z);
+  }
+
+  if (bones.leftKnee) bones.leftKnee.getWorldPosition(vectors.vLKn);
+  else vectors.vLKn.set(pose.leftLeg.knee.x, pose.leftLeg.knee.y, pose.leftLeg.knee.z);
+
+  if (bones.rightKnee) bones.rightKnee.getWorldPosition(vectors.vRKn);
+  else vectors.vRKn.set(pose.rightLeg.knee.x, pose.rightLeg.knee.y, pose.rightLeg.knee.z);
+
+  if (bones.leftAnkle) bones.leftAnkle.getWorldPosition(vectors.vLAn);
+  else vectors.vLAn.set(pose.leftLeg.ankle.x, pose.leftLeg.ankle.y, pose.leftLeg.ankle.z);
+
+  if (bones.rightAnkle) bones.rightAnkle.getWorldPosition(vectors.vRAn);
+  else vectors.vRAn.set(pose.rightLeg.ankle.x, pose.rightLeg.ankle.y, pose.rightLeg.ankle.z);
+
+  if (bones.leftToe) bones.leftToe.getWorldPosition(vectors.vLTo);
+  else vectors.vLTo.set(pose.leftLeg.toe.x, pose.leftLeg.toe.y, pose.leftLeg.toe.z);
+
+  if (bones.rightToe) bones.rightToe.getWorldPosition(vectors.vRTo);
+  else vectors.vRTo.set(pose.rightLeg.toe.x, pose.rightLeg.toe.y, pose.rightLeg.toe.z);
+}
 
 let cachedGlbBufferPromise: Promise<ArrayBuffer> | null = null;
 

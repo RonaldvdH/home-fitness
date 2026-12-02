@@ -36,6 +36,43 @@ def clear_scene():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
+def clean_armpit_weights():
+    """Remove stray LeftArm/RightArm weights from torso/ribcage vertices so overhead lifts stay clean."""
+    mesh_obj = next((o for o in bpy.data.objects if o.type == "MESH"), None)
+    if not mesh_obj:
+        return
+    vgs = mesh_obj.vertex_groups
+    spine2_vg = vgs.get("mixamorig:Spine2") or vgs.get("mixamorig:Spine1")
+    arm_vgs = [
+        vgs.get(name)
+        for name in (
+            "mixamorig:LeftArm",
+            "mixamorig:RightArm",
+            "mixamorig:LeftForeArm",
+            "mixamorig:RightForeArm",
+        )
+        if vgs.get(name) is not None
+    ]
+    if not spine2_vg or not arm_vgs:
+        return
+
+    arm_indices = {vg.index for vg in arm_vgs}
+    cleaned = 0
+    for v in mesh_obj.data.vertices:
+        wx, _, wz = (mesh_obj.matrix_world @ v.co)
+        # Vertices clearly on the torso/ribcage below the armpit crease (|x| < 0.165, z < 1.24)
+        if abs(wx) < 0.165 and wz < 1.24:
+            removed_weight = 0.0
+            for g in list(v.groups):
+                if g.group in arm_indices and g.weight > 0.0:
+                    removed_weight += g.weight
+                    mesh_obj.vertex_groups[g.group].remove([v.index])
+            if removed_weight > 0.0:
+                spine2_vg.add([v.index], removed_weight, "ADD")
+                cleaned += 1
+    print(f"Cleaned stray arm weights on {cleaned} torso/ribcage vertices")
+
+
 def strip_animations_and_reset_pose():
     for action in list(bpy.data.actions):
         bpy.data.actions.remove(action)
@@ -55,6 +92,7 @@ def strip_animations_and_reset_pose():
                 pb.rotation_euler = (0.0, 0.0, 0.0)
                 pb.scale = (1.0, 1.0, 1.0)
     bpy.context.view_layer.update()
+    clean_armpit_weights()
 
 
 def inspect_scene():
