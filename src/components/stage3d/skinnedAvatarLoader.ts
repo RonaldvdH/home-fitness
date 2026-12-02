@@ -106,6 +106,151 @@ export function syncPropVectors(
   else vectors.vRTo.set(pose.rightLeg.toe.x, pose.rightLeg.toe.y, pose.rightLeg.toe.z);
 }
 
+export interface BoundSkeleton {
+  hips: Bone | null;
+  spine1: Bone | null;
+  spine2: Bone | null;
+  neck: Bone | null;
+  head: Bone | null;
+  leftShoulder: Bone | null;
+  rightShoulder: Bone | null;
+  leftArm: Bone | null;
+  rightArm: Bone | null;
+  leftForeArm: Bone | null;
+  rightForeArm: Bone | null;
+  leftHand: Bone | null;
+  rightHand: Bone | null;
+  leftUpLeg: Bone | null;
+  rightUpLeg: Bone | null;
+  leftKnee: Bone | null;
+  rightKnee: Bone | null;
+  leftAnkle: Bone | null;
+  rightAnkle: Bone | null;
+  leftToe: Bone | null;
+  rightToe: Bone | null;
+  leftFingers: Bone[];
+  rightFingers: Bone[];
+  restSoleOffsetY: number;
+}
+
+export function bindAvatarSkeleton(
+  model: Object3D,
+  rootGroup: Object3D,
+  restMap: Map<Bone, BoneRestData>,
+): BoundSkeleton {
+  const hips = findBone(model, 'Hips');
+  const spine = findBone(model, 'Spine');
+  const spine1 = findBone(model, 'Spine1');
+  const spine2 = findBone(model, 'Spine2');
+  const neck = findBone(model, 'Neck');
+  const head = findBone(model, 'Head');
+  const headTop = findBone(model, 'HeadTop_End');
+
+  const leftShoulder = findBone(model, 'LeftShoulder');
+  const leftArm = findBone(model, 'LeftArm');
+  const leftForeArm = findBone(model, 'LeftForeArm');
+  const leftHand = findBone(model, 'LeftHand');
+
+  const rightShoulder = findBone(model, 'RightShoulder');
+  const rightArm = findBone(model, 'RightArm');
+  const rightForeArm = findBone(model, 'RightForeArm');
+  const rightHand = findBone(model, 'RightHand');
+
+  const leftUpLeg = findBone(model, 'LeftUpLeg');
+  const leftKnee = findBone(model, 'LeftLeg');
+  const leftAnkle = findBone(model, 'LeftFoot');
+  const leftToe = findBone(model, 'LeftToeBase');
+
+  const rightUpLeg = findBone(model, 'RightUpLeg');
+  const rightKnee = findBone(model, 'RightLeg');
+  const rightAnkle = findBone(model, 'RightFoot');
+  const rightToe = findBone(model, 'RightToeBase');
+
+  let restSoleOffsetY = 0.032;
+  if (hips && leftToe) {
+    const hipW = new Vector3();
+    const toeW = new Vector3();
+    hips.getWorldPosition(hipW);
+    const rawHipHeight = Math.max(0.5, hipW.y);
+    model.scale.setScalar(0.88 / rawHipHeight);
+    rootGroup.updateMatrixWorld(true);
+    leftToe.getWorldPosition(toeW);
+    restSoleOffsetY = Math.max(0.015, toeW.y);
+  }
+
+  const cap = (b: Bone | null, c: Bone | null, fb: Vec3, ov?: Vec3) =>
+    captureBoneRest(restMap, b, c, fb, ov);
+
+  cap(hips, spine, { x: 0, y: 1, z: 0 });
+  cap(spine, spine1, { x: 0, y: 1, z: 0 });
+  cap(spine1, spine2, { x: 0, y: 1, z: 0 });
+  cap(spine2, neck, { x: 0, y: 1, z: 0 });
+  cap(neck, head, { x: 0, y: 1, z: 0 });
+  cap(head, headTop, { x: 0, y: 1, z: 0 });
+
+  cap(leftShoulder, leftArm, { x: 1, y: 0, z: 0 });
+  cap(leftArm, leftForeArm, { x: 0.7, y: -0.7, z: 0 });
+  cap(leftForeArm, leftHand, { x: 0.7, y: -0.7, z: 0 });
+  cap(leftHand, null, { x: 0.7, y: -0.7, z: 0 });
+
+  cap(rightShoulder, rightArm, { x: -1, y: 0, z: 0 });
+  cap(rightArm, rightForeArm, { x: -0.7, y: -0.7, z: 0 });
+  cap(rightForeArm, rightHand, { x: -0.7, y: -0.7, z: 0 });
+  cap(rightHand, null, { x: -0.7, y: -0.7, z: 0 });
+
+  cap(leftUpLeg, leftKnee, { x: 0, y: -1, z: 0 });
+  cap(leftKnee, leftAnkle, { x: 0, y: -1, z: 0 });
+  cap(leftAnkle, leftToe, { x: 0, y: 0, z: 1 }, { x: 0, y: 0, z: 1 });
+
+  cap(rightUpLeg, rightKnee, { x: 0, y: -1, z: 0 });
+  cap(rightKnee, rightAnkle, { x: 0, y: -1, z: 0 });
+  cap(rightAnkle, rightToe, { x: 0, y: 0, z: 1 }, { x: 0, y: 0, z: 1 });
+
+  const leftFingers: Bone[] = [];
+  for (const name of ['Bone_025', 'Bone_024', 'Bone_029']) {
+    const b = findBone(model, name);
+    if (b) {
+      cap(b, null, { x: 1, y: 0, z: 0 });
+      leftFingers.push(b);
+    }
+  }
+  const rightFingers: Bone[] = [];
+  for (const name of ['Bone_020', 'Bone_019', 'Bone_030']) {
+    const b = findBone(model, name);
+    if (b) {
+      cap(b, null, { x: -1, y: 0, z: 0 });
+      rightFingers.push(b);
+    }
+  }
+
+  return {
+    hips,
+    spine1,
+    spine2,
+    neck,
+    head,
+    leftShoulder,
+    rightShoulder,
+    leftArm,
+    rightArm,
+    leftForeArm,
+    rightForeArm,
+    leftHand,
+    rightHand,
+    leftUpLeg,
+    rightUpLeg,
+    leftKnee,
+    rightKnee,
+    leftAnkle,
+    rightAnkle,
+    leftToe,
+    rightToe,
+    leftFingers,
+    rightFingers,
+    restSoleOffsetY,
+  };
+}
+
 let cachedGlbBufferPromise: Promise<ArrayBuffer> | null = null;
 
 export function fetchTrainerGlbBuffer(): Promise<ArrayBuffer> {

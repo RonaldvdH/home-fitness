@@ -41,6 +41,41 @@ export interface RetargetFrame3D {
   rightDumbbellAxis: Vec3;
   handGrip: HandGripPose;
   lowestSupportY: number;
+  /** True when the torso is upright and at least one foot is planted near y = 0. */
+  isStandingUpright: boolean;
+  /** True when face-down with hands supporting body near the floor (push-ups, planks, bird-dog). */
+  isProneHandsOnFloor: boolean;
+}
+
+/**
+ * Keep upper arms from clipping into the torso/hips when hanging at rest,
+ * or into the head/ears during narrow overhead moves (e.g. overhead tricep extensions).
+ * `sideSign` is +1 for left arm (+chest.left), -1 for right arm (-chest.left).
+ */
+function enforceArmClearance(armDir: Vec3, chest: Basis3D, sideSign: 1 | -1): Vec3 {
+  const upComp = dot3(armDir, chest.up);
+  const fwdComp = dot3(armDir, chest.forward);
+  const outComp = dot3(armDir, chest.left) * sideSign;
+
+  let minOut = -1;
+  if (upComp < -0.45 && Math.abs(fwdComp) < 0.55) {
+    minOut = 0.24;
+  } else if (upComp > 0.72 && Math.abs(fwdComp) < 0.5) {
+    minOut = 0.26;
+  }
+
+  if (minOut > 0 && outComp < minOut) {
+    const push = minOut - outComp;
+    return normalize3(
+      {
+        x: armDir.x + chest.left.x * sideSign * push,
+        y: armDir.y + chest.left.y * sideSign * push,
+        z: armDir.z + chest.left.z * sideSign * push,
+      },
+      armDir,
+    );
+  }
+  return armDir;
 }
 
 /**
@@ -114,11 +149,22 @@ export function computeRetargetFrame(
   const chestBasis = buildBasisFromUpAndLeft(spineUp, shoulderLeft);
   const headBasis = buildBasisFromUpAndForward(neckUp, pose.headForward);
 
+  const rawLeftUpper = normalize3(
+    sub3(pose.leftArm.elbow, pose.leftArm.shoulder),
+    v3(0.7, -0.7, 0),
+  );
+  const rawRightUpper = normalize3(
+    sub3(pose.rightArm.elbow, pose.rightArm.shoulder),
+    v3(-0.7, -0.7, 0),
+  );
+  const leftUpperArm = enforceArmClearance(rawLeftUpper, chestBasis, 1);
+  const rightUpperArm = enforceArmClearance(rawRightUpper, chestBasis, -1);
+
   const limbDirs: LimbDirections3D = {
-    leftUpperArm: normalize3(sub3(pose.leftArm.elbow, pose.leftArm.shoulder), v3(0.7, -0.7, 0)),
-    leftForearm: normalize3(sub3(pose.leftArm.hand, pose.leftArm.elbow), v3(0.7, -0.7, 0)),
-    rightUpperArm: normalize3(sub3(pose.rightArm.elbow, pose.rightArm.shoulder), v3(-0.7, -0.7, 0)),
-    rightForearm: normalize3(sub3(pose.rightArm.hand, pose.rightArm.elbow), v3(-0.7, -0.7, 0)),
+    leftUpperArm,
+    leftForearm: normalize3(sub3(pose.leftArm.hand, pose.leftArm.elbow), leftUpperArm),
+    rightUpperArm,
+    rightForearm: normalize3(sub3(pose.rightArm.hand, pose.rightArm.elbow), rightUpperArm),
     leftThigh: normalize3(sub3(pose.leftLeg.knee, pose.leftLeg.hip), v3(0, -1, 0)),
     leftShin: normalize3(sub3(pose.leftLeg.ankle, pose.leftLeg.knee), v3(0, -1, 0)),
     leftFoot: normalize3(sub3(pose.leftLeg.toe, pose.leftLeg.ankle), v3(0, -0.25, 0.97)),
@@ -133,6 +179,10 @@ export function computeRetargetFrame(
     pose.leftLeg.toe.y - RIG_DIMENSIONS.footSoleY * 0.65,
     pose.rightLeg.toe.y - RIG_DIMENSIONS.footSoleY * 0.65,
   );
+  const lowestHandY = Math.min(pose.leftArm.hand.y, pose.rightArm.hand.y);
+  const isStandingUpright = pelvisBasis.up.y > 0.5 && lowestSupportY < 0.14;
+  const isProneHandsOnFloor =
+    !isStandingUpright && pelvisBasis.forward.y < -0.35 && lowestHandY < 0.22;
 
   return {
     pelvisPosition: pose.pelvis,
@@ -144,5 +194,7 @@ export function computeRetargetFrame(
     rightDumbbellAxis: normalize3(pose.rightArm.dumbbellAxis, v3(1, 0, 0)),
     handGrip: resolveHandGripPose(pose.prop, animationType),
     lowestSupportY,
+    isStandingUpright,
+    isProneHandsOnFloor,
   };
 }
