@@ -356,35 +356,39 @@ export function createSkinnedAvatarRig(
 
       rootGroup.updateMatrixWorld(true);
 
-      // 7. Posture-aware grounding
-      if (frame.isStandingUpright && skel.leftToe && skel.rightToe) {
+      // 7. Posture-aware grounding:
+      // - Standing (including deep RDL/row hinges): pin ankle midpoint in X/Z + sole flush in Y (zero sliding!)
+      // - Prone hands-on-floor (push-ups/planks): ground palms directly onto mat (y = 0.025)
+      if (
+        frame.isStandingUpright &&
+        skel.leftToe &&
+        skel.rightToe &&
+        skel.leftAnkle &&
+        skel.rightAnkle
+      ) {
+        skel.leftAnkle.getWorldPosition(vectors.vLAn);
+        skel.rightAnkle.getWorldPosition(vectors.vRAn);
+        const curMidX = (vectors.vLAn.x + vectors.vRAn.x) * 0.5;
+        const curMidZ = (vectors.vLAn.z + vectors.vRAn.z) * 0.5;
+        const targetMidX = (pose.leftLeg.ankle.x + pose.rightLeg.ankle.x) * 0.5;
+        const targetMidZ = (pose.leftLeg.ankle.z + pose.rightLeg.ankle.z) * 0.5;
+        rootGroup.position.x += targetMidX - curMidX;
+        rootGroup.position.z += targetMidZ - curMidZ;
+
         skel.leftToe.getWorldPosition(vectors.vLTo);
         skel.rightToe.getWorldPosition(vectors.vRTo);
         const currentLowestSoleY = Math.min(vectors.vLTo.y, vectors.vRTo.y) - skel.restSoleOffsetY;
         const targetLowestY = Math.max(0, frame.lowestSupportY);
-        if (Math.abs(currentLowestSoleY - targetLowestY) < 0.25) {
+        if (Math.abs(currentLowestSoleY - targetLowestY) < 0.3) {
           rootGroup.position.y += targetLowestY - currentLowestSoleY;
-          rootGroup.updateMatrixWorld(true);
         }
-      } else if (
-        frame.isProneHandsOnFloor &&
-        skel.leftHand &&
-        skel.rightHand &&
-        skel.leftToe &&
-        skel.rightToe
-      ) {
+        rootGroup.updateMatrixWorld(true);
+      } else if (frame.isProneHandsOnFloor && skel.leftHand && skel.rightHand) {
         skel.leftHand.getWorldPosition(vectors.vLHd);
         skel.rightHand.getWorldPosition(vectors.vRHd);
-        skel.leftToe.getWorldPosition(vectors.vLTo);
-        skel.rightToe.getWorldPosition(vectors.vRTo);
-        const lowestContactY = Math.min(
-          vectors.vLHd.y,
-          vectors.vRHd.y,
-          vectors.vLTo.y,
-          vectors.vRTo.y,
-        );
-        if (lowestContactY > 0.035 && lowestContactY < 0.28) {
-          rootGroup.position.y -= lowestContactY - 0.025;
+        const lowestHandY = Math.min(vectors.vLHd.y, vectors.vRHd.y);
+        if (lowestHandY > 0.03 && lowestHandY < 0.32) {
+          rootGroup.position.y -= lowestHandY - 0.025;
           rootGroup.updateMatrixWorld(true);
         }
       }

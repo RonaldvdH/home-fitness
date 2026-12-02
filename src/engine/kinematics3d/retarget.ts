@@ -180,7 +180,8 @@ export function computeRetargetFrame(
     pose.rightLeg.toe.y - RIG_DIMENSIONS.footSoleY * 0.65,
   );
   const lowestHandY = Math.min(pose.leftArm.hand.y, pose.rightArm.hand.y);
-  const isStandingUpright = pelvisBasis.up.y > 0.5 && lowestSupportY < 0.14;
+  // Keep standing detection active through deep hip hinges (RDL, bent-over rows) where feet stay planted
+  const isStandingUpright = pose.pelvis.y > 0.45 && lowestSupportY < 0.14;
   const isProneHandsOnFloor =
     !isStandingUpright && pelvisBasis.forward.y < -0.35 && lowestHandY < 0.22;
 
