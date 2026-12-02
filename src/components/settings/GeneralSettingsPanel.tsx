@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Switch } from '@/components/ui/switch';
-import type { AudioTheme, DemonstratorMode, WorkoutSettings } from '../../domain/schema';
+import type {
+  AudioTheme,
+  AvatarStyle,
+  DemonstratorMode,
+  WorkoutSettings,
+} from '../../domain/schema';
 
 export interface GeneralSettingsPanelProps {
   open: boolean;
@@ -37,6 +42,7 @@ export function GeneralSettingsPanel({
   const [demonstratorMode, setDemonstratorMode] = useState<DemonstratorMode>(
     settings.demonstratorMode ?? '3d',
   );
+  const [avatarStyle, setAvatarStyle] = useState<AvatarStyle>(settings.avatarStyle ?? 'trainer');
 
   const lastSyncedRef = useRef({ open, settings });
 
@@ -56,6 +62,7 @@ export function GeneralSettingsPanel({
     setAudioTheme(settings.audioTheme ?? 'auto');
     setDemoPace(settings.demoSpeed < 0.9 ? 'slow' : 'normal');
     setDemonstratorMode(settings.demonstratorMode ?? '3d');
+    setAvatarStyle(settings.avatarStyle ?? 'trainer');
   }, [open, settings]);
 
   const handleSubmit = (event: SubmitEvent): void => {
@@ -72,6 +79,7 @@ export function GeneralSettingsPanel({
       audioTheme,
       demoSpeed: demoPace === 'slow' ? 0.65 : 1,
       demonstratorMode,
+      avatarStyle,
     });
     onClose();
   };
@@ -311,6 +319,27 @@ export function GeneralSettingsPanel({
             ]}
           />
         </div>
+
+        {demonstratorMode === '3d' && (
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
+            <div class="min-w-0">
+              <span class="text-xs sm:text-sm font-semibold text-slate-200 block">3D Model</span>
+              <span class="text-[11px] text-slate-400">
+                Realistic 3D trainer or color-coded Muscle Map mannequin
+              </span>
+            </div>
+            <SegmentedControl<AvatarStyle>
+              value={avatarStyle}
+              onChange={setAvatarStyle}
+              ariaLabel="3D avatar model style"
+              size="sm"
+              options={[
+                { value: 'trainer', label: 'Trainer', testId: 'avatar-style-trainer' },
+                { value: 'mannequin', label: 'Muscle Map', testId: 'avatar-style-mannequin' },
+              ]}
+            />
+          </div>
+        )}
       </section>
 
       <div class="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2 pt-2 border-t border-slate-800">

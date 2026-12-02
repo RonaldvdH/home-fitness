@@ -157,6 +157,7 @@ function ConnectedWorkoutStage({
       isRunning: s.timer.status === 'running',
       demoSpeed: s.activeRoutine.settings.demoSpeed,
       demonstratorMode: s.activeRoutine.settings.demonstratorMode ?? '3d',
+      avatarStyle: s.activeRoutine.settings.avatarStyle ?? 'trainer',
       todaysPlan: progress && !progress.isTodayCompleted ? progress.todaysPlan : null,
     };
   }, shallowEqual);
@@ -171,6 +172,7 @@ function ConnectedWorkoutStage({
       isRunning={slice.isRunning}
       demoSpeed={slice.demoSpeed}
       demonstratorMode={slice.demonstratorMode}
+      avatarStyle={slice.avatarStyle}
       stagePaused={stagePaused}
       todaysPlan={slice.todaysPlan}
       onStartTodaysPlan={(day) => launchPlannedDay(store, day)}
@@ -243,6 +245,7 @@ function ConnectedFlexView({
       previewExercise: selectPreviewExercise(s),
       demoSpeed: s.activeRoutine.settings.demoSpeed,
       demonstratorMode: s.activeRoutine.settings.demonstratorMode ?? '3d',
+      avatarStyle: s.activeRoutine.settings.avatarStyle ?? 'trainer',
       soundEnabled: s.activeRoutine.settings.soundEnabled,
       voiceEnabled: s.activeRoutine.settings.voiceEnabled,
       voiceSupported: s.voiceSupported,
@@ -261,6 +264,7 @@ function ConnectedFlexView({
         previewExercise={slice.previewExercise}
         demoSpeed={slice.demoSpeed}
         demonstratorMode={slice.demonstratorMode}
+        avatarStyle={slice.avatarStyle}
         stagePaused={stagePaused}
         soundEnabled={slice.soundEnabled}
         voiceEnabled={slice.voiceEnabled}

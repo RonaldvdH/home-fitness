@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'preact/compat';
 import { useCallback, useRef, useState } from 'preact/hooks';
-import type { AnimationId, DemonstratorMode } from '../domain/schema';
+import type { AnimationId, AvatarStyle, DemonstratorMode } from '../domain/schema';
 import { getAnimationDefinition, getBreathCues } from '../engine/animations';
 import { AthleteSvg } from './AthleteSvg';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -19,6 +19,8 @@ export interface ExerciseDemonstratorProps {
   paused?: boolean;
   /** Controlled demonstrator mode (persisted in Settings -> Timer & Audio -> Demo & Display). */
   preferredMode?: DemonstratorMode;
+  /** 3D avatar style ('trainer' realistic human vs 'mannequin' muscle map). */
+  avatarStyle?: AvatarStyle;
   /** Optional inline 3D/2D overlay toggle (hidden by default to keep the stage clutter-free). */
   showModeToggle?: boolean;
 }
@@ -70,6 +72,7 @@ export function ExerciseDemonstrator({
   variant = 'default',
   paused = false,
   preferredMode,
+  avatarStyle = 'trainer',
   showModeToggle: showModeToggleProp = false,
 }: ExerciseDemonstratorProps) {
   const isCompact = variant === 'compact';
@@ -145,6 +148,7 @@ export function ExerciseDemonstrator({
             muscleGroup={muscleGroup}
             speedMultiplier={speedMultiplier}
             weightLabel={weightLabel}
+            avatarStyle={avatarStyle}
             variant={isFlex ? 'flex' : 'default'}
             paused={paused}
             onCueIndexChange={isFlex ? undefined : handleCueIndexChange}

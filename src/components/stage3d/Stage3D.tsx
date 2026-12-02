@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { AnimationId } from '../../domain/schema';
+import type { AnimationId, AvatarStyle } from '../../domain/schema';
 import { createStage3DController, type Stage3DController } from './threeScene';
 
 export interface Stage3DProps {
@@ -7,6 +7,7 @@ export interface Stage3DProps {
   muscleGroup?: string;
   speedMultiplier: number;
   weightLabel: string | null;
+  avatarStyle?: AvatarStyle;
   variant?: 'default' | 'flex';
   paused?: boolean;
   onCueIndexChange?: (cueIndex: 0 | 1 | 2 | 3) => void;
@@ -18,6 +19,7 @@ export function Stage3D({
   muscleGroup,
   speedMultiplier,
   weightLabel,
+  avatarStyle = 'trainer',
   variant = 'default',
   paused = false,
   onCueIndexChange,
@@ -37,6 +39,7 @@ export function Stage3D({
     muscleGroup,
     speedMultiplier,
     weightLabel,
+    avatarStyle,
     paused,
   });
 
@@ -52,6 +55,7 @@ export function Stage3D({
         initialMuscleGroup: initialPropsRef.current.muscleGroup,
         initialSpeed: initialPropsRef.current.speedMultiplier,
         initialWeightLabel: initialPropsRef.current.weightLabel,
+        initialAvatarStyle: initialPropsRef.current.avatarStyle,
         paused: initialPropsRef.current.paused,
         onCueIndexChange: (cueIndex) => {
           onCueIndexChangeRef.current?.(cueIndex);
@@ -88,10 +92,15 @@ export function Stage3D({
   }, [weightLabel]);
 
   useEffect(() => {
+    controllerRef.current?.setAvatarStyle(avatarStyle);
+  }, [avatarStyle]);
+
+  useEffect(() => {
     controllerRef.current?.setPaused(paused);
   }, [paused]);
 
   const isFlex = variant === 'flex';
+  const showMuscleLegend = avatarStyle === 'mannequin';
 
   return (
     <>
@@ -117,19 +126,21 @@ export function Stage3D({
       ) : (
         !isFlex && (
           <>
-            <div
-              data-testid="muscle-highlight-legend"
-              class="pointer-events-none absolute bottom-2.5 left-3 sm:bottom-3 sm:left-4 z-10 flex items-center gap-2.5 text-[10px] font-medium text-slate-400"
-            >
-              <span class="inline-flex items-center gap-1">
-                <span class="w-2 h-2 rounded-full bg-emerald-400" aria-hidden="true" />
-                Primary
-              </span>
-              <span class="inline-flex items-center gap-1">
-                <span class="w-2 h-2 rounded-full bg-amber-400" aria-hidden="true" />
-                Secondary
-              </span>
-            </div>
+            {showMuscleLegend && (
+              <div
+                data-testid="muscle-highlight-legend"
+                class="pointer-events-none absolute bottom-2.5 left-3 sm:bottom-3 sm:left-4 z-10 flex items-center gap-2.5 text-[10px] font-medium text-slate-400"
+              >
+                <span class="inline-flex items-center gap-1">
+                  <span class="w-2 h-2 rounded-full bg-emerald-400" aria-hidden="true" />
+                  Primary
+                </span>
+                <span class="inline-flex items-center gap-1">
+                  <span class="w-2 h-2 rounded-full bg-amber-400" aria-hidden="true" />
+                  Secondary
+                </span>
+              </div>
+            )}
             <span class="pointer-events-none absolute bottom-2.5 right-3 sm:bottom-3 sm:right-4 z-10 text-[10px] font-medium text-slate-500">
               Drag to orbit
             </span>

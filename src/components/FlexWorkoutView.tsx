@@ -1,6 +1,7 @@
 import { cn } from '@/lib/utils';
 import {
   formatDumbbellWeight,
+  type AvatarStyle,
   type DemonstratorMode,
   type Exercise,
   type TimelineStep,
@@ -38,6 +39,7 @@ export interface FlexWorkoutViewProps {
   previewExercise: Exercise | null;
   demoSpeed: number;
   demonstratorMode?: DemonstratorMode;
+  avatarStyle?: AvatarStyle;
   stagePaused?: boolean;
   soundEnabled: boolean;
   voiceEnabled: boolean;
@@ -72,6 +74,7 @@ export function FlexWorkoutView({
   previewExercise,
   demoSpeed,
   demonstratorMode = '3d',
+  avatarStyle = 'trainer',
   stagePaused = false,
   soundEnabled,
   voiceEnabled,
@@ -190,6 +193,7 @@ export function FlexWorkoutView({
             speedMultiplier={demoSpeed}
             weightLabel={weightLabel}
             preferredMode={demonstratorMode}
+            avatarStyle={avatarStyle}
             variant="flex"
             paused={stagePaused}
           />

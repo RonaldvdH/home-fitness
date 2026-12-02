@@ -135,6 +135,7 @@ export interface Exercise {
 
 export type AudioTheme = 'auto' | 'classic' | 'chime';
 export type DemonstratorMode = '3d' | '2d';
+export type AvatarStyle = 'trainer' | 'mannequin';
 
 export interface WorkoutSettings {
   workSec: number;
@@ -148,6 +149,7 @@ export interface WorkoutSettings {
   tempoTicksEnabled?: boolean;
   demoSpeed: number;
   demonstratorMode?: DemonstratorMode;
+  avatarStyle?: AvatarStyle;
 }
 
 export interface Routine {

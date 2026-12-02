@@ -37,6 +37,16 @@ export {
 } from './ik';
 export { type MotionGuideJoint } from './motionGuides';
 export {
+  buildBasisFromUpAndForward,
+  buildBasisFromUpAndLeft,
+  computeRetargetFrame,
+  resolveHandGripPose,
+  type Basis3D,
+  type HandGripPose,
+  type LimbDirections3D,
+  type RetargetFrame3D,
+} from './retarget';
+export {
   CAMERA_PRESETS,
   RIG_DIMENSIONS,
   type Animation3DDefinition,
