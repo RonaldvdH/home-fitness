@@ -4,6 +4,7 @@ import {
   type AvatarStyle,
   type DemonstratorMode,
   type Exercise,
+  type StageTheme,
   type TimelineStep,
 } from '../domain/schema';
 import { formatMMSS } from '../domain/timeline';
@@ -40,6 +41,7 @@ export interface FlexWorkoutViewProps {
   demoSpeed: number;
   demonstratorMode?: DemonstratorMode;
   avatarStyle?: AvatarStyle;
+  stageTheme?: StageTheme;
   stagePaused?: boolean;
   soundEnabled: boolean;
   voiceEnabled: boolean;
@@ -75,6 +77,7 @@ export function FlexWorkoutView({
   demoSpeed,
   demonstratorMode = '3d',
   avatarStyle = 'trainer',
+  stageTheme = 'terrace',
   stagePaused = false,
   soundEnabled,
   voiceEnabled,
@@ -194,6 +197,7 @@ export function FlexWorkoutView({
             weightLabel={weightLabel}
             preferredMode={demonstratorMode}
             avatarStyle={avatarStyle}
+            stageTheme={stageTheme}
             variant="flex"
             paused={stagePaused}
           />

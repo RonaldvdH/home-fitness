@@ -24,13 +24,14 @@ import {
   SRGBColorSpace,
   WebGLRenderer,
 } from 'three';
-import type { AnimationId, AvatarStyle } from '../../domain/schema';
+import type { AnimationId, AvatarStyle, StageTheme } from '../../domain/schema';
 import { computeAnimation3DFrame, type RigPose3D } from '../../engine/kinematics3d';
 import { resolveMuscleHighlights, type MuscleHighlightMap } from '../../engine/muscleHighlights';
 import { createMannequinRig } from './mannequinRig';
 import { createOrbitController } from './orbitController';
 import { createPropsRig } from './propsRig';
 import { createSkinnedAvatarRig } from './skinnedAvatarRig';
+import { createStageEnvironments } from './stageEnvironments';
 import { createResourceTracker } from './stageHelpers';
 
 export interface Stage3DControllerOptions {
@@ -40,6 +41,7 @@ export interface Stage3DControllerOptions {
   initialSpeed: number;
   initialWeightLabel: string | null;
   initialAvatarStyle?: AvatarStyle;
+  initialStageTheme?: StageTheme;
   paused?: boolean;
   onCueChange?: (cue: string) => void;
   onCueIndexChange?: (cueIndex: 0 | 1 | 2 | 3) => void;
@@ -53,6 +55,7 @@ export interface Stage3DController {
   setSpeed: (speedMultiplier: number) => void;
   setWeightLabel: (weightLabel: string | null) => void;
   setAvatarStyle: (style: AvatarStyle) => void;
+  setStageTheme: (theme: StageTheme) => void;
   setPaused: (paused: boolean) => void;
   resetOrbit: () => void;
   dispose: () => void;
@@ -67,6 +70,7 @@ export function createStage3DController(options: Stage3DControllerOptions): Stag
   let speedMultiplier = options.initialSpeed;
   let weightLabel = options.initialWeightLabel;
   let avatarStyle: AvatarStyle = options.initialAvatarStyle ?? 'trainer';
+  let stageTheme: StageTheme = options.initialStageTheme ?? 'terrace';
   let paused = options.paused ?? false;
   let phaseTime = 0;
   let lastCue = '';
@@ -98,16 +102,18 @@ export function createStage3DController(options: Stage3DControllerOptions): Stag
   container.appendChild(canvas);
 
   const scene = new Scene();
-  const camera = new PerspectiveCamera(38, width / height, 0.1, 25);
+  const camera = new PerspectiveCamera(38, width / height, 0.1, 40);
 
-  // Studio 3-point lighting matching Home Fitness Studio slate + emerald palette.
-  scene.add(new HemisphereLight(0xe2e8f0, 0x0f172a, 1.05));
-  scene.add(new AmbientLight(0x94a3b8, 0.35));
+  // Studio 3-point lighting dynamically tuned per StageTheme.
+  const hemiLight = new HemisphereLight(0xe2e8f0, 0x0f172a, 1.05);
+  scene.add(hemiLight);
+  const ambientLight = new AmbientLight(0x94a3b8, 0.35);
+  scene.add(ambientLight);
 
   const keyLight = new DirectionalLight(0xfffaf2, 1.9);
   keyLight.position.set(2.4, 4.4, 3.2);
   keyLight.castShadow = true;
-  keyLight.shadow.mapSize.set(1024, 1024);
+  keyLight.shadow.mapSize.set(512, 512);
   keyLight.shadow.camera.near = 0.5;
   keyLight.shadow.camera.far = 12;
   const shadowExtent = 2.1;
@@ -155,6 +161,15 @@ export function createStage3DController(options: Stage3DControllerOptions): Stag
   floorRing.position.y = -0.016;
   floorRing.receiveShadow = true;
   scene.add(floorRing);
+
+  const environments = createStageEnvironments(
+    scene,
+    tracker,
+    { hemi: hemiLight, ambient: ambientLight, key: keyLight, fill: fillLight, rim: rimLight },
+    floorRing,
+    stageTheme,
+    floorShadow,
+  );
 
   const gymMat = new Mesh(
     trackGeo(new BoxGeometry(2.05, 0.014, 0.88)),
@@ -231,6 +246,8 @@ export function createStage3DController(options: Stage3DControllerOptions): Stag
       lastCueIndex = cueIndex;
       options.onCueIndexChange?.(cueIndex);
     }
+
+    environments.setWallExerciseActive(pose.prop.kind === 'wall');
 
     const matRotY = pose.matAxis === 'z' ? Math.PI / 2 : 0;
     if (gymMat.rotation.y !== matRotY) {
@@ -353,6 +370,12 @@ export function createStage3DController(options: Stage3DControllerOptions): Stag
       syncAvatarVisibility();
       renderCurrentFrame();
     },
+    setStageTheme(nextTheme) {
+      if (nextTheme === stageTheme) return;
+      stageTheme = nextTheme;
+      environments.setTheme(nextTheme);
+      renderCurrentFrame();
+    },
     setPaused(nextPaused) {
       paused = nextPaused;
       if (!paused) {
@@ -370,6 +393,7 @@ export function createStage3DController(options: Stage3DControllerOptions): Stag
       canvas.removeEventListener('webglcontextlost', handleContextLost);
       skinnedAvatar.dispose();
       propsRig.dispose();
+      environments.dispose();
       tracker.disposeAll();
       renderer.dispose();
       if (canvas.parentElement === container) {

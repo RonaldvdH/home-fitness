@@ -158,6 +158,7 @@ function ConnectedWorkoutStage({
       demoSpeed: s.activeRoutine.settings.demoSpeed,
       demonstratorMode: s.activeRoutine.settings.demonstratorMode ?? '3d',
       avatarStyle: s.activeRoutine.settings.avatarStyle ?? 'trainer',
+      stageTheme: s.activeRoutine.settings.stageTheme ?? 'terrace',
       todaysPlan: progress && !progress.isTodayCompleted ? progress.todaysPlan : null,
     };
   }, shallowEqual);
@@ -173,6 +174,7 @@ function ConnectedWorkoutStage({
       demoSpeed={slice.demoSpeed}
       demonstratorMode={slice.demonstratorMode}
       avatarStyle={slice.avatarStyle}
+      stageTheme={slice.stageTheme}
       stagePaused={stagePaused}
       todaysPlan={slice.todaysPlan}
       onStartTodaysPlan={(day) => launchPlannedDay(store, day)}
@@ -246,6 +248,7 @@ function ConnectedFlexView({
       demoSpeed: s.activeRoutine.settings.demoSpeed,
       demonstratorMode: s.activeRoutine.settings.demonstratorMode ?? '3d',
       avatarStyle: s.activeRoutine.settings.avatarStyle ?? 'trainer',
+      stageTheme: s.activeRoutine.settings.stageTheme ?? 'terrace',
       soundEnabled: s.activeRoutine.settings.soundEnabled,
       voiceEnabled: s.activeRoutine.settings.voiceEnabled,
       voiceSupported: s.voiceSupported,
@@ -265,6 +268,7 @@ function ConnectedFlexView({
         demoSpeed={slice.demoSpeed}
         demonstratorMode={slice.demonstratorMode}
         avatarStyle={slice.avatarStyle}
+        stageTheme={slice.stageTheme}
         stagePaused={stagePaused}
         soundEnabled={slice.soundEnabled}
         voiceEnabled={slice.voiceEnabled}

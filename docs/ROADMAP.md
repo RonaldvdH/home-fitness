@@ -21,6 +21,7 @@ This document is the authoritative, repo-resident development roadmap for **Home
 | **Phase 7**   | v1.0 Stability, Resilience & Polish   | Split Cool-Down stretches (`2 × 30s`), 2h mid-workout checkpoint recovery, 6s Undo toasts (Delete/Reset), live Offline/Wake-Lock status, PWA install UX, v1.0 E2E/a11y polish      | **Completed** |
 | **Phase 8**   | Weekly Workout Planner & Reminders    | Balanced weekly schedule generator (preferred weekdays, style & Space aware, per-day override), flexible-week completion tracking, 1-tap `.ics` calendar export, Today's Plan chip | **Completed** |
 | **Phase 9**   | 3D Avatar Contact-Accurate IK Polish  | Explicit `ContactMode` per animation, avatar-length-aware 2-bone IK for planted limbs, clamped forearm supination, universal floor-clipping clamp & 45-animation contact audit     | **Completed** |
+| **Phase 10**  | Procedural 3D Stage Environments      | Low-poly procedural 3D environments (`Sunlit Terrace` default, `Zen Loft`, `Dark Studio`) with 0 KB CanvasTextures, dynamic lighting presets & Settings selector                   | **Completed** |
 
 ---
 
@@ -271,3 +272,25 @@ Eliminate floating hands, sliding feet, and floor-clipping across all 45+ exerci
 - `src/engine/kinematics3d/contactModes.ts` and `retarget.ts` remain 100% pure (zero DOM/Preact/Three.js imports).
 - Every file under `src/` stays ≤ 500 lines (`tests/architecture.test.ts`).
 - `pnpm check` (including 45-animation contact audit & 55 kB entry JS budget) and `pnpm test:e2e` pass with zero errors or warnings.
+
+---
+
+## Phase 10 — Procedural 3D Stage Environments (`Sunlit Terrace`, `Zen Loft`, `Dark Studio`)
+
+### Goal & User Value
+
+Replace the plain black void behind the 3D trainer with inviting, zero-download procedural 3D environments—defaulting to a bright **Sunlit Terrace** (cedar deck, blue sky dome, sunlit lawn & distant hills, terracotta snake plant) alongside a cozy dark-mode-friendly **Zen Loft** (walnut planks, plaster wall, instanced oak wood slats, terracotta plant & pebbles) and classic **Dark Studio**—while keeping 60 FPS smoothness and zero extra asset download size.
+
+### Scope
+
+1. **Procedural CanvasTextures (`src/components/stage3d/stageTextures.ts`)**:
+   - Deterministic `512×512` wood plank textures (`cedar`, `walnut`), `256×256` warm plaster, sunlit grass lawn, and clear blue sky gradient (`< 1.5 MB` GPU RAM, `0 KB` network download).
+2. **Switchable Low-Poly Environments (`src/components/stage3d/stageEnvironments.ts`)**:
+   - ~900–1,400 static triangles, `<= 10` draw calls (instanced oak slats, solid sculptural snake plant blades with zero alpha-cutout overdraw), per-theme 3-point lighting presets, and automatic Zen Loft back-wall hiding during wall exercises (`wall-sit`, `wall-pushup`, `wall-angels`).
+3. **Settings & Persistence (`stageTheme: 'terrace' | 'zen-loft' | 'dark'`)**:
+   - Backwards-compatible `stageTheme` in `WorkoutSettings` (default `'terrace'`), selectable via **3D Stage** segmented control in Settings → Timer & Audio → Demo & Display.
+
+### Mandatory Guardrails & Definition of Done
+
+- All 3D environment geometry & textures live inside lazy-loaded `src/components/stage3d/` so initial entry JS stays `<= 55.00 kB` gzip.
+- Every `src/` file stays `<= 500` lines; `pnpm check` and `pnpm test:e2e` pass cleanly.
