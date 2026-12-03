@@ -113,35 +113,106 @@ describe('Pure RigPose3D -> Humanoid Bone Retargeting (Phase 9 / ADR-0008)', () 
     }
   });
 
-  it('maintains smooth temporal continuity across 50 frames (zero bird-dog / plank-tap hand teleports)', () => {
+  it('prevents snapping across 50 frames (hand targets, plant weights, solved limbs, bases & grounding)', () => {
     const steps = 50;
     for (const animationId of ALL_3D_ANIMATION_IDS) {
       let prevPose = computeAnimation3DFrame(animationId, 0).pose;
       let prev = computeRetargetFrame(prevPose, animationId, TRAINER_MALE_BONE_LENGTHS);
+      let prevAudit = simulateAvatarContacts(prevPose, animationId, TRAINER_MALE_BONE_LENGTHS);
       for (let i = 1; i <= steps; i++) {
         const rawT = i / steps;
         const curPose = computeAnimation3DFrame(animationId, rawT).pose;
         const cur = computeRetargetFrame(curPose, animationId, TRAINER_MALE_BONE_LENGTHS);
+        const curAudit = simulateAvatarContacts(curPose, animationId, TRAINER_MALE_BONE_LENGTHS);
+        const tag = `${animationId}@${rawT.toFixed(2)}`;
+
+        // 1. Hand target & plantWeight continuity
         const srcLeftDelta = dist3(curPose.leftArm.hand, prevPose.leftArm.hand);
         const srcRightDelta = dist3(curPose.rightArm.hand, prevPose.rightArm.hand);
         expect(
           dist3(cur.contacts.leftHandTarget, prev.contacts.leftHandTarget),
-          `${animationId}@${rawT.toFixed(2)} left hand target teleport`,
+          `${tag} left hand target teleport`,
         ).toBeLessThanOrEqual(srcLeftDelta + 0.03);
         expect(
           dist3(cur.contacts.rightHandTarget, prev.contacts.rightHandTarget),
-          `${animationId}@${rawT.toFixed(2)} right hand target teleport`,
+          `${tag} right hand target teleport`,
         ).toBeLessThanOrEqual(srcRightDelta + 0.03);
         expect(
           Math.abs(cur.contacts.leftHandPlantWeight - prev.contacts.leftHandPlantWeight),
-          `${animationId}@${rawT.toFixed(2)} left plantWeight jump`,
+          `${tag} left plantWeight jump`,
         ).toBeLessThan(0.45);
         expect(
           Math.abs(cur.contacts.rightHandPlantWeight - prev.contacts.rightHandPlantWeight),
-          `${animationId}@${rawT.toFixed(2)} right plantWeight jump`,
+          `${tag} right plantWeight jump`,
         ).toBeLessThan(0.45);
+
+        // 2. Solved blended IK/FK arm & leg direction continuity (no pole flips or IK/FK snaps)
+        expect(
+          dot3(curAudit.solvedArms.leftUpper, prevAudit.solvedArms.leftUpper),
+          `${tag} leftUpperArm snap`,
+        ).toBeGreaterThan(0.72);
+        expect(
+          dot3(curAudit.solvedArms.leftLower, prevAudit.solvedArms.leftLower),
+          `${tag} leftForearm snap`,
+        ).toBeGreaterThan(0.72);
+        expect(
+          dot3(curAudit.solvedArms.rightUpper, prevAudit.solvedArms.rightUpper),
+          `${tag} rightUpperArm snap`,
+        ).toBeGreaterThan(0.72);
+        expect(
+          dot3(curAudit.solvedArms.rightLower, prevAudit.solvedArms.rightLower),
+          `${tag} rightForearm snap`,
+        ).toBeGreaterThan(0.72);
+        expect(
+          dot3(cur.limbDirs.leftThigh, prev.limbDirs.leftThigh),
+          `${tag} leftThigh snap`,
+        ).toBeGreaterThan(0.72);
+        expect(
+          dot3(cur.limbDirs.leftShin, prev.limbDirs.leftShin),
+          `${tag} leftShin snap`,
+        ).toBeGreaterThan(0.72);
+        expect(
+          dot3(cur.limbDirs.rightThigh, prev.limbDirs.rightThigh),
+          `${tag} rightThigh snap`,
+        ).toBeGreaterThan(0.72);
+        expect(
+          dot3(cur.limbDirs.rightShin, prev.limbDirs.rightShin),
+          `${tag} rightShin snap`,
+        ).toBeGreaterThan(0.72);
+
+        // 3. Torso & head basis orientation continuity (no 180-deg flips)
+        expect(
+          dot3(cur.pelvisBasis.up, prev.pelvisBasis.up),
+          `${tag} pelvis.up flip`,
+        ).toBeGreaterThan(0.85);
+        expect(
+          dot3(cur.pelvisBasis.forward, prev.pelvisBasis.forward),
+          `${tag} pelvis.forward flip`,
+        ).toBeGreaterThan(0.85);
+        expect(dot3(cur.chestBasis.up, prev.chestBasis.up), `${tag} chest.up flip`).toBeGreaterThan(
+          0.85,
+        );
+        expect(
+          dot3(cur.chestBasis.forward, prev.chestBasis.forward),
+          `${tag} chest.forward flip`,
+        ).toBeGreaterThan(0.85);
+        expect(dot3(cur.headBasis.up, prev.headBasis.up), `${tag} head.up flip`).toBeGreaterThan(
+          0.85,
+        );
+        expect(
+          dot3(cur.headBasis.forward, prev.headBasis.forward),
+          `${tag} head.forward flip`,
+        ).toBeGreaterThan(0.85);
+
+        // 4. Root grounding vertical continuity (no sudden body hops)
+        expect(
+          Math.abs(curAudit.rootOffsetY - prevAudit.rootOffsetY),
+          `${tag} rootOffsetY vertical hop`,
+        ).toBeLessThan(0.06);
+
         prevPose = curPose;
         prev = cur;
+        prevAudit = curAudit;
       }
     }
   });

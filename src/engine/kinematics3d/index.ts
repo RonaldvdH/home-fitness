@@ -48,15 +48,14 @@ export {
   type ContactMode,
   type SolvedLimbIK,
 } from './contactModes';
+export { simulateAvatarContacts, type ContactAuditResult } from './contactAudit';
 export {
   buildBasisFromUpAndForward,
   buildBasisFromUpAndLeft,
   computeRetargetFrame,
   HAND_FLOOR_CONTACT_Y,
   resolveHandGripPose,
-  simulateAvatarContacts,
   type Basis3D,
-  type ContactAuditResult,
   type ContactTargets3D,
   type HandGripPose,
   type LimbDirections3D,
