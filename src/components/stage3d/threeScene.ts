@@ -113,7 +113,7 @@ export function createStage3DController(options: Stage3DControllerOptions): Stag
   const keyLight = new DirectionalLight(0xfffaf2, 1.9);
   keyLight.position.set(2.4, 4.4, 3.2);
   keyLight.castShadow = true;
-  keyLight.shadow.mapSize.set(512, 512);
+  keyLight.shadow.mapSize.set(1024, 1024);
   keyLight.shadow.camera.near = 0.5;
   keyLight.shadow.camera.far = 12;
   const shadowExtent = 2.1;

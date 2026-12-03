@@ -1,16 +1,28 @@
 /**
- * Procedural CanvasTexture generators for Phase 10 3D Stage Environments
+ * High-detail procedural PBR CanvasTexture generators for Phase 10 3D Stage Environments
  * (`Sunlit Terrace`, `Zen Loft`, `Dark Studio`).
- * Zero network downloads, zero extra PWA asset size, and < 1.5 MB total GPU RAM.
+ * Zero network downloads, crisp mipmapped wood/grass/sky/leaf textures.
  */
 
-import { CanvasTexture, LinearFilter, RepeatWrapping, SRGBColorSpace } from 'three';
+import {
+  CanvasTexture,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  RepeatWrapping,
+  SRGBColorSpace,
+} from 'three';
 
-function finalizeTex(canvas: HTMLCanvasElement, repeatX = 1, repeatY = 1): CanvasTexture {
+function finalizeTex(
+  canvas: HTMLCanvasElement,
+  repeatX = 1,
+  repeatY = 1,
+  mipmaps = true,
+): CanvasTexture {
   const tex = new CanvasTexture(canvas);
   tex.colorSpace = SRGBColorSpace;
-  tex.generateMipmaps = false;
-  tex.minFilter = LinearFilter;
+  tex.generateMipmaps = mipmaps;
+  tex.minFilter = mipmaps ? LinearMipmapLinearFilter : LinearFilter;
+  tex.anisotropy = mipmaps ? 4 : 1;
   if (repeatX !== 1 || repeatY !== 1) {
     tex.wrapS = RepeatWrapping;
     tex.wrapT = RepeatWrapping;
@@ -28,7 +40,7 @@ function makeCanvas(width: number, height: number): HTMLCanvasElement | null {
   return canvas;
 }
 
-/** Deterministic PRNG (Mulberry32) so procedural wood/grass grain looks identical on every device. */
+/** Deterministic PRNG (Mulberry32) so procedural textures look identical on every device. */
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
@@ -41,151 +53,235 @@ function mulberry32(seed: number): () => number {
 }
 
 /**
- * Procedural 128×128 wooden plank texture (`cedar` for Sunlit Terrace, `walnut` for Zen Loft).
- * Only 64 KB uncompressed GPU RAM with seamless RepeatWrapping.
+ * Crisp 512×512 PBR wooden plank texture (`cedar` for Sunlit Terrace, `walnut` for Zen Loft).
  */
 export function createWoodPlankTexture(style: 'cedar' | 'walnut'): CanvasTexture | null {
-  const size = 128;
+  const size = 512;
   const canvas = makeCanvas(size, size);
   const ctx = canvas?.getContext('2d');
   if (!canvas || !ctx) return null;
 
   const rand = mulberry32(style === 'cedar' ? 104729 : 224737);
-  const plankCount = 6;
+  const plankCount = 8;
   const plankH = size / plankCount;
 
   const basePalette =
     style === 'cedar'
       ? [
-          [194, 134, 82],
-          [184, 124, 74],
-          [202, 142, 88],
-          [176, 118, 70],
+          [206, 144, 88],
+          [194, 132, 78],
+          [214, 152, 96],
+          [186, 124, 72],
         ]
       : [
-          [116, 78, 52],
-          [104, 68, 44],
-          [124, 84, 56],
-          [96, 62, 40],
+          [122, 82, 54],
+          [108, 70, 46],
+          [130, 88, 58],
+          [98, 64, 42],
         ];
 
   for (let row = 0; row < plankCount; row += 1) {
     const y = row * plankH;
-    const col = basePalette[row % basePalette.length] ?? [160, 110, 70];
-    const jitter = (rand() - 0.5) * 14;
+    const col = basePalette[row % basePalette.length] ?? [180, 124, 76];
+    const jitter = (rand() - 0.5) * 16;
     const r = Math.min(255, Math.max(0, Math.round(col[0]! + jitter)));
     const g = Math.min(255, Math.max(0, Math.round(col[1]! + jitter * 0.85)));
     const b = Math.min(255, Math.max(0, Math.round(col[2]! + jitter * 0.7)));
 
-    ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+    const plankGrad = ctx.createLinearGradient(0, y, 0, y + plankH);
+    plankGrad.addColorStop(
+      0,
+      `rgb(${Math.min(255, r + 8)}, ${Math.min(255, g + 6)}, ${Math.min(255, b + 4)})`,
+    );
+    plankGrad.addColorStop(0.5, `rgb(${r}, ${g}, ${b})`);
+    plankGrad.addColorStop(
+      1,
+      `rgb(${Math.max(0, r - 10)}, ${Math.max(0, g - 8)}, ${Math.max(0, b - 6)})`,
+    );
+    ctx.fillStyle = plankGrad;
     ctx.fillRect(0, y, size, plankH);
 
-    for (let s = 0; s < 10; s += 1) {
+    // Rich horizontal wood grain fibers
+    for (let s = 0; s < 34; s += 1) {
       const gy = y + rand() * plankH;
-      const dark = rand() > 0.45;
-      ctx.fillStyle = dark ? 'rgba(35, 18, 8, 0.08)' : 'rgba(255, 228, 196, 0.06)';
-      ctx.fillRect(0, gy, size, 1);
+      const dark = rand() > 0.42;
+      ctx.fillStyle = dark ? 'rgba(42, 22, 8, 0.085)' : 'rgba(255, 232, 200, 0.075)';
+      ctx.fillRect(0, gy, size, 1 + rand() * 2.2);
     }
 
-    const jointX = Math.floor(((row * 53 + 29) % size) * 0.9);
-    ctx.fillStyle = 'rgba(28, 16, 8, 0.35)';
-    ctx.fillRect(jointX, y, 1, plankH);
+    // Staggered vertical plank end joint
+    const jointX = Math.floor(((row * 197 + 91) % size) * 0.88 + 20);
+    ctx.fillStyle = 'rgba(26, 14, 6, 0.42)';
+    ctx.fillRect(jointX, y, 2, plankH);
+    ctx.fillStyle = 'rgba(255, 235, 205, 0.1)';
+    ctx.fillRect(jointX + 2, y, 1, plankH);
 
-    ctx.fillStyle = style === 'cedar' ? 'rgba(54, 30, 12, 0.42)' : 'rgba(20, 12, 6, 0.55)';
-    ctx.fillRect(0, y, size, 1.5);
+    // Crisp horizontal plank bevel seam
+    ctx.fillStyle = style === 'cedar' ? 'rgba(54, 28, 10, 0.48)' : 'rgba(18, 10, 4, 0.6)';
+    ctx.fillRect(0, y, size, 2.5);
+    ctx.fillStyle = 'rgba(255, 236, 208, 0.12)';
+    ctx.fillRect(0, y + 2.5, size, 1);
   }
 
-  return finalizeTex(canvas, style === 'cedar' ? 2.6 : 3.4, style === 'cedar' ? 2.2 : 3.0);
+  return finalizeTex(canvas, style === 'cedar' ? 2.4 : 3.0, style === 'cedar' ? 2.0 : 2.6, true);
 }
 
 /**
- * Procedural 128×128 warm-gray plaster wall texture for Zen Loft.
+ * Rich 512×512 sunlit natural lawn texture with organic grass tufts & warm highlights.
  */
-export function createPlasterWallTexture(): CanvasTexture | null {
-  const size = 128;
+export function createGrassTexture(): CanvasTexture | null {
+  const size = 512;
   const canvas = makeCanvas(size, size);
   const ctx = canvas?.getContext('2d');
   if (!canvas || !ctx) return null;
 
-  const grad = ctx.createLinearGradient(0, 0, 0, size);
-  grad.addColorStop(0, '#a8a29a');
-  grad.addColorStop(0.55, '#bcb5ac');
-  grad.addColorStop(1, '#948d84');
-  ctx.fillStyle = grad;
+  ctx.fillStyle = '#68993b';
   ctx.fillRect(0, 0, size, size);
 
-  const rand = mulberry32(48611);
-  for (let i = 0; i < 320; i += 1) {
+  const rand = mulberry32(73856);
+  // Soft sunlit meadow patches
+  for (let i = 0; i < 120; i += 1) {
     const x = rand() * size;
     const y = rand() * size;
-    const rad = 1.5 + rand() * 8;
-    ctx.fillStyle = rand() > 0.5 ? 'rgba(255, 250, 244, 0.035)' : 'rgba(40, 34, 28, 0.035)';
+    const rad = 18 + rand() * 44;
+    ctx.fillStyle = rand() > 0.45 ? 'rgba(154, 204, 72, 0.16)' : 'rgba(62, 108, 34, 0.15)';
     ctx.beginPath();
     ctx.arc(x, y, rad, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  return finalizeTex(canvas);
-}
-
-/**
- * Procedural 128×128 sunlit natural lawn texture for Sunlit Terrace.
- */
-export function createGrassTexture(): CanvasTexture | null {
-  const size = 128;
-  const canvas = makeCanvas(size, size);
-  const ctx = canvas?.getContext('2d');
-  if (!canvas || !ctx) return null;
-
-  ctx.fillStyle = '#5c8c38';
-  ctx.fillRect(0, 0, size, size);
-
-  const rand = mulberry32(73856);
-  for (let i = 0; i < 500; i += 1) {
+  // Fine directional grass blade speckles
+  for (let i = 0; i < 4200; i += 1) {
     const x = rand() * size;
     const y = rand() * size;
-    const w = 1.5 + rand() * 3.5;
-    const h = 1.5 + rand() * 3.5;
+    const w = 1.5 + rand() * 2.5;
+    const h = 3 + rand() * 7;
     const pick = rand();
     ctx.fillStyle =
-      pick > 0.66
-        ? 'rgba(134, 184, 72, 0.28)'
-        : pick > 0.33
-          ? 'rgba(66, 112, 36, 0.25)'
-          : 'rgba(164, 206, 92, 0.16)';
+      pick > 0.65
+        ? 'rgba(176, 218, 88, 0.34)'
+        : pick > 0.3
+          ? 'rgba(72, 122, 38, 0.3)'
+          : 'rgba(202, 232, 114, 0.22)';
     ctx.fillRect(x, y, w, h);
   }
 
-  return finalizeTex(canvas, 9, 9);
+  return finalizeTex(canvas, 8, 8, true);
 }
 
 /**
- * Procedural 128×128 clear blue sky gradient with soft warm sunlit horizon glow.
+ * Bright 512×256 blue sky dome texture with soft wispy clouds & warm morning sun halo.
  */
 export function createSkyDomeTexture(): CanvasTexture | null {
-  const w = 128;
-  const h = 128;
+  const w = 512;
+  const h = 256;
   const canvas = makeCanvas(w, h);
   const ctx = canvas?.getContext('2d');
   if (!canvas || !ctx) return null;
 
   const grad = ctx.createLinearGradient(0, 0, 0, h);
-  grad.addColorStop(0.0, '#2563eb');
-  grad.addColorStop(0.24, '#38bdf8');
-  grad.addColorStop(0.45, '#93c5fd');
-  grad.addColorStop(0.52, '#e0f2fe');
-  grad.addColorStop(0.58, '#fef3c7');
-  grad.addColorStop(1.0, '#4d7c0f');
+  grad.addColorStop(0.0, '#1d6ce0');
+  grad.addColorStop(0.22, '#3b9df5');
+  grad.addColorStop(0.42, '#8ec9fb');
+  grad.addColorStop(0.51, '#dbeffe');
+  grad.addColorStop(0.56, '#fef6dc');
+  grad.addColorStop(1.0, '#5a8a34');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
 
-  // Subtle warm sun glow halo near upper-left sky
-  const sun = ctx.createRadialGradient(w * 0.28, h * 0.34, 1, w * 0.28, h * 0.34, 26);
-  sun.addColorStop(0, 'rgba(255, 251, 235, 0.72)');
-  sun.addColorStop(0.4, 'rgba(254, 243, 199, 0.25)');
+  // Warm morning sun glow halo
+  const sun = ctx.createRadialGradient(w * 0.24, h * 0.32, 4, w * 0.24, h * 0.32, 92);
+  sun.addColorStop(0, 'rgba(255, 253, 240, 0.9)');
+  sun.addColorStop(0.32, 'rgba(254, 243, 199, 0.38)');
   sun.addColorStop(1, 'rgba(254, 243, 199, 0)');
   ctx.fillStyle = sun;
   ctx.fillRect(0, 0, w, h);
 
-  return finalizeTex(canvas);
+  // Soft painterly clouds along the mid-sky band
+  const rand = mulberry32(99173);
+  for (let c = 0; c < 18; c += 1) {
+    const cx = rand() * w;
+    const cy = h * (0.18 + rand() * 0.24);
+    const puffs = 4 + Math.floor(rand() * 4);
+    for (let p = 0; p < puffs; p += 1) {
+      const px = cx + (p - puffs * 0.5) * (12 + rand() * 10);
+      const py = cy + (rand() - 0.5) * 9;
+      const rx = 18 + rand() * 26;
+      const ry = 7 + rand() * 9;
+      const cloudGrad = ctx.createRadialGradient(px, py, 1, px, py, rx);
+      cloudGrad.addColorStop(0, 'rgba(255, 255, 255, 0.32)');
+      cloudGrad.addColorStop(0.6, 'rgba(241, 248, 255, 0.14)');
+      cloudGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = cloudGrad;
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.scale(1, ry / rx);
+      ctx.beginPath();
+      ctx.arc(0, 0, rx, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  return finalizeTex(canvas, 1, 1, false);
+}
+
+/**
+ * Procedural 512×512 warm-gray Venetian plaster wall texture for Zen Loft.
+ */
+export function createPlasterWallTexture(): CanvasTexture | null {
+  const size = 512;
+  const canvas = makeCanvas(size, size);
+  const ctx = canvas?.getContext('2d');
+  if (!canvas || !ctx) return null;
+
+  const grad = ctx.createLinearGradient(0, 0, 0, size);
+  grad.addColorStop(0, '#aba49c');
+  grad.addColorStop(0.55, '#c2bbb2');
+  grad.addColorStop(1, '#989087');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+
+  const rand = mulberry32(48611);
+  for (let i = 0; i < 900; i += 1) {
+    const x = rand() * size;
+    const y = rand() * size;
+    const rad = 4 + rand() * 24;
+    ctx.fillStyle = rand() > 0.5 ? 'rgba(255, 250, 244, 0.032)' : 'rgba(42, 36, 30, 0.032)';
+    ctx.beginPath();
+    ctx.arc(x, y, rad, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  return finalizeTex(canvas, 1, 1, true);
+}
+
+/**
+ * Procedural 128×256 variegated Sansevieria (snake plant) leaf texture with
+ * natural dark/sage horizontal striping and warm chartreuse leaf margins.
+ */
+export function createSnakeLeafTexture(): CanvasTexture | null {
+  const w = 128;
+  const h = 256;
+  const canvas = makeCanvas(w, h);
+  const ctx = canvas?.getContext('2d');
+  if (!canvas || !ctx) return null;
+
+  ctx.fillStyle = '#2d6336';
+  ctx.fillRect(0, 0, w, h);
+
+  // Horizontal sage tiger-striping bands
+  const rand = mulberry32(31337);
+  for (let y = 0; y < h; y += 12) {
+    const bandH = 4 + rand() * 5;
+    ctx.fillStyle = 'rgba(134, 186, 108, 0.42)';
+    ctx.fillRect(10, y + rand() * 3, w - 20, bandH);
+  }
+
+  // Warm chartreuse-yellow outer leaf margins
+  ctx.fillStyle = '#b7d46c';
+  ctx.fillRect(0, 0, 10, h);
+  ctx.fillRect(w - 10, 0, 10, h);
+
+  return finalizeTex(canvas, 1, 1, true);
 }
