@@ -52,6 +52,9 @@ export interface LimbPoles3D {
 export interface ContactTargets3D {
   leftHandPlanted: boolean;
   rightHandPlanted: boolean;
+  /** Smooth 0..1 floor-lock blend weight (1 = flat on mat, 0 = lifted free). Prevents lift/land teleports. */
+  leftHandPlantWeight: number;
+  rightHandPlantWeight: number;
   leftFootPlanted: boolean;
   rightFootPlanted: boolean;
   leftKneePlanted: boolean;
@@ -94,24 +97,14 @@ function enforceArmClearance(armDir: Vec3, chest: Basis3D, sideSign: 1 | -1): Ve
   const upComp = dot3(armDir, chest.up);
   const fwdComp = dot3(armDir, chest.forward);
   const outComp = dot3(armDir, chest.left) * sideSign;
-
-  let minOut = -1;
-  if (upComp < -0.45 && Math.abs(fwdComp) < 0.55) {
-    minOut = 0.24;
-  } else if (upComp > 0.72 && Math.abs(fwdComp) < 0.5) {
-    minOut = 0.26;
-  }
-
+  const minOut =
+    upComp < -0.45 && Math.abs(fwdComp) < 0.55
+      ? 0.24
+      : upComp > 0.72 && Math.abs(fwdComp) < 0.5
+        ? 0.26
+        : -1;
   if (minOut > 0 && outComp < minOut) {
-    const push = minOut - outComp;
-    return normalize3(
-      {
-        x: armDir.x + chest.left.x * sideSign * push,
-        y: armDir.y + chest.left.y * sideSign * push,
-        z: armDir.z + chest.left.z * sideSign * push,
-      },
-      armDir,
-    );
+    return normalize3(add3(armDir, scale3(chest.left, sideSign * (minOut - outComp))), armDir);
   }
   return armDir;
 }
@@ -171,6 +164,17 @@ export function buildBasisFromUpAndForward(upRaw: Vec3, forwardHintRaw: Vec3): B
 
 function clampScale(val: number): number {
   return Math.max(0.65, Math.min(1.15, val));
+}
+
+function smoothPlantWeight(y: number): number {
+  if (y <= 0.055) return 1;
+  if (y >= 0.14) return 0;
+  const t = (0.14 - y) / (0.14 - 0.055);
+  return t * t * (3 - 2 * t);
+}
+
+function blendHandTarget(h: Vec3, w: number): Vec3 {
+  return v3(h.x, h.y + (HAND_FLOOR_CONTACT_Y - h.y) * w, h.z);
 }
 
 /**
@@ -273,8 +277,10 @@ export function computeRetargetFrame(
     contactMode === 'hands-and-toes' ||
     contactMode === 'hands-and-knees' ||
     contactMode === 'lunge-floor';
-  const leftHandPlanted = isArmFloorMode && pose.leftArm.hand.y < 0.14;
-  const rightHandPlanted = isArmFloorMode && pose.rightArm.hand.y < 0.14;
+  const leftHandPlantWeight = isArmFloorMode ? smoothPlantWeight(pose.leftArm.hand.y) : 0;
+  const rightHandPlantWeight = isArmFloorMode ? smoothPlantWeight(pose.rightArm.hand.y) : 0;
+  const leftHandPlanted = leftHandPlantWeight > 0.01;
+  const rightHandPlanted = rightHandPlantWeight > 0.01;
 
   const isFootFloorMode =
     contactMode === 'feet-planted' ||
@@ -308,16 +314,14 @@ export function computeRetargetFrame(
   const contacts: ContactTargets3D = {
     leftHandPlanted,
     rightHandPlanted,
+    leftHandPlantWeight,
+    rightHandPlantWeight,
     leftFootPlanted,
     rightFootPlanted,
     leftKneePlanted,
     rightKneePlanted,
-    leftHandTarget: leftHandPlanted
-      ? v3(pose.leftArm.hand.x, HAND_FLOOR_CONTACT_Y, pose.leftArm.hand.z)
-      : pose.leftArm.hand,
-    rightHandTarget: rightHandPlanted
-      ? v3(pose.rightArm.hand.x, HAND_FLOOR_CONTACT_Y, pose.rightArm.hand.z)
-      : pose.rightArm.hand,
+    leftHandTarget: blendHandTarget(pose.leftArm.hand, leftHandPlantWeight),
+    rightHandTarget: blendHandTarget(pose.rightArm.hand, rightHandPlantWeight),
     leftAnkleTarget: pose.leftLeg.ankle,
     rightAnkleTarget: pose.rightLeg.ankle,
   };

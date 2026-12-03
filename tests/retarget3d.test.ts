@@ -113,6 +113,39 @@ describe('Pure RigPose3D -> Humanoid Bone Retargeting (Phase 9 / ADR-0008)', () 
     }
   });
 
+  it('maintains smooth temporal continuity across 50 frames (zero bird-dog / plank-tap hand teleports)', () => {
+    const steps = 50;
+    for (const animationId of ALL_3D_ANIMATION_IDS) {
+      let prevPose = computeAnimation3DFrame(animationId, 0).pose;
+      let prev = computeRetargetFrame(prevPose, animationId, TRAINER_MALE_BONE_LENGTHS);
+      for (let i = 1; i <= steps; i++) {
+        const rawT = i / steps;
+        const curPose = computeAnimation3DFrame(animationId, rawT).pose;
+        const cur = computeRetargetFrame(curPose, animationId, TRAINER_MALE_BONE_LENGTHS);
+        const srcLeftDelta = dist3(curPose.leftArm.hand, prevPose.leftArm.hand);
+        const srcRightDelta = dist3(curPose.rightArm.hand, prevPose.rightArm.hand);
+        expect(
+          dist3(cur.contacts.leftHandTarget, prev.contacts.leftHandTarget),
+          `${animationId}@${rawT.toFixed(2)} left hand target teleport`,
+        ).toBeLessThanOrEqual(srcLeftDelta + 0.03);
+        expect(
+          dist3(cur.contacts.rightHandTarget, prev.contacts.rightHandTarget),
+          `${animationId}@${rawT.toFixed(2)} right hand target teleport`,
+        ).toBeLessThanOrEqual(srcRightDelta + 0.03);
+        expect(
+          Math.abs(cur.contacts.leftHandPlantWeight - prev.contacts.leftHandPlantWeight),
+          `${animationId}@${rawT.toFixed(2)} left plantWeight jump`,
+        ).toBeLessThan(0.45);
+        expect(
+          Math.abs(cur.contacts.rightHandPlantWeight - prev.contacts.rightHandPlantWeight),
+          `${animationId}@${rawT.toFixed(2)} right plantWeight jump`,
+        ).toBeLessThan(0.45);
+        prevPose = curPose;
+        prev = cur;
+      }
+    }
+  });
+
   it('auto-selects closed-grip for dumbbells/bands and open-flat for planks, wall, and floor work', () => {
     expect(resolveHandGripPose({ kind: 'dumbbells', count: 2 }, 'overhead-press')).toBe(
       'closed-grip',

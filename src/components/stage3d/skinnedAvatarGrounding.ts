@@ -93,38 +93,19 @@ export function applyContactGrounding(
   ) {
     skel.leftHand.getWorldPosition(vectors.vLHd);
     skel.rightHand.getWorldPosition(vectors.vRHd);
-    const lPlanted = frame.contacts.leftHandPlanted;
-    const rPlanted = frame.contacts.rightHandPlanted;
-    const curHandX =
-      lPlanted && rPlanted
-        ? (vectors.vLHd.x + vectors.vRHd.x) * 0.5
-        : lPlanted
-          ? vectors.vLHd.x
-          : vectors.vRHd.x;
+    const lW = frame.contacts.leftHandPlantWeight;
+    const rW = frame.contacts.rightHandPlantWeight;
+    const wSum = Math.max(1e-4, lW + rW);
+    const curHandX = (vectors.vLHd.x * lW + vectors.vRHd.x * rW) / wSum;
     const curHandY =
-      lPlanted && rPlanted
+      lW > 0.5 && rW > 0.5
         ? Math.min(vectors.vLHd.y, vectors.vRHd.y)
-        : lPlanted
-          ? vectors.vLHd.y
-          : vectors.vRHd.y;
-    const curHandZ =
-      lPlanted && rPlanted
-        ? (vectors.vLHd.z + vectors.vRHd.z) * 0.5
-        : lPlanted
-          ? vectors.vLHd.z
-          : vectors.vRHd.z;
+        : (vectors.vLHd.y * lW + vectors.vRHd.y * rW) / wSum;
+    const curHandZ = (vectors.vLHd.z * lW + vectors.vRHd.z * rW) / wSum;
     const anchorX =
-      lPlanted && rPlanted
-        ? (frame.contacts.leftHandTarget.x + frame.contacts.rightHandTarget.x) * 0.5
-        : lPlanted
-          ? frame.contacts.leftHandTarget.x
-          : frame.contacts.rightHandTarget.x;
+      (frame.contacts.leftHandTarget.x * lW + frame.contacts.rightHandTarget.x * rW) / wSum;
     const anchorZ =
-      lPlanted && rPlanted
-        ? (frame.contacts.leftHandTarget.z + frame.contacts.rightHandTarget.z) * 0.5
-        : lPlanted
-          ? frame.contacts.leftHandTarget.z
-          : frame.contacts.rightHandTarget.z;
+      (frame.contacts.leftHandTarget.z * lW + frame.contacts.rightHandTarget.z * rW) / wSum;
     rootGroup.position.set(anchorX - curHandX, HAND_FLOOR_CONTACT_Y - curHandY, anchorZ - curHandZ);
     rootGroup.updateMatrixWorld(true);
 
