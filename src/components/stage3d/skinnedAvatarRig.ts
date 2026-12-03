@@ -1,8 +1,8 @@
 /**
- * Skinned 3D human trainer avatar rig (`public/models/trainer-male.glb`, ADR-0008).
- * Loads the Mixamo-named GLB lazily, retargets `RigPose3D` onto its humanoid skeleton
- * at 60 FPS with zero per-frame allocations, supports upward-only clavicle sharing,
- * posture-aware grounding, flat floor palms, 2-pose hands, and live prop sockets.
+ * Skinned 3D human trainer avatar rig (`public/models/trainer-male.glb`, Phase 9 / ADR-0008).
+ * Loads the Mixamo-named GLB lazily, retargets `RigPose3D` using explicit ContactMode
+ * contracts, avatar-length-aware 2-bone IK, clamped forearm supination, universal
+ * floor-clipping prevention, 2-pose hands, and live prop sockets at 60 FPS.
  */
 
 import {
@@ -19,12 +19,15 @@ import {
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { AnimationId } from '../../domain/schema';
 import {
+  computeForearmTwistRad,
   computeRetargetFrame,
+  solveAvatarLimbIK,
   type HandGripPose,
   type RigPose3D,
   type Vec3,
 } from '../../engine/kinematics3d';
 import type { MannequinVectors } from './mannequinRig';
+import { applyContactGrounding } from './skinnedAvatarGrounding';
 import {
   basisToQuat,
   bindAvatarSkeleton,
@@ -45,37 +48,12 @@ export interface SkinnedAvatarRig {
 
 const FINGER_CURL_RAD = 1.05;
 
-export function createSkinnedAvatarRig(
-  scene: Scene,
-  options: {
-    initialVisible: boolean;
-    onReady?: () => void;
-    onError?: () => void;
-  },
-): SkinnedAvatarRig {
-  const rootGroup = new Group();
-  rootGroup.visible = false;
-  scene.add(rootGroup);
-
-  const vectors: MannequinVectors = {
-    vLHd: new Vector3(),
-    vRHd: new Vector3(),
-    vLKn: new Vector3(),
-    vRKn: new Vector3(),
-    vLAn: new Vector3(),
-    vRAn: new Vector3(),
-    vLTo: new Vector3(),
-    vRTo: new Vector3(),
-  };
-
-  let ready = false;
-  let disposed = false;
-  let desiredVisible = options.initialVisible;
-  let loadedModel: Object3D | null = null;
-  let skel: BoundSkeleton | null = null;
-
-  const restMap = new Map<Bone, BoneRestData>();
-
+export function createAvatarPoseApplier(
+  rootGroup: Group,
+  skel: BoundSkeleton,
+  restMap: Map<Bone, BoneRestData>,
+  vectors: MannequinVectors,
+): (pose: RigPose3D, animationType: AnimationId) => void {
   // Reusable scratch math objects (zero per-frame allocations)
   const tmpMat = new Matrix4();
   const tmpVx = new Vector3();
@@ -89,6 +67,8 @@ export function createSkinnedAvatarRig(
   const tmpDeltaWorldQ = new Quaternion();
   const tmpDesiredWorldQ = new Quaternion();
   const tmpTargetBasisQ = new Quaternion();
+  const tmpChestQ = new Quaternion();
+  const tmpHeadQ = new Quaternion();
   const tmpChestDeltaQ = new Quaternion();
   const tmpHeadDeltaQ = new Quaternion();
   const tmpIdentityQ = new Quaternion();
@@ -147,6 +127,80 @@ export function createSkinnedAvatarRig(
     bone.updateMatrixWorld(true);
   };
 
+  /** Apply a clamped axial supination/pronation twist around a forearm's world axis. */
+  const applyForearmSupination = (
+    foreArm: Bone | null,
+    forearmDir: Vec3,
+    targetAxis: Vec3,
+  ): void => {
+    if (!foreArm) return;
+    foreArm.getWorldQuaternion(tmpCurrentWorldQ);
+    tmpVx.set(0, 0, 1).applyQuaternion(tmpCurrentWorldQ);
+    const twistRad = computeForearmTwistRad(
+      forearmDir,
+      { x: tmpVx.x, y: tmpVx.y, z: tmpVx.z },
+      targetAxis,
+      0.95,
+    );
+    if (Math.abs(twistRad) < 0.02) return;
+    tmpDir.set(forearmDir.x, forearmDir.y, forearmDir.z).normalize();
+    tmpDeltaWorldQ.setFromAxisAngle(tmpDir, twistRad * 0.65);
+    tmpDesiredWorldQ.copy(tmpDeltaWorldQ).multiply(tmpCurrentWorldQ);
+    if (foreArm.parent) {
+      foreArm.parent.getWorldQuaternion(tmpParentWorldQ);
+      tmpParentWorldInvQ.copy(tmpParentWorldQ).invert();
+      foreArm.quaternion.copy(tmpParentWorldInvQ).multiply(tmpDesiredWorldQ);
+    } else {
+      foreArm.quaternion.copy(tmpDesiredWorldQ);
+    }
+    foreArm.updateMatrixWorld(true);
+  };
+
+  /**
+   * Solve 2-bone IK with the avatar's measured arm lengths and smoothly blend with FK
+   * via `plantWeight` (0..1) so lifting/landing hands never teleport.
+   */
+  const solvePlantedArmIK = (
+    upperBone: Bone | null,
+    lowerBone: Bone | null,
+    targetWorld: Vec3,
+    len1: number,
+    len2: number,
+    poleDir: Vec3,
+    fkUpper: Vec3,
+    fkLower: Vec3,
+    plantWeight: number,
+  ): void => {
+    if (!upperBone || !lowerBone) return;
+    upperBone.getWorldPosition(tmpLocalPos);
+    const solved = solveAvatarLimbIK(
+      { x: tmpLocalPos.x, y: tmpLocalPos.y, z: tmpLocalPos.z },
+      targetWorld,
+      len1,
+      len2,
+      poleDir,
+    );
+    const w = plantWeight;
+    const upperDir =
+      w >= 0.999
+        ? solved.upperDir
+        : {
+            x: fkUpper.x + (solved.upperDir.x - fkUpper.x) * w,
+            y: fkUpper.y + (solved.upperDir.y - fkUpper.y) * w,
+            z: fkUpper.z + (solved.upperDir.z - fkUpper.z) * w,
+          };
+    const lowerDir =
+      w >= 0.999
+        ? solved.lowerDir
+        : {
+            x: fkLower.x + (solved.lowerDir.x - fkLower.x) * w,
+            y: fkLower.y + (solved.lowerDir.y - fkLower.y) * w,
+            z: fkLower.z + (solved.lowerDir.z - fkLower.z) * w,
+          };
+    alignBoneToWorldDir(upperBone, upperDir);
+    alignBoneToWorldDir(lowerBone, lowerDir);
+  };
+
   /**
    * Share ~28% of UPWARD upper-arm elevation with the clavicle (`LeftShoulder`/`RightShoulder`).
    * Never depress clavicles downward when arms hang at rest (prevents arms clipping into hips/torso).
@@ -164,7 +218,9 @@ export function createSkinnedAvatarRig(
 
     const elevation =
       targetArmDir.x * chestUp.x + targetArmDir.y * chestUp.y + targetArmDir.z * chestUp.z;
-    if (elevation <= -0.35) {
+    const clavWeight =
+      elevation <= -0.4 ? 0 : elevation >= 0.2 ? 0.28 : 0.28 * ((elevation + 0.4) / 0.6);
+    if (clavWeight <= 0.001) {
       clavicle.quaternion.copy(clavRest.restLocalQuat);
       clavicle.updateMatrixWorld(true);
       return;
@@ -182,7 +238,7 @@ export function createSkinnedAvatarRig(
     tmpDir.set(targetArmDir.x, targetArmDir.y, targetArmDir.z).normalize();
 
     tmpDeltaWorldQ.setFromUnitVectors(tmpCurDir, tmpDir);
-    tmpDeltaWorldQ.slerp(tmpIdentityQ, 0.72);
+    tmpDeltaWorldQ.slerp(tmpIdentityQ, 1 - clavWeight);
     tmpDesiredWorldQ.copy(tmpDeltaWorldQ).multiply(tmpCurrentWorldQ);
     tmpParentWorldInvQ.copy(tmpParentWorldQ).invert();
     clavicle.quaternion.copy(tmpParentWorldInvQ).multiply(tmpDesiredWorldQ);
@@ -211,6 +267,153 @@ export function createSkinnedAvatarRig(
       }
     }
   };
+
+  return function applyPose(pose: RigPose3D, animationType: AnimationId): void {
+    if (!skel.hips) return;
+
+    const frame = computeRetargetFrame(pose, animationType, skel.boneLengths);
+    rootGroup.position.set(0, 0, 0);
+    rootGroup.quaternion.identity();
+    rootGroup.updateMatrixWorld(true);
+
+    // 1. Position & orient pelvis
+    const pelvisQ = basisToQuat(frame.pelvisBasis, tmpTargetBasisQ, tmpMat, tmpVx, tmpVy, tmpVz);
+    if (skel.hips.parent) {
+      skel.hips.parent.updateWorldMatrix(true, false);
+      tmpLocalPos.set(frame.pelvisPosition.x, frame.pelvisPosition.y, frame.pelvisPosition.z);
+      skel.hips.parent.worldToLocal(tmpLocalPos);
+      skel.hips.position.copy(tmpLocalPos);
+    } else {
+      skel.hips.position.set(
+        frame.pelvisPosition.x,
+        frame.pelvisPosition.y,
+        frame.pelvisPosition.z,
+      );
+    }
+    applyWorldDeltaToBone(skel.hips, pelvisQ);
+
+    // 2. Upper-torso twist/lean across Spine1 & Spine2
+    const chestQ = basisToQuat(frame.chestBasis, tmpChestQ, tmpMat, tmpVx, tmpVy, tmpVz);
+    tmpChestDeltaQ.copy(pelvisQ).invert().premultiply(chestQ);
+    if (skel.spine1) {
+      tmpDeltaWorldQ.copy(tmpIdentityQ).slerp(tmpChestDeltaQ, 0.4);
+      applyWorldDeltaToBone(skel.spine1, tmpDeltaWorldQ);
+    }
+    if (skel.spine2) {
+      tmpDeltaWorldQ.copy(tmpIdentityQ).slerp(tmpChestDeltaQ, 0.6);
+      applyWorldDeltaToBone(skel.spine2, tmpDeltaWorldQ);
+    }
+
+    // 3. Neck & head gaze
+    const headQ = basisToQuat(frame.headBasis, tmpHeadQ, tmpMat, tmpVx, tmpVy, tmpVz);
+    tmpHeadDeltaQ.copy(chestQ).invert().premultiply(headQ);
+    if (skel.neck) {
+      tmpDeltaWorldQ.copy(tmpIdentityQ).slerp(tmpHeadDeltaQ, 0.35);
+      applyWorldDeltaToBone(skel.neck, tmpDeltaWorldQ);
+    }
+    if (skel.head) {
+      tmpDeltaWorldQ.copy(tmpIdentityQ).slerp(tmpHeadDeltaQ, 0.65);
+      applyWorldDeltaToBone(skel.head, tmpDeltaWorldQ);
+    }
+
+    // 4. Arms with upward-only clavicle sharing, smooth IK/FK blend & forearm supination
+    const poseArmSide = (isLeft: boolean, postGroundOnly = false) => {
+      if (!skel) return;
+      const clav = isLeft ? skel.leftShoulder : skel.rightShoulder;
+      const upper = isLeft ? skel.leftArm : skel.rightArm;
+      const lower = isLeft ? skel.leftForeArm : skel.rightForeArm;
+      const fkUpper = isLeft ? frame.limbDirs.leftUpperArm : frame.limbDirs.rightUpperArm;
+      const fkLower = isLeft ? frame.limbDirs.leftForearm : frame.limbDirs.rightForearm;
+      const planted = isLeft ? frame.contacts.leftHandPlanted : frame.contacts.rightHandPlanted;
+      const weight = isLeft
+        ? frame.contacts.leftHandPlantWeight
+        : frame.contacts.rightHandPlantWeight;
+      const target = isLeft ? frame.contacts.leftHandTarget : frame.contacts.rightHandTarget;
+      const len1 = isLeft ? skel.boneLengths.leftUpperArm : skel.boneLengths.rightUpperArm;
+      const len2 = isLeft ? skel.boneLengths.leftForearm : skel.boneLengths.rightForearm;
+      const pole = isLeft ? frame.limbPoles.leftArm : frame.limbPoles.rightArm;
+      const dbAxis = isLeft ? frame.leftDumbbellAxis : frame.rightDumbbellAxis;
+
+      if (!postGroundOnly) alignClavicleForArm(clav, upper, fkUpper, frame.chestBasis.up);
+      if (planted) {
+        solvePlantedArmIK(upper, lower, target, len1, len2, pole, fkUpper, fkLower, weight);
+      } else if (!postGroundOnly) {
+        alignBoneToWorldDir(upper, fkUpper);
+        alignBoneToWorldDir(lower, fkLower);
+        if (frame.handGrip === 'closed-grip') applyForearmSupination(lower, fkLower, dbAxis);
+      }
+    };
+    poseArmSide(true);
+    poseArmSide(false);
+
+    // 5. Legs & flat-sole feet
+    alignBoneToWorldDir(skel.leftUpLeg, frame.limbDirs.leftThigh);
+    alignBoneToWorldDir(skel.leftKnee, frame.limbDirs.leftShin);
+    alignBoneToWorldDir(skel.leftAnkle, frame.limbDirs.leftFoot, 0.75);
+
+    alignBoneToWorldDir(skel.rightUpLeg, frame.limbDirs.rightThigh);
+    alignBoneToWorldDir(skel.rightKnee, frame.limbDirs.rightShin);
+    alignBoneToWorldDir(skel.rightAnkle, frame.limbDirs.rightFoot, 0.75);
+
+    // 6. 2-pose hand grip + smoothly blended flat-palm contact on floor-supported hands
+    applyFingerPose(frame.handGrip);
+    const floorFwd = { x: frame.chestBasis.up.x, y: 0, z: frame.chestBasis.up.z };
+    const applyWrist = (hand: Bone | null, w: number) => {
+      if (!hand) return;
+      if (w > 0.01) alignBoneToWorldDir(hand, floorFwd, 0.85 * w);
+      else {
+        const rest = restMap.get(hand);
+        if (rest) hand.quaternion.copy(rest.restLocalQuat);
+      }
+    };
+    applyWrist(skel.leftHand, frame.contacts.leftHandPlantWeight);
+    applyWrist(skel.rightHand, frame.contacts.rightHandPlantWeight);
+
+    rootGroup.updateMatrixWorld(true);
+
+    // 7. Explicit ContactMode grounding + universal floor-clipping guard + final planted-hand IK lock
+    applyContactGrounding(rootGroup, skel, pose, frame, vectors, {
+      tmpVx,
+      tmpLocalPos,
+      tmpDeltaWorldQ,
+    });
+    poseArmSide(true, true);
+    poseArmSide(false, true);
+
+    // 8. Sync live world palm/knee/ankle/toe vectors for propsRig
+    syncPropVectors(vectors, skel, pose, frame);
+  };
+}
+
+export function createSkinnedAvatarRig(
+  scene: Scene,
+  options: {
+    initialVisible: boolean;
+    onReady?: () => void;
+    onError?: () => void;
+  },
+): SkinnedAvatarRig {
+  const rootGroup = new Group();
+  rootGroup.visible = false;
+  scene.add(rootGroup);
+
+  const vectors: MannequinVectors = {
+    vLHd: new Vector3(),
+    vRHd: new Vector3(),
+    vLKn: new Vector3(),
+    vRKn: new Vector3(),
+    vLAn: new Vector3(),
+    vRAn: new Vector3(),
+    vLTo: new Vector3(),
+    vRTo: new Vector3(),
+  };
+
+  let ready = false;
+  let disposed = false;
+  let desiredVisible = options.initialVisible;
+  let loadedModel: Object3D | null = null;
+  let applyPoseFn: ((pose: RigPose3D, animationType: AnimationId) => void) | null = null;
+  const restMap = new Map<Bone, BoneRestData>();
 
   fetchTrainerGlbBuffer()
     .then((buffer) => {
@@ -241,7 +444,8 @@ export function createSkinnedAvatarRig(
             rootGroup.add(model);
             rootGroup.updateMatrixWorld(true);
 
-            skel = bindAvatarSkeleton(model, rootGroup, restMap);
+            const skel = bindAvatarSkeleton(model, rootGroup, restMap);
+            applyPoseFn = createAvatarPoseApplier(rootGroup, skel, restMap, vectors);
             loadedModel = model;
             ready = true;
             rootGroup.visible = desiredVisible;
@@ -263,177 +467,14 @@ export function createSkinnedAvatarRig(
       rootGroup.visible = ready && visible;
     },
     applyPose(pose: RigPose3D, animationType: AnimationId) {
-      if (!ready || !skel?.hips) return;
-
-      const frame = computeRetargetFrame(pose, animationType);
-      rootGroup.position.set(0, 0, 0);
-      rootGroup.quaternion.identity();
-      rootGroup.updateMatrixWorld(true);
-
-      // 1. Position & orient pelvis
-      const pelvisQ = basisToQuat(frame.pelvisBasis, tmpTargetBasisQ, tmpMat, tmpVx, tmpVy, tmpVz);
-      if (skel.hips.parent) {
-        skel.hips.parent.updateWorldMatrix(true, false);
-        tmpLocalPos.set(frame.pelvisPosition.x, frame.pelvisPosition.y, frame.pelvisPosition.z);
-        skel.hips.parent.worldToLocal(tmpLocalPos);
-        skel.hips.position.copy(tmpLocalPos);
-      } else {
-        skel.hips.position.set(
-          frame.pelvisPosition.x,
-          frame.pelvisPosition.y,
-          frame.pelvisPosition.z,
-        );
-      }
-      applyWorldDeltaToBone(skel.hips, pelvisQ);
-
-      // 2. Upper-torso twist/lean across Spine1 & Spine2
-      const chestQ = basisToQuat(frame.chestBasis, tmpDesiredWorldQ, tmpMat, tmpVx, tmpVy, tmpVz);
-      tmpChestDeltaQ.copy(pelvisQ).invert().premultiply(chestQ);
-      if (skel.spine1) {
-        tmpDeltaWorldQ.copy(tmpIdentityQ).slerp(tmpChestDeltaQ, 0.4);
-        applyWorldDeltaToBone(skel.spine1, tmpDeltaWorldQ);
-      }
-      if (skel.spine2) {
-        tmpDeltaWorldQ.copy(tmpIdentityQ).slerp(tmpChestDeltaQ, 0.6);
-        applyWorldDeltaToBone(skel.spine2, tmpDeltaWorldQ);
-      }
-
-      // 3. Neck & head gaze
-      const headQ = basisToQuat(frame.headBasis, tmpDesiredWorldQ, tmpMat, tmpVx, tmpVy, tmpVz);
-      tmpHeadDeltaQ.copy(chestQ).invert().premultiply(headQ);
-      if (skel.neck) {
-        tmpDeltaWorldQ.copy(tmpIdentityQ).slerp(tmpHeadDeltaQ, 0.35);
-        applyWorldDeltaToBone(skel.neck, tmpDeltaWorldQ);
-      }
-      if (skel.head) {
-        tmpDeltaWorldQ.copy(tmpIdentityQ).slerp(tmpHeadDeltaQ, 0.65);
-        applyWorldDeltaToBone(skel.head, tmpDeltaWorldQ);
-      }
-
-      // 4. Arms with upward-only clavicle sharing & torso/head clearance
-      alignClavicleForArm(
-        skel.leftShoulder,
-        skel.leftArm,
-        frame.limbDirs.leftUpperArm,
-        frame.chestBasis.up,
-      );
-      alignBoneToWorldDir(skel.leftArm, frame.limbDirs.leftUpperArm);
-      alignBoneToWorldDir(skel.leftForeArm, frame.limbDirs.leftForearm);
-
-      alignClavicleForArm(
-        skel.rightShoulder,
-        skel.rightArm,
-        frame.limbDirs.rightUpperArm,
-        frame.chestBasis.up,
-      );
-      alignBoneToWorldDir(skel.rightArm, frame.limbDirs.rightUpperArm);
-      alignBoneToWorldDir(skel.rightForeArm, frame.limbDirs.rightForearm);
-
-      // 5. Legs & flat-sole feet
-      alignBoneToWorldDir(skel.leftUpLeg, frame.limbDirs.leftThigh);
-      alignBoneToWorldDir(skel.leftKnee, frame.limbDirs.leftShin);
-      alignBoneToWorldDir(skel.leftAnkle, frame.limbDirs.leftFoot, 0.75);
-
-      alignBoneToWorldDir(skel.rightUpLeg, frame.limbDirs.rightThigh);
-      alignBoneToWorldDir(skel.rightKnee, frame.limbDirs.rightShin);
-      alignBoneToWorldDir(skel.rightAnkle, frame.limbDirs.rightFoot, 0.75);
-
-      // 6. 2-pose hand grip + flat-palm contact on prone push-ups & planks
-      applyFingerPose(frame.handGrip);
-      if (frame.isProneHandsOnFloor && skel.leftHand && skel.rightHand) {
-        const floorFwd = { x: frame.chestBasis.up.x, y: 0, z: frame.chestBasis.up.z };
-        alignBoneToWorldDir(skel.leftHand, floorFwd, 0.85);
-        alignBoneToWorldDir(skel.rightHand, floorFwd, 0.85);
-      } else {
-        if (skel.leftHand) {
-          const rest = restMap.get(skel.leftHand);
-          if (rest) skel.leftHand.quaternion.copy(rest.restLocalQuat);
-        }
-        if (skel.rightHand) {
-          const rest = restMap.get(skel.rightHand);
-          if (rest) skel.rightHand.quaternion.copy(rest.restLocalQuat);
-        }
-      }
-
-      rootGroup.updateMatrixWorld(true);
-
-      // 7. Posture-aware grounding:
-      // - Standing (including deep RDL/row hinges): pin ankle midpoint in X/Z + sole flush in Y (zero sliding!)
-      // - Prone hands-on-floor (push-ups/planks): ground palms directly onto mat (y = 0.025)
-      if (
-        frame.isStandingUpright &&
-        skel.leftToe &&
-        skel.rightToe &&
-        skel.leftAnkle &&
-        skel.rightAnkle
-      ) {
-        skel.leftAnkle.getWorldPosition(vectors.vLAn);
-        skel.rightAnkle.getWorldPosition(vectors.vRAn);
-        const curMidX = (vectors.vLAn.x + vectors.vRAn.x) * 0.5;
-        const curMidZ = (vectors.vLAn.z + vectors.vRAn.z) * 0.5;
-        const targetMidX = (pose.leftLeg.ankle.x + pose.rightLeg.ankle.x) * 0.5;
-        const targetMidZ = (pose.leftLeg.ankle.z + pose.rightLeg.ankle.z) * 0.5;
-        rootGroup.position.x += targetMidX - curMidX;
-        rootGroup.position.z += targetMidZ - curMidZ;
-
-        skel.leftToe.getWorldPosition(vectors.vLTo);
-        skel.rightToe.getWorldPosition(vectors.vRTo);
-        const currentLowestSoleY = Math.min(vectors.vLTo.y, vectors.vRTo.y) - skel.restSoleOffsetY;
-        const targetLowestY = Math.max(0, frame.lowestSupportY);
-        if (Math.abs(currentLowestSoleY - targetLowestY) < 0.3) {
-          rootGroup.position.y += targetLowestY - currentLowestSoleY;
-        }
-        rootGroup.updateMatrixWorld(true);
-      } else if (
-        frame.isProneHandsOnFloor &&
-        skel.leftHand &&
-        skel.rightHand &&
-        skel.leftToe &&
-        skel.rightToe
-      ) {
-        // 1. Anchor hands strictly at target hand midpoint in X, Y, Z (hands never slide or float)
-        skel.leftHand.getWorldPosition(vectors.vLHd);
-        skel.rightHand.getWorldPosition(vectors.vRHd);
-        const curHandX = (vectors.vLHd.x + vectors.vRHd.x) * 0.5;
-        const curHandY = Math.min(vectors.vLHd.y, vectors.vRHd.y);
-        const curHandZ = (vectors.vLHd.z + vectors.vRHd.z) * 0.5;
-        const anchorX = (pose.leftArm.hand.x + pose.rightArm.hand.x) * 0.5;
-        const anchorY = 0.028;
-        const anchorZ = (pose.leftArm.hand.z + pose.rightArm.hand.z) * 0.5;
-        rootGroup.position.set(anchorX - curHandX, anchorY - curHandY, anchorZ - curHandZ);
-        rootGroup.updateMatrixWorld(true);
-
-        // 2. Pivot gently around the anchored hands so toes rest cleanly ON TOP of the mat (never through floor)
-        skel.leftToe.getWorldPosition(vectors.vLTo);
-        skel.rightToe.getWorldPosition(vectors.vRTo);
-        const curToeX = (vectors.vLTo.x + vectors.vRTo.x) * 0.5;
-        const curToeY = Math.min(vectors.vLTo.y, vectors.vRTo.y);
-        const curToeZ = (vectors.vLTo.z + vectors.vRTo.z) * 0.5;
-        const vx = curToeX - anchorX;
-        const vz = curToeZ - anchorZ;
-        const horizLen = Math.hypot(vx, vz);
-        const targetToeY = Math.max(0.042, skel.restSoleOffsetY + 0.012);
-        const dy = targetToeY - curToeY;
-        if (horizLen > 0.45 && Math.abs(dy) > 0.004 && Math.abs(dy) < 0.45) {
-          tmpVx.set(-vz / horizLen, 0, vx / horizLen).normalize();
-          const sinA = Math.max(-0.45, Math.min(0.45, dy / horizLen));
-          const angle = Math.asin(sinA);
-          tmpDeltaWorldQ.setFromAxisAngle(tmpVx, angle);
-          tmpLocalPos.set(anchorX, anchorY, anchorZ);
-          rootGroup.quaternion.copy(tmpDeltaWorldQ);
-          rootGroup.position.sub(tmpLocalPos).applyQuaternion(tmpDeltaWorldQ).add(tmpLocalPos);
-          rootGroup.updateMatrixWorld(true);
-        }
-      }
-
-      // 8. Sync live world palm/knee/ankle/toe vectors for propsRig
-      syncPropVectors(vectors, skel, pose, frame);
+      if (!ready || !applyPoseFn) return;
+      applyPoseFn(pose, animationType);
     },
     vectors,
     dispose() {
       disposed = true;
       ready = false;
-      skel = null;
+      applyPoseFn = null;
       if (loadedModel) {
         disposeObjectTree(loadedModel);
         rootGroup.remove(loadedModel);
