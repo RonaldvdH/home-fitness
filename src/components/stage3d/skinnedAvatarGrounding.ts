@@ -46,6 +46,13 @@ export interface GroundingScratch {
   tmpDeltaWorldQ: Quaternion;
 }
 
+function footPinWeight(ankleY: number): number {
+  if (ankleY <= 0.055) return 1;
+  if (ankleY >= 0.095) return 0.05;
+  const t = (0.095 - ankleY) / (0.095 - 0.055);
+  return 0.05 + 0.95 * t * t * (3 - 2 * t);
+}
+
 /**
  * Apply explicit ContactMode root grounding (standing ankle pin, prone hand-anchor +
  * toe-pivot, or mat-resting flush alignment) followed by a universal floor-clipping clamp.
@@ -69,12 +76,15 @@ export function applyContactGrounding(
   ) {
     skel.leftAnkle.getWorldPosition(vectors.vLAn);
     skel.rightAnkle.getWorldPosition(vectors.vRAn);
-    const curMidX = (vectors.vLAn.x + vectors.vRAn.x) * 0.5;
-    const curMidZ = (vectors.vLAn.z + vectors.vRAn.z) * 0.5;
-    const targetMidX = (pose.leftLeg.ankle.x + pose.rightLeg.ankle.x) * 0.5;
-    const targetMidZ = (pose.leftLeg.ankle.z + pose.rightLeg.ankle.z) * 0.5;
-    rootGroup.position.x += targetMidX - curMidX;
-    rootGroup.position.z += targetMidZ - curMidZ;
+    const lW = footPinWeight(pose.leftLeg.ankle.y);
+    const rW = footPinWeight(pose.rightLeg.ankle.y);
+    const wSum = lW + rW;
+    const curPinX = (vectors.vLAn.x * lW + vectors.vRAn.x * rW) / wSum;
+    const curPinZ = (vectors.vLAn.z * lW + vectors.vRAn.z * rW) / wSum;
+    const targetPinX = (pose.leftLeg.ankle.x * lW + pose.rightLeg.ankle.x * rW) / wSum;
+    const targetPinZ = (pose.leftLeg.ankle.z * lW + pose.rightLeg.ankle.z * rW) / wSum;
+    rootGroup.position.x += targetPinX - curPinX;
+    rootGroup.position.z += targetPinZ - curPinZ;
 
     skel.leftToe.getWorldPosition(vectors.vLTo);
     skel.rightToe.getWorldPosition(vectors.vRTo);

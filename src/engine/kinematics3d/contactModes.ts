@@ -192,9 +192,17 @@ export function computeForearmTwistRad(
   if (len3(curProj) < 1e-3 || len3(desProj) < 1e-3) return 0;
 
   const curU = normalize3(curProj, v3(1, 0, 0));
-  const desU = normalize3(desProj, curU);
+  let desU = normalize3(desProj, curU);
+  const rawDot = dot3(curU, desU);
+  // Dumbbell bars are symmetric end-to-end; pick nearest hemisphere and fade smoothly to 0
+  // near the +-90 deg boundary (|rawDot| -> 0) so crossing perpendicular never snaps.
+  if (rawDot < 0) {
+    desU = scale3(desU, -1);
+  }
+  const absDot = Math.abs(rawDot);
+  const boundaryFade = absDot <= 0.15 ? 0 : absDot >= 0.55 ? 1 : (absDot - 0.15) / 0.4;
   const cosA = Math.max(-1, Math.min(1, dot3(curU, desU)));
   const sinA = dot3(cross3(curU, desU), axis);
-  const angle = Math.atan2(sinA, cosA);
+  const angle = Math.atan2(sinA, cosA) * boundaryFade;
   return Math.max(-maxTwistRad, Math.min(maxTwistRad, angle));
 }

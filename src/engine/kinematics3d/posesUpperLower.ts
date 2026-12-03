@@ -197,8 +197,8 @@ export const UPPER_LOWER_3D_ANIMATIONS: Partial<Record<AnimationId, Animation3DD
     cameraPreset: 'three-quarter',
     computePose: (p) => {
       // Both hands hold one overhead dumbbell behind the head and extend straight up.
-      const lHand = v3(0.06, lerp(1.37, 1.82, p), lerp(-0.16, 0.02, p));
-      const rHand = v3(-0.06, lerp(1.37, 1.82, p), lerp(-0.16, 0.02, p));
+      const lHand = v3(0.06, lerp(1.44, 1.82, p), lerp(-0.16, 0.02, p));
+      const rHand = v3(-0.06, lerp(1.44, 1.82, p), lerp(-0.16, 0.02, p));
       return buildStandingFrontPose({
         leftHand: lHand,
         rightHand: rHand,
@@ -291,13 +291,14 @@ export const UPPER_LOWER_3D_ANIMATIONS: Partial<Record<AnimationId, Animation3DD
     id: 'reverse-lunge',
     cameraPreset: 'three-quarter',
     computePose: (p) => {
-      const pelvis = v3(lerp(0.02, -0.08, p), lerp(0.85, 0.52, p), 0);
-      const chest = v3(pelvis.x + lerp(0, 0.06, p), pelvis.y + 0.455, 0);
+      const pelvis = v3(lerp(0.12, -0.06, p), lerp(0.85, 0.54, p), 0);
+      const chest = v3(pelvis.x + lerp(0, 0.05, p), pelvis.y + 0.455, 0);
       const head = v3(chest.x + 0.02, chest.y + RIG_DIMENSIONS.neckHeadOffset, 0);
       const f = buildSideFrame(pelvis, chest, head, v3(1, 0, 0));
 
-      const frontAnkle = v3(lerp(0.08, 0.3, p), RIG_DIMENSIONS.footSoleY, 0.12);
-      const backAnkle = v3(lerp(-0.04, -0.52, p), lerp(RIG_DIMENSIONS.footSoleY, 0.1, p), -0.12);
+      // Front foot stays firmly planted on the mat; only the back foot steps cleanly behind.
+      const frontAnkle = v3(0.16, RIG_DIMENSIONS.footSoleY, 0.12);
+      const backAnkle = v3(lerp(0.06, -0.46, p), lerp(RIG_DIMENSIONS.footSoleY, 0.1, p), -0.12);
       const handY = Math.max(0.24, chest.y - 0.48);
 
       return {

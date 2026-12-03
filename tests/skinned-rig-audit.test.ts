@@ -1,0 +1,228 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { Bone, Group, Object3D, Quaternion, Vector3 } from 'three';
+import { describe, expect, it } from 'vitest';
+import type { MannequinVectors } from '../src/components/stage3d/mannequinRig';
+import { computeMinAvatarSurfaceY } from '../src/components/stage3d/skinnedAvatarGrounding';
+import {
+  bindAvatarSkeleton,
+  type BoneRestData,
+} from '../src/components/stage3d/skinnedAvatarLoader';
+import { createAvatarPoseApplier } from '../src/components/stage3d/skinnedAvatarRig';
+import {
+  ALL_3D_ANIMATION_IDS,
+  ANIMATION_CONTACT_MODES,
+  computeAnimation3DFrame,
+} from '../src/engine/kinematics3d';
+
+interface GltfNodeJson {
+  name?: string;
+  children?: number[];
+  translation?: [number, number, number];
+  rotation?: [number, number, number, number];
+  scale?: [number, number, number];
+}
+
+interface GltfJson {
+  nodes: GltfNodeJson[];
+  skins: Array<{ joints: number[] }>;
+  scenes: Array<{ nodes: number[] }>;
+}
+
+/**
+ * Parse the exact production Three.js Bone hierarchy directly from `public/models/trainer-male.glb`
+ * (zero image decoding needed) so Vitest audits the REAL production rig & grounding code.
+ */
+function loadRealTrainerSkeleton(): Group {
+  const glbPath = path.resolve(process.cwd(), 'public/models/trainer-male.glb');
+  const buf = fs.readFileSync(glbPath);
+  const jsonLen = buf.readUInt32LE(12);
+  const gltf = JSON.parse(buf.subarray(20, 20 + jsonLen).toString('utf8')) as GltfJson;
+
+  const jointSet = new Set<number>(gltf.skins[0]?.joints ?? []);
+  const objs: Object3D[] = gltf.nodes.map((node, idx) => {
+    const obj: Object3D = jointSet.has(idx) ? new Bone() : new Object3D();
+    obj.name = node.name ?? `node_${idx}`;
+    if (node.translation) obj.position.set(...node.translation);
+    if (node.rotation) obj.quaternion.set(...node.rotation);
+    if (node.scale) obj.scale.set(...node.scale);
+    return obj;
+  });
+
+  gltf.nodes.forEach((node, idx) => {
+    const parent = objs[idx];
+    if (!parent) return;
+    for (const childIdx of node.children ?? []) {
+      const child = objs[childIdx];
+      if (child) parent.add(child);
+    }
+  });
+
+  const model = new Group();
+  for (const rootIdx of gltf.scenes[0]?.nodes ?? []) {
+    const rootObj = objs[rootIdx];
+    if (rootObj) model.add(rootObj);
+  }
+  return model;
+}
+
+describe('Real Three.js Skinned Trainer Rig Audit (trainer-male.glb × 45 animations)', () => {
+  it('audits all 45 animations × 50 frames for teleports, snapping, floor-clipping & foot sliding', () => {
+    const rootGroup = new Group();
+    const model = loadRealTrainerSkeleton();
+    rootGroup.add(model);
+    rootGroup.updateMatrixWorld(true);
+
+    const restMap = new Map<Bone, BoneRestData>();
+    const skel = bindAvatarSkeleton(model, rootGroup, restMap);
+    const vectors: MannequinVectors = {
+      vLHd: new Vector3(),
+      vRHd: new Vector3(),
+      vLKn: new Vector3(),
+      vRKn: new Vector3(),
+      vLAn: new Vector3(),
+      vRAn: new Vector3(),
+      vLTo: new Vector3(),
+      vRTo: new Vector3(),
+    };
+    const applyPose = createAvatarPoseApplier(rootGroup, skel, restMap, vectors);
+    const tmp = new Vector3();
+
+    const trackedBones: Array<{ name: string; bone: Bone | null; maxStepM: number }> = [
+      { name: 'hips', bone: skel.hips, maxStepM: 0.08 },
+      { name: 'spine2', bone: skel.spine2, maxStepM: 0.08 },
+      { name: 'head', bone: skel.head, maxStepM: 0.09 },
+      { name: 'leftHand', bone: skel.leftHand, maxStepM: 0.16 },
+      { name: 'rightHand', bone: skel.rightHand, maxStepM: 0.16 },
+      { name: 'leftKnee', bone: skel.leftKnee, maxStepM: 0.12 },
+      { name: 'rightKnee', bone: skel.rightKnee, maxStepM: 0.12 },
+      { name: 'leftAnkle', bone: skel.leftAnkle, maxStepM: 0.12 },
+      { name: 'rightAnkle', bone: skel.rightAnkle, maxStepM: 0.12 },
+    ];
+
+    const rotationBones: Array<{ name: string; bone: Bone | null }> = [
+      { name: 'hips', bone: skel.hips },
+      { name: 'spine1', bone: skel.spine1 },
+      { name: 'spine2', bone: skel.spine2 },
+      { name: 'neck', bone: skel.neck },
+      { name: 'head', bone: skel.head },
+      { name: 'leftShoulder', bone: skel.leftShoulder },
+      { name: 'rightShoulder', bone: skel.rightShoulder },
+      { name: 'leftArm', bone: skel.leftArm },
+      { name: 'leftForeArm', bone: skel.leftForeArm },
+      { name: 'rightArm', bone: skel.rightArm },
+      { name: 'rightForeArm', bone: skel.rightForeArm },
+      { name: 'leftUpLeg', bone: skel.leftUpLeg },
+      { name: 'leftKnee', bone: skel.leftKnee },
+      { name: 'rightUpLeg', bone: skel.rightUpLeg },
+      { name: 'rightKnee', bone: skel.rightKnee },
+    ];
+
+    const issues: string[] = [];
+    const steps = 50;
+
+    for (const animationId of ALL_3D_ANIMATION_IDS) {
+      const mode = ANIMATION_CONTACT_MODES[animationId];
+      let prevPositions: Map<string, Vector3> | null = null;
+      let prevDeltas: Map<string, number> | null = null;
+      let prevQuats: Map<string, Quaternion> | null = null;
+      const leftToePositions: Vector3[] = [];
+      const rightToePositions: Vector3[] = [];
+      let leftGroundedFrames = 0;
+      let rightGroundedFrames = 0;
+
+      for (let i = 0; i <= steps; i++) {
+        const rawT = (i % steps) / steps;
+        const { pose } = computeAnimation3DFrame(animationId, rawT);
+        applyPose(pose, animationId);
+        rootGroup.updateMatrixWorld(true);
+
+        const tag = `${animationId}@${rawT.toFixed(2)}`;
+
+        // 1. Zero floor clipping
+        const minSurfY = computeMinAvatarSurfaceY(skel, tmp);
+        if (minSurfY < -0.015) {
+          issues.push(`${tag}: floor clipping (minSurfY=${minSurfY.toFixed(3)}m)`);
+        }
+
+        // 2. World-space bone rotation snap / flip check (catches quaternion aliasing, clavicle cutoffs & twist flips)
+        const curQuats = new Map<string, Quaternion>();
+        for (const { name, bone } of rotationBones) {
+          if (!bone) continue;
+          const q = new Quaternion();
+          bone.getWorldQuaternion(q);
+          curQuats.set(name, q);
+          const prevQ = prevQuats?.get(name);
+          if (prevQ) {
+            const angleRad = prevQ.angleTo(q);
+            if (angleRad > 0.85) {
+              issues.push(
+                `${tag}: ${name} rotation snapped ${((angleRad * 180) / Math.PI).toFixed(1)}deg`,
+              );
+            }
+          }
+        }
+        prevQuats = curQuats;
+
+        // 3. World-space bone acceleration / teleport spike check (allows fast smooth arcs like arm-circles, catches snaps)
+        const curPositions = new Map<string, Vector3>();
+        const curDeltas = new Map<string, number>();
+        for (const { name, bone } of trackedBones) {
+          if (!bone) continue;
+          const pos = new Vector3();
+          bone.getWorldPosition(pos);
+          curPositions.set(name, pos);
+          const prevPos = prevPositions?.get(name);
+          if (prevPos) {
+            const delta = pos.distanceTo(prevPos);
+            curDeltas.set(name, delta);
+            const prevDelta = prevDeltas?.get(name);
+            if (prevDelta !== undefined && Math.abs(delta - prevDelta) > 0.085) {
+              issues.push(
+                `${tag}: ${name} jerk/teleport spike (prev=${prevDelta.toFixed(3)}m -> cur=${delta.toFixed(3)}m)`,
+              );
+            }
+          }
+        }
+        prevPositions = curPositions;
+        prevDeltas = curDeltas;
+
+        // 4. Collect foot trajectories for planted-foot horizontal sliding check
+        if (mode === 'feet-planted' && skel.leftToe && skel.rightToe) {
+          const curL = new Vector3();
+          const curR = new Vector3();
+          skel.leftToe.getWorldPosition(curL);
+          skel.rightToe.getWorldPosition(curR);
+          leftToePositions.push(curL);
+          rightToePositions.push(curR);
+          if (pose.leftLeg.ankle.y <= 0.055) leftGroundedFrames++;
+          if (pose.rightLeg.ankle.y <= 0.055) rightGroundedFrames++;
+        }
+      }
+
+      // Any standing foot that stays planted across the whole rep must not slide horizontally > 7 cm
+      if (mode === 'feet-planted' && leftToePositions.length > 0) {
+        const leftOrigin = leftToePositions[0];
+        if (leftGroundedFrames >= steps && leftOrigin) {
+          const maxDrift = Math.max(
+            ...leftToePositions.map((p) => Math.hypot(p.x - leftOrigin.x, p.z - leftOrigin.z)),
+          );
+          if (maxDrift > 0.07) {
+            issues.push(`${animationId}: planted left foot slid ${maxDrift.toFixed(3)}m`);
+          }
+        }
+        const rightOrigin = rightToePositions[0];
+        if (rightGroundedFrames >= steps && rightOrigin) {
+          const maxDrift = Math.max(
+            ...rightToePositions.map((p) => Math.hypot(p.x - rightOrigin.x, p.z - rightOrigin.z)),
+          );
+          if (maxDrift > 0.07) {
+            issues.push(`${animationId}: planted right foot slid ${maxDrift.toFixed(3)}m`);
+          }
+        }
+      }
+    }
+
+    expect(issues, issues.slice(0, 25).join('\n')).toEqual([]);
+  });
+});

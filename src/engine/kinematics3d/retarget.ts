@@ -87,23 +87,30 @@ export interface RetargetFrame3D {
   legReachScale: number;
 }
 
+function smoothRamp(edge0: number, edge1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
 /**
  * Keep upper arms from clipping into the torso/hips when hanging at rest,
  * or into the head/ears during narrow overhead moves (e.g. overhead tricep extensions).
+ * Uses smooth ramps (zero binary cutoffs) so crossing the clearance zone never snaps arms.
  * `sideSign` is +1 for left arm (+chest.left), -1 for right arm (-chest.left).
  */
 function enforceArmClearance(armDir: Vec3, chest: Basis3D, sideSign: 1 | -1): Vec3 {
   const upComp = dot3(armDir, chest.up);
-  const fwdComp = dot3(armDir, chest.forward);
+  const fwdComp = Math.abs(dot3(armDir, chest.forward));
   const outComp = dot3(armDir, chest.left) * sideSign;
-  const minOut =
-    upComp < -0.45 && Math.abs(fwdComp) < 0.55
-      ? 0.24
-      : upComp > 0.72 && Math.abs(fwdComp) < 0.5
-        ? 0.26
-        : -1;
-  if (minOut > 0 && outComp < minOut) {
-    return normalize3(add3(armDir, scale3(chest.left, sideSign * (minOut - outComp))), armDir);
+
+  const downZone = smoothRamp(-0.3, -0.58, upComp) * smoothRamp(0.68, 0.42, fwdComp);
+  const upZone = smoothRamp(0.6, 0.82, upComp) * smoothRamp(0.62, 0.38, fwdComp);
+  const zoneWeight = Math.max(downZone, upZone);
+  const targetOut = downZone >= upZone ? 0.24 : 0.26;
+
+  if (zoneWeight > 0.001 && outComp < targetOut) {
+    const push = (targetOut - outComp) * zoneWeight;
+    return normalize3(add3(armDir, scale3(chest.left, sideSign * push)), armDir);
   }
   return armDir;
 }
