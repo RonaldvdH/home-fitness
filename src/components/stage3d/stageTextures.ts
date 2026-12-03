@@ -170,7 +170,8 @@ export function createGrassTexture(): CanvasTexture | null {
 }
 
 /**
- * Bright 512×256 blue sky dome texture with soft wispy clouds & warm morning sun halo.
+ * Bright 512×256 hilltop blue sky dome texture with expansive sky, soft wispy clouds,
+ * warm morning sun halo, and a subtle hazy distant mountain-valley horizon.
  */
 export function createSkyDomeTexture(): CanvasTexture | null {
   const w = 512;
@@ -179,29 +180,31 @@ export function createSkyDomeTexture(): CanvasTexture | null {
   const ctx = canvas?.getContext('2d');
   if (!canvas || !ctx) return null;
 
+  // Expansive blue sky down to a lower hilltop horizon (0.58)
   const grad = ctx.createLinearGradient(0, 0, 0, h);
-  grad.addColorStop(0.0, '#1d6ce0');
-  grad.addColorStop(0.22, '#3b9df5');
-  grad.addColorStop(0.42, '#8ec9fb');
-  grad.addColorStop(0.51, '#dbeffe');
-  grad.addColorStop(0.56, '#fef6dc');
-  grad.addColorStop(1.0, '#5a8a34');
+  grad.addColorStop(0.0, '#1a68db');
+  grad.addColorStop(0.24, '#389af2');
+  grad.addColorStop(0.46, '#8ac7fa');
+  grad.addColorStop(0.56, '#d9eefc');
+  grad.addColorStop(0.61, '#f3f7f4');
+  grad.addColorStop(0.68, '#7ea082');
+  grad.addColorStop(1.0, '#4d7c36');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
 
   // Warm morning sun glow halo
-  const sun = ctx.createRadialGradient(w * 0.24, h * 0.32, 4, w * 0.24, h * 0.32, 92);
-  sun.addColorStop(0, 'rgba(255, 253, 240, 0.9)');
-  sun.addColorStop(0.32, 'rgba(254, 243, 199, 0.38)');
+  const sun = ctx.createRadialGradient(w * 0.24, h * 0.34, 4, w * 0.24, h * 0.34, 96);
+  sun.addColorStop(0, 'rgba(255, 253, 240, 0.92)');
+  sun.addColorStop(0.32, 'rgba(254, 243, 199, 0.36)');
   sun.addColorStop(1, 'rgba(254, 243, 199, 0)');
   ctx.fillStyle = sun;
   ctx.fillRect(0, 0, w, h);
 
-  // Soft painterly clouds along the mid-sky band
+  // Soft painterly clouds across the open sky
   const rand = mulberry32(99173);
   for (let c = 0; c < 18; c += 1) {
     const cx = rand() * w;
-    const cy = h * (0.18 + rand() * 0.24);
+    const cy = h * (0.16 + rand() * 0.26);
     const puffs = 4 + Math.floor(rand() * 4);
     for (let p = 0; p < puffs; p += 1) {
       const px = cx + (p - puffs * 0.5) * (12 + rand() * 10);
@@ -209,7 +212,7 @@ export function createSkyDomeTexture(): CanvasTexture | null {
       const rx = 18 + rand() * 26;
       const ry = 7 + rand() * 9;
       const cloudGrad = ctx.createRadialGradient(px, py, 1, px, py, rx);
-      cloudGrad.addColorStop(0, 'rgba(255, 255, 255, 0.32)');
+      cloudGrad.addColorStop(0, 'rgba(255, 255, 255, 0.34)');
       cloudGrad.addColorStop(0.6, 'rgba(241, 248, 255, 0.14)');
       cloudGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
       ctx.fillStyle = cloudGrad;
@@ -222,6 +225,28 @@ export function createSkyDomeTexture(): CanvasTexture | null {
       ctx.restore();
     }
   }
+
+  // Subtle, low hazy distant mountain/valley silhouette right along the horizon (seamless wrap)
+  const drawRidge = (baseY: number, amp: number, color: string, phase: number) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    for (let x = 0; x <= w; x += 4) {
+      const a = (x / w) * Math.PI * 2;
+      const y =
+        baseY -
+        (Math.sin(a * 2 + phase) * 0.5 +
+          Math.sin(a * 3 - phase * 0.7) * 0.32 +
+          Math.cos(a * 5 + phase * 1.3) * 0.18) *
+          amp;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(w, h);
+    ctx.closePath();
+    ctx.fill();
+  };
+  drawRidge(h * 0.585, 7, 'rgba(138, 174, 194, 0.55)', 0.6);
+  drawRidge(h * 0.605, 5.5, 'rgba(108, 148, 142, 0.62)', 2.1);
 
   return finalizeTex(canvas, 1, 1, false);
 }

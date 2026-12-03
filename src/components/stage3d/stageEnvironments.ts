@@ -141,48 +141,6 @@ function buildTerracottaSnakePlant(tracker: ResourceTracker, leafTex: Texture | 
   return group;
 }
 
-function createHillRing(
-  tracker: ResourceTracker,
-  innerR: number,
-  outerR: number,
-  height: number,
-  colorHex: number,
-  phaseOffset: number,
-  ampScale: number,
-): Mesh {
-  const { trackGeo, trackMat } = tracker;
-  const hillGeo = trackGeo(new CylinderGeometry(innerR, outerR, height, 36, 1, true));
-  const posAttr = hillGeo.attributes.position;
-  if (posAttr) {
-    for (let i = 0; i < posAttr.count; i += 1) {
-      const y = posAttr.getY(i);
-      if (y > 0) {
-        const x = posAttr.getX(i);
-        const z = posAttr.getZ(i);
-        const ang = Math.atan2(z, x) + phaseOffset;
-        const wave =
-          (Math.sin(ang * 3) * 0.45 +
-            Math.cos(ang * 5 + 0.8) * 0.28 +
-            Math.sin(ang * 2 - 0.4) * 0.22) *
-          ampScale;
-        posAttr.setY(i, y + wave);
-      }
-    }
-    hillGeo.computeVertexNormals();
-  }
-  return new Mesh(
-    hillGeo,
-    trackMat(
-      new MeshStandardMaterial({
-        color: new Color(colorHex),
-        roughness: 0.96,
-        metalness: 0.0,
-        side: BackSide,
-      }),
-    ),
-  );
-}
-
 /**
  * Create the 3 switchable procedural 3D environments and attach them to `scene`.
  */
@@ -216,10 +174,10 @@ export function createStageEnvironments(
     const g = new Group();
     scene.add(g);
 
-    // Bright morning blue sky dome with soft clouds & warm sun glow
+    // Bright morning blue sky dome with expansive sky, soft clouds, sun glow & subtle distant ridge
     const skyTex = trackTex(createSkyDomeTexture());
     const skyDome = new Mesh(
-      trackGeo(new SphereGeometry(20, 24, 16)),
+      trackGeo(new SphereGeometry(22, 24, 16)),
       trackMat(
         new MeshBasicMaterial({
           ...(skyTex ? { map: skyTex } : {}),
@@ -231,10 +189,12 @@ export function createStageEnvironments(
     );
     g.add(skyDome);
 
-    // Rich sunlit textured grass lawn surrounding the wooden terrace
+    // Gentle sunlit hilltop grass mound sloping smoothly downward away from the deck,
+    // giving an elevated hilltop feel with wide-open blue sky behind the trainer.
     const grassTex = trackTex(createGrassTexture());
-    const grassPlane = new Mesh(
-      trackGeo(new CircleGeometry(19, 36)),
+    const hillCapRadius = 30;
+    const grassMound = new Mesh(
+      trackGeo(new SphereGeometry(hillCapRadius, 36, 16, 0, Math.PI * 2, 0, Math.PI * 0.24)),
       trackMat(
         new MeshStandardMaterial({
           ...(grassTex ? { map: grassTex } : {}),
@@ -244,18 +204,8 @@ export function createStageEnvironments(
         }),
       ),
     );
-    grassPlane.rotation.x = -Math.PI / 2;
-    grassPlane.position.y = -0.09;
-    g.add(grassPlane);
-
-    // Two layered distant rolling hill ridges (near emerald + far hazy blue-green)
-    const nearHills = createHillRing(tracker, 12.2, 14.2, 1.35, 0x55843b, 0.2, 0.9);
-    nearHills.position.y = 0.45;
-    g.add(nearHills);
-
-    const farHills = createHillRing(tracker, 15.8, 18.2, 2.35, 0x6b9468, 1.4, 1.35);
-    farHills.position.y = 0.95;
-    g.add(farHills);
+    grassMound.position.y = -hillCapRadius - 0.09;
+    g.add(grassMound);
 
     // Warm PBR cedar wooden terrace deck (top surface flush at y = -0.016, directly under mat)
     const cedarTex = trackTex(createWoodPlankTexture('cedar'));
