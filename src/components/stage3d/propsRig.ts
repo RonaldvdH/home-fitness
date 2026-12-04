@@ -107,6 +107,7 @@ export interface PropsRig {
   applyProps: (pose: RigPose3D, weightLabel: string | null, vectors: MannequinVectors) => void;
   setWeightLabel: (nextLabel: string) => void;
   setStageTheme: (theme: StageTheme) => void;
+  setAvatarStyle: (style: 'trainer' | 'mannequin') => void;
   rebuildMotionGuides: (nextAnim: AnimationId) => void;
   dispose: () => void;
 }
@@ -118,6 +119,7 @@ export function createPropsRig(
   initialWeightLabel: string | null,
   initialAnimation: AnimationId,
   initialStageTheme: StageTheme = 'terrace',
+  initialAvatarStyle: 'trainer' | 'mannequin' = 'trainer',
 ): PropsRig {
   const { trackGeo, trackMat } = tracker;
 
@@ -305,6 +307,10 @@ export function createPropsRig(
 
   // 5. Subtle 3D dashed motion-guide trajectories + peak target dots
   const motionGuideGroup = new Group();
+  const applyAvatarStyleToGuides = (style: 'trainer' | 'mannequin'): void => {
+    motionGuideGroup.scale.setScalar(style === 'trainer' ? 0.9 : 1);
+  };
+  applyAvatarStyleToGuides(initialAvatarStyle);
   scene.add(motionGuideGroup);
 
   const guideLineMat = trackMat(
@@ -442,6 +448,7 @@ export function createPropsRig(
     },
 
     setStageTheme: applyWallTheme,
+    setAvatarStyle: applyAvatarStyleToGuides,
 
     rebuildMotionGuides,
 

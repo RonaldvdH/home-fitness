@@ -221,6 +221,7 @@ export function createStage3DController(options: Stage3DControllerOptions): Stag
     weightLabel,
     animationType,
     stageTheme,
+    avatarStyle,
   );
   const orbit = createOrbitController(canvas, camera, options.onOrbitChange);
 
@@ -230,6 +231,7 @@ export function createStage3DController(options: Stage3DControllerOptions): Stag
     const showSkinned = avatarStyle === 'trainer' && skinnedAvatar.isReady();
     skinnedAvatar.setVisible(showSkinned);
     mannequin.setVisible(!showSkinned);
+    propsRig.setAvatarStyle(showSkinned ? 'trainer' : 'mannequin');
   };
 
   const skinnedAvatar = createSkinnedAvatarRig(scene, {

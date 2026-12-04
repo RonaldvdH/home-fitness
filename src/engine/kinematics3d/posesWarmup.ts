@@ -70,16 +70,16 @@ export const WARMUP_3D_ANIMATIONS: Partial<Record<AnimationId, Animation3DDefini
 
       const lHand = add3(
         f.lShoulder,
-        add3(scale3(shLeft, sideReach), add3(scale3(chestFwd, fwdReach), v3(0, -0.05, 0))),
+        add3(scale3(shLeft, sideReach), add3(scale3(chestFwd, fwdReach), v3(0, 0.02, 0))),
       );
       const rHand = add3(
         f.rShoulder,
-        add3(scale3(shLeft, -sideReach), add3(scale3(chestFwd, fwdReach), v3(0, -0.05, 0))),
+        add3(scale3(shLeft, -sideReach), add3(scale3(chestFwd, fwdReach), v3(0, 0.02, 0))),
       );
 
-      // Draw elbows gently backward into a scapular squeeze as the ribcage opens to each side.
-      const lPole = add3(scale3(shLeft, 0.45), add3(scale3(chestFwd, -0.82), v3(0, -0.35, 0)));
-      const rPole = add3(scale3(shLeft, -0.45), add3(scale3(chestFwd, -0.82), v3(0, -0.35, 0)));
+      // Keep elbows level near shoulder height while drawing shoulder blades gently back.
+      const lPole = add3(scale3(shLeft, 0.52), add3(scale3(chestFwd, -0.84), v3(0, -0.1, 0)));
+      const rPole = add3(scale3(shLeft, -0.52), add3(scale3(chestFwd, -0.84), v3(0, -0.1, 0)));
 
       return {
         ...f,

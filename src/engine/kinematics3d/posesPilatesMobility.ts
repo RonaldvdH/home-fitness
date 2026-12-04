@@ -304,8 +304,9 @@ export const PILATES_MOBILITY_3D_ANIMATIONS: Partial<Record<AnimationId, Animati
     cameraPreset: 'floor-low',
     computePose: (p) => {
       // p = 0 (Cow: belly softens down, gaze lifts gently forward); p = 1 (Cat: spine rounds up, chin tucks).
-      const pelvis = v3(lerp(-0.25, -0.22, p), lerp(0.455, 0.472, p), 0);
-      const chestAngle = lerp(-0.02, 0.18, p);
+      // Keep pelvis & chest within arm reach so both palms stay solidly planted on the mat across the full cycle.
+      const pelvis = v3(lerp(-0.26, -0.24, p), lerp(0.415, 0.425, p), 0);
+      const chestAngle = lerp(-0.14, 0.02, p);
       const chest = v3(
         pelvis.x + Math.cos(chestAngle) * RIG_DIMENSIONS.torsoLength,
         pelvis.y + Math.sin(chestAngle) * RIG_DIMENSIONS.torsoLength,
@@ -340,8 +341,8 @@ export const PILATES_MOBILITY_3D_ANIMATIONS: Partial<Record<AnimationId, Animati
           v3(0.22, RIG_DIMENSIONS.handFloorY, 0.17),
           v3(-0.8, 0.1, 0.55),
         ),
-        leftLeg: makeLeg(f.lHip, v3(-0.64, 0.055, -0.13), v3(0.85, -0.52, 0), v3(-1, 0, 0)),
-        rightLeg: makeLeg(f.rHip, v3(-0.64, 0.055, 0.13), v3(0.85, -0.52, 0), v3(-1, 0, 0)),
+        leftLeg: makeLeg(f.lHip, v3(-0.7, 0.055, -0.13), v3(0.85, -0.52, 0), v3(-1, 0, 0)),
+        rightLeg: makeLeg(f.rHip, v3(-0.7, 0.055, 0.13), v3(0.85, -0.52, 0), v3(-1, 0, 0)),
         cameraPreset: 'floor-low',
         prop: { kind: 'none' },
       };

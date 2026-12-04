@@ -236,6 +236,40 @@ describe('Real Three.js Skinned Trainer Rig Audit (trainer-male.glb × 45 animat
           }
         }
       }
+
+      // Quadruped Cat-Cow hands must stay planted on the mat (zero lifting off the floor)
+      if (animationId === 'cat-cow' && skel.leftHand && skel.rightHand) {
+        let maxHandY = 0;
+        let minHandY = Number.POSITIVE_INFINITY;
+        for (let i = 0; i <= 20; i++) {
+          const { pose } = computeAnimation3DFrame('cat-cow', i / 20);
+          applyPose(pose, 'cat-cow');
+          rootGroup.updateMatrixWorld(true);
+          skel.leftHand.getWorldPosition(tmp);
+          maxHandY = Math.max(maxHandY, tmp.y);
+          minHandY = Math.min(minHandY, tmp.y);
+        }
+        if (maxHandY - minHandY > 0.03 || maxHandY > 0.08) {
+          issues.push(
+            `cat-cow: planted hands lifted off mat (y=${minHandY.toFixed(3)}..${maxHandY.toFixed(3)}m)`,
+          );
+        }
+      }
+
+      // Standing torso-twist hands must track cleanly near their 3D motion-guide height
+      if (animationId === 'torso-twist' && skel.leftHand && skel.rightHand) {
+        const { pose } = computeAnimation3DFrame('torso-twist', 0.25);
+        applyPose(pose, 'torso-twist');
+        rootGroup.updateMatrixWorld(true);
+        skel.leftHand.getWorldPosition(tmp);
+        const guideY = pose.leftArm.hand.y * 0.9;
+        const dy = Math.abs(tmp.y - guideY);
+        if (dy > 0.06) {
+          issues.push(
+            `torso-twist: avatar hand y=${tmp.y.toFixed(3)}m diverges from guide y=${guideY.toFixed(3)}m`,
+          );
+        }
+      }
     }
 
     expect(issues, issues.slice(0, 25).join('\n')).toEqual([]);
