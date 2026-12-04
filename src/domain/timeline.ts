@@ -1,5 +1,6 @@
 import { COOLDOWN_ITEMS, DEFAULT_EXERCISES, WARMUP_ITEMS } from './defaults';
-import type { Exercise, TimelineStep, WorkoutSettings } from './schema';
+import type { EquipmentTag, Exercise, TimelineStep, WorkoutSettings } from './schema';
+import { selectCooldownItems, selectWarmupItems } from './warmupCooldown';
 
 export const WARMUP_STEP_DURATION_SEC = 40;
 export const WARMUP_DURATION_SEC = WARMUP_ITEMS.length * WARMUP_STEP_DURATION_SEC;
@@ -68,17 +69,20 @@ function buildRestStep(
 
 /**
  * Build the ordered list of WARM-UP, WORK, REST, and COOL-DOWN steps.
- * Pure function with no global state or DOM dependencies.
+ * Warm-up and cool-down moves adapt deterministically to the active exercises' muscle focus
+ * and available Space equipment. Pure function with no global state or DOM dependencies.
  */
 export function buildCircuitTimeline(
   exercises: readonly Exercise[],
   settings: WorkoutSettings,
+  availableEquipment?: readonly EquipmentTag[],
 ): TimelineStep[] {
   const activeExercises = exercises.filter((ex) => ex.active);
   const list: TimelineStep[] = [];
 
   if (settings.includeWarmup) {
-    for (const warmupExercise of WARMUP_ITEMS) {
+    const warmupItems = selectWarmupItems(activeExercises, availableEquipment);
+    for (const warmupExercise of warmupItems) {
       list.push({
         phase: 'WARM-UP',
         duration: WARMUP_STEP_DURATION_SEC,
@@ -124,7 +128,8 @@ export function buildCircuitTimeline(
   }
 
   if (settings.includeCooldown) {
-    for (const cooldownExercise of COOLDOWN_ITEMS) {
+    const cooldownItems = selectCooldownItems(activeExercises, availableEquipment);
+    for (const cooldownExercise of cooldownItems) {
       list.push({
         phase: 'COOL-DOWN',
         duration: COOLDOWN_STEP_DURATION_SEC,

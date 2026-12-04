@@ -181,6 +181,12 @@ export const ANIMATION_MUSCLE_HIGHLIGHTS: Record<AnimationId, AnimationMuscleSpe
   'overhead-reach': { primary: ['shoulders', 'chestBack'], secondary: ['upperArms', 'core'] },
   'cross-body-stretch': { primary: ['shoulders'], secondary: ['chestBack', 'upperArms'] },
   'chest-opener': { primary: ['chestBack'], secondary: ['shoulders', 'upperArms'] },
+  'hip-circles': { primary: ['glutes', 'thighs'], secondary: ['core'] },
+  'knee-hug-march': { primary: ['glutes', 'thighs'], secondary: ['core', 'calves'] },
+  'quad-stretch': { primary: ['thighs'], secondary: ['glutes', 'calves'] },
+  'hamstring-fold': { primary: ['thighs', 'glutes'], secondary: ['calves', 'chestBack'] },
+  'cobra-stretch': { primary: ['core'], secondary: ['chestBack', 'shoulders'] },
+  'tricep-stretch': { primary: ['upperArms'], secondary: ['shoulders', 'chestBack'] },
 };
 
 const KEYWORD_MATCHERS: readonly { pattern: RegExp; region: BodyRegion }[] = [

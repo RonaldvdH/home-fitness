@@ -64,6 +64,12 @@ const MOTION_GUIDE_JOINTS: Record<AnimationId, readonly MotionGuideJoint[]> = {
   'overhead-reach': ['leftHand', 'rightHand'],
   'cross-body-stretch': ['rightHand'],
   'chest-opener': ['leftHand', 'rightHand'],
+  'hip-circles': ['pelvis'],
+  'knee-hug-march': ['rightKnee'],
+  'quad-stretch': ['rightAnkle'],
+  'hamstring-fold': ['leftHand', 'rightHand'],
+  'cobra-stretch': ['chest'],
+  'tricep-stretch': ['leftHand', 'rightHand'],
 };
 
 function readMotionGuidePoint(pose: RigPose3D, joint: MotionGuideJoint): Vec3 {

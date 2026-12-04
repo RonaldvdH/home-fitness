@@ -41,7 +41,7 @@ describe('buildCircuitTimeline', () => {
     expect(cooldownSteps.map((s) => s.duration)).toEqual([30, 30]);
     expect(cooldownSteps.map((s) => s.exercise.animationType)).toEqual([
       'cross-body-stretch',
-      'chest-opener',
+      'tricep-stretch',
     ]);
     expect(cooldownSteps.every((s) => s.exercise.equipment.kind === 'bodyweight')).toBe(true);
 
@@ -55,6 +55,62 @@ describe('buildCircuitTimeline', () => {
     expect(timeline[3]?.exercise.name).toBe(`Get Ready: ${DEFAULT_EXERCISES[0]!.name}`);
     expect(timeline[4]?.phase).toBe('WORK');
     expect(timeline[4]?.exercise.id).toBe(DEFAULT_EXERCISES[0]!.id);
+  });
+
+  it('adapts warm-up and cool-down to lower-body, abs, and full-body workouts while respecting Space equipment', () => {
+    const baseSettings = {
+      ...DEFAULT_SETTINGS,
+      rounds: 1,
+      includeWarmup: true,
+      includeCooldown: true,
+    };
+    const lowerEx = { ...DEFAULT_EXERCISES[0]!, id: 'ex-lower', muscleGroups: ['lower' as const] };
+    const absEx = { ...DEFAULT_EXERCISES[0]!, id: 'ex-abs', muscleGroups: ['abs' as const] };
+
+    // Lower body with floor available
+    const lowerTimeline = buildCircuitTimeline([lowerEx], baseSettings, ['dumbbells', 'floor']);
+    expect(
+      lowerTimeline.filter((s) => s.phase === 'WARM-UP').map((s) => s.exercise.animationType),
+    ).toEqual(['hip-circles', 'knee-hug-march', 'worlds-greatest-stretch']);
+    expect(
+      lowerTimeline.filter((s) => s.phase === 'COOL-DOWN').map((s) => s.exercise.animationType),
+    ).toEqual(['quad-stretch', 'hamstring-fold']);
+
+    // Lower body without floor available -> swaps World's Greatest Stretch to standing Torso Twists
+    const lowerNoFloor = buildCircuitTimeline([lowerEx], baseSettings, ['dumbbells']);
+    expect(
+      lowerNoFloor.filter((s) => s.phase === 'WARM-UP').map((s) => s.exercise.animationType),
+    ).toEqual(['hip-circles', 'knee-hug-march', 'torso-twist']);
+
+    // Abs & Core with floor vs without floor
+    const absTimeline = buildCircuitTimeline([absEx], baseSettings, ['floor']);
+    expect(
+      absTimeline.filter((s) => s.phase === 'WARM-UP').map((s) => s.exercise.animationType),
+    ).toEqual(['cat-cow', 'torso-twist', 'hip-circles']);
+    expect(
+      absTimeline.filter((s) => s.phase === 'COOL-DOWN').map((s) => s.exercise.animationType),
+    ).toEqual(['cobra-stretch', 'childs-pose']);
+
+    const absNoFloor = buildCircuitTimeline([absEx], baseSettings, ['wall']);
+    expect(
+      absNoFloor.filter((s) => s.phase === 'WARM-UP').map((s) => s.exercise.animationType),
+    ).toEqual(['overhead-reach', 'torso-twist', 'hip-circles']);
+    expect(
+      absNoFloor.filter((s) => s.phase === 'COOL-DOWN').map((s) => s.exercise.animationType),
+    ).toEqual(['chest-opener', 'hamstring-fold']);
+
+    // Full Body (mixed upper + lower + abs)
+    const fullTimeline = buildCircuitTimeline(
+      [DEFAULT_EXERCISES[0]!, lowerEx, absEx],
+      baseSettings,
+      ['floor'],
+    );
+    expect(
+      fullTimeline.filter((s) => s.phase === 'WARM-UP').map((s) => s.exercise.animationType),
+    ).toEqual(['arm-circles', 'hip-circles', 'worlds-greatest-stretch']);
+    expect(
+      fullTimeline.filter((s) => s.phase === 'COOL-DOWN').map((s) => s.exercise.animationType),
+    ).toEqual(['hamstring-fold', 'chest-opener']);
   });
 
   it('honors per-exercise workSecOverride when present', () => {

@@ -12,7 +12,7 @@ describe('ExerciseDemonstrator seam', () => {
     vi.restoreAllMocks();
   });
 
-  it('gracefully falls back to 2D AthleteSvg when WebGL is unavailable', () => {
+  it('gracefully falls back to 2D AthleteSvg when WebGL is unavailable', async () => {
     resetWebGLSupportCache();
     render(
       <ExerciseDemonstrator animationType="bicep-curl" speedMultiplier={1} weightLabel="5kg" />,
@@ -20,7 +20,9 @@ describe('ExerciseDemonstrator seam', () => {
 
     const wrapper = screen.getByTestId('exercise-demonstrator');
     expect(wrapper.getAttribute('data-mode')).toBe('2d');
-    expect(screen.getByRole('img', { name: 'Animated exercise form demonstrator' })).toBeTruthy();
+    expect(
+      await screen.findByRole('img', { name: 'Animated exercise form demonstrator' }),
+    ).toBeTruthy();
     const cueStrip = screen.getByTestId('live-rep-cue');
     expect(cueStrip.textContent).toContain('Curl & Rotate');
     expect(cueStrip.textContent).toContain('Palms-Up Squeeze');
@@ -29,7 +31,7 @@ describe('ExerciseDemonstrator seam', () => {
     expect(screen.queryByTestId('demonstrator-mode-3d')).toBeNull();
   });
 
-  it('keeps compact variant on lightweight 2D SVG without creating a WebGL context', () => {
+  it('keeps compact variant on lightweight 2D SVG without creating a WebGL context', async () => {
     const getContextSpy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext');
     render(
       <ExerciseDemonstrator
@@ -40,11 +42,13 @@ describe('ExerciseDemonstrator seam', () => {
       />,
     );
 
-    expect(screen.getByRole('img', { name: 'Animated exercise form demonstrator' })).toBeTruthy();
+    expect(
+      await screen.findByRole('img', { name: 'Animated exercise form demonstrator' }),
+    ).toBeTruthy();
     expect(getContextSpy).not.toHaveBeenCalled();
   });
 
-  it('honors controlled preferredMode when WebGL is available and supports optional inline 3D/2D toggle', () => {
+  it('honors controlled preferredMode when WebGL is available and supports optional inline 3D/2D toggle', async () => {
     resetWebGLSupportCache();
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
       getExtension: () => null,
@@ -73,7 +77,9 @@ describe('ExerciseDemonstrator seam', () => {
       />,
     );
     expect(wrapper.getAttribute('data-mode')).toBe('2d');
-    expect(screen.getByRole('img', { name: 'Animated exercise form demonstrator' })).toBeTruthy();
+    expect(
+      await screen.findByRole('img', { name: 'Animated exercise form demonstrator' }),
+    ).toBeTruthy();
 
     // Opt-in inline toggle works when showModeToggle is explicitly enabled
     rerender(
@@ -89,7 +95,7 @@ describe('ExerciseDemonstrator seam', () => {
     expect(wrapper.getAttribute('data-mode')).toBe('2d');
   });
 
-  it('dynamically colors targeted muscle regions in-place on 2D SVG as exercises change', () => {
+  it('dynamically colors targeted muscle regions in-place on 2D SVG as exercises change', async () => {
     resetWebGLSupportCache();
     const { container, rerender } = render(
       <ExerciseDemonstrator
@@ -100,6 +106,7 @@ describe('ExerciseDemonstrator seam', () => {
       />,
     );
 
+    await screen.findByRole('img', { name: 'Animated exercise form demonstrator' });
     const thighEl = container.querySelector('[data-muscle-region="thighs"]');
     const gluteEl = container.querySelector('[data-muscle-region="glutes"]');
     const upperArmEl = container.querySelector('[data-muscle-region="upperArms"]');

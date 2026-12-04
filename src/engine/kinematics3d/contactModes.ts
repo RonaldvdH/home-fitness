@@ -44,6 +44,11 @@ export const ANIMATION_CONTACT_MODES: Record<AnimationId, ContactMode> = {
   'overhead-reach': 'feet-planted',
   'cross-body-stretch': 'feet-planted',
   'chest-opener': 'feet-planted',
+  'hip-circles': 'feet-planted',
+  'knee-hug-march': 'feet-planted',
+  'quad-stretch': 'feet-planted',
+  'hamstring-fold': 'feet-planted',
+  'tricep-stretch': 'feet-planted',
 
   // Prone high-plank & push-ups (hands + toes anchored on floor)
   'push-up': 'hands-and-toes',
@@ -74,6 +79,7 @@ export const ANIMATION_CONTACT_MODES: Record<AnimationId, ContactMode> = {
   // Prone lying on mat or foam roller
   superman: 'prone-floor',
   'swan-prep': 'prone-floor',
+  'cobra-stretch': 'prone-floor',
   swimming: 'prone-floor',
   'roller-quad': 'prone-floor',
 
