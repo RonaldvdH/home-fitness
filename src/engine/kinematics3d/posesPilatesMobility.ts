@@ -415,7 +415,7 @@ export const PILATES_MOBILITY_3D_ANIMATIONS: Partial<Record<AnimationId, Animati
     cameraPreset: 'floor-low',
     computePose: (p) => {
       const breathLift = lerp(0, 0.058, p);
-      const pelvis = v3(-0.34, 0.21, 0);
+      const pelvis = v3(-0.34, 0.2, 0);
       const chest = v3(pelvis.x + 0.458, 0.175 + breathLift, 0);
       const head = v3(chest.x + 0.195, 0.105 + breathLift * 0.45, 0);
       const f = buildAnatomicalFrame({
@@ -429,7 +429,7 @@ export const PILATES_MOBILITY_3D_ANIMATIONS: Partial<Record<AnimationId, Animati
 
       return {
         ...f,
-        // Arms reach long on the mat; knees rest wide on the mat with big toes together behind hips.
+        // Arms reach long on the mat; legs kneel cleanly in the sagittal plane with tops of feet flat on the mat.
         leftArm: makeArm(
           f.lShoulder,
           v3(lerp(0.61, 0.64, p), RIG_DIMENSIONS.handFloorY, -0.18),
@@ -440,13 +440,8 @@ export const PILATES_MOBILITY_3D_ANIMATIONS: Partial<Record<AnimationId, Animati
           v3(lerp(0.61, 0.64, p), RIG_DIMENSIONS.handFloorY, 0.18),
           v3(0, -0.25, 0.97),
         ),
-        leftLeg: makeLeg(
-          f.lHip,
-          v3(-0.34, 0.055, -0.08),
-          v3(0.9, 0.22, -0.38),
-          v3(-0.98, -0.18, 0),
-        ),
-        rightLeg: makeLeg(f.rHip, v3(-0.34, 0.055, 0.08), v3(0.9, 0.22, 0.38), v3(-0.98, -0.18, 0)),
+        leftLeg: makeLeg(f.lHip, v3(-0.34, 0.055, -0.12), v3(0.95, 0.22, 0), v3(-1, -0.1, 0)),
+        rightLeg: makeLeg(f.rHip, v3(-0.34, 0.055, 0.12), v3(0.95, 0.22, 0), v3(-1, -0.1, 0)),
         cameraPreset: 'floor-low',
         prop: { kind: 'none' },
       };

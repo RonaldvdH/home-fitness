@@ -293,6 +293,23 @@ describe('Real Three.js Skinned Trainer Rig Audit (trainer-male.glb × 45 animat
           );
         }
       }
+      // Child's Pose ankles must stay cleanly aligned (no sideways twist / broken ankle rotation)
+      if (animationId === 'childs-pose' && skel.leftAnkle && skel.rightAnkle) {
+        const { pose } = computeAnimation3DFrame('childs-pose', 0.25);
+        applyPose(pose, 'childs-pose');
+        rootGroup.updateMatrixWorld(true);
+        const lRest = restMap.get(skel.leftAnkle);
+        const rRest = restMap.get(skel.rightAnkle);
+        if (lRest && rRest) {
+          const lDeg = (skel.leftAnkle.quaternion.angleTo(lRest.restLocalQuat) * 180) / Math.PI;
+          const rDeg = (skel.rightAnkle.quaternion.angleTo(rRest.restLocalQuat) * 180) / Math.PI;
+          if (lDeg > 90 || rDeg > 90) {
+            issues.push(
+              `childs-pose: excessive ankle twist (left=${lDeg.toFixed(1)}deg, right=${rDeg.toFixed(1)}deg)`,
+            );
+          }
+        }
+      }
     }
 
     expect(issues, issues.slice(0, 25).join('\n')).toEqual([]);
