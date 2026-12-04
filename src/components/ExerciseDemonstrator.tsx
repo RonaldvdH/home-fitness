@@ -215,9 +215,9 @@ export function ExerciseDemonstrator({
         {breathCues && (
           <div
             data-testid="live-breath-cue"
-            class="absolute bottom-2.5 right-3 z-20 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/35 backdrop-blur-sm text-[11px] font-semibold text-sky-200 pointer-events-none"
+            class="absolute bottom-2.5 right-3 z-20 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/85 border border-sky-400/50 shadow-md backdrop-blur-md text-[11px] font-semibold text-sky-100 pointer-events-none"
           >
-            <span class="w-1.5 h-1.5 rounded-full bg-sky-300 animate-pulse" aria-hidden="true" />
+            <span class="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse" aria-hidden="true" />
             <span ref={breathBadgeRef}>{breathCues[0]}</span>
           </div>
         )}

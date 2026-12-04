@@ -140,7 +140,7 @@ export function Stage3D({
                 data-testid="muscle-highlight-legend"
                 class={
                   isLightStage
-                    ? 'pointer-events-none absolute bottom-2.5 left-3 sm:bottom-3 sm:left-4 z-10 flex items-center gap-2.5 px-2 py-0.5 rounded-md bg-slate-950/60 text-[10px] font-medium text-slate-200'
+                    ? 'pointer-events-none absolute bottom-2.5 left-3 sm:bottom-3 sm:left-4 z-10 flex items-center gap-2.5 px-2 py-0.5 rounded-md bg-slate-950/75 text-[10px] font-medium text-slate-100 shadow-sm'
                     : 'pointer-events-none absolute bottom-2.5 left-3 sm:bottom-3 sm:left-4 z-10 flex items-center gap-2.5 text-[10px] font-medium text-slate-400'
                 }
               >
@@ -157,7 +157,7 @@ export function Stage3D({
             <span
               class={
                 isLightStage
-                  ? 'pointer-events-none absolute bottom-2.5 right-3 sm:bottom-3 sm:right-4 z-10 px-2 py-0.5 rounded-md bg-slate-950/55 text-[10px] font-medium text-slate-200'
+                  ? 'pointer-events-none absolute bottom-2.5 right-3 sm:bottom-3 sm:right-4 z-10 px-2 py-0.5 rounded-md bg-slate-950/75 text-[10px] font-medium text-slate-100 shadow-sm'
                   : 'pointer-events-none absolute bottom-2.5 right-3 sm:bottom-3 sm:right-4 z-10 text-[10px] font-medium text-slate-500'
               }
             >
