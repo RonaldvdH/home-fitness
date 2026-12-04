@@ -171,16 +171,14 @@ export function createStage3DController(options: Stage3DControllerOptions): Stag
     floorShadow,
   );
 
-  const gymMat = new Mesh(
-    trackGeo(new BoxGeometry(2.05, 0.014, 0.88)),
-    trackMat(
-      new MeshStandardMaterial({
-        color: new Color(0x1e293b),
-        roughness: 0.88,
-        metalness: 0.08,
-      }),
-    ),
+  const gymMatMat = trackMat(
+    new MeshStandardMaterial({
+      color: new Color(0x1b222c),
+      roughness: 0.92,
+      metalness: 0.03,
+    }),
   );
+  const gymMat = new Mesh(trackGeo(new BoxGeometry(2.05, 0.014, 0.88)), gymMatMat);
   gymMat.position.y = -0.007;
   gymMat.receiveShadow = true;
   scene.add(gymMat);
@@ -197,11 +195,33 @@ export function createStage3DController(options: Stage3DControllerOptions): Stag
   matTrim.position.y = -0.013;
   scene.add(matTrim);
 
+  const applyMatTheme = (theme: StageTheme): void => {
+    if (theme === 'dark') {
+      gymMatMat.color.setHex(0x1e293b);
+      matTrimMat.color.setHex(0x10b981);
+      matTrimMat.emissive.setHex(0x064e3b);
+      matTrimMat.emissiveIntensity = 0.45;
+    } else {
+      gymMatMat.color.setHex(0x1b222c);
+      matTrimMat.color.setHex(0x334155);
+      matTrimMat.emissive.setHex(0x000000);
+      matTrimMat.emissiveIntensity = 0;
+    }
+  };
+  applyMatTheme(stageTheme);
+
   const unitCylinderGeo = trackGeo(new CylinderGeometry(1, 1, 1, 16, 1));
   const unitJointGeo = trackGeo(new SphereGeometry(1, 18, 14));
 
   const mannequin = createMannequinRig(scene, tracker, unitCylinderGeo, unitJointGeo, highlights);
-  const propsRig = createPropsRig(scene, tracker, matTrimMat, weightLabel, animationType);
+  const propsRig = createPropsRig(
+    scene,
+    tracker,
+    matTrimMat,
+    weightLabel,
+    animationType,
+    stageTheme,
+  );
   const orbit = createOrbitController(canvas, camera, options.onOrbitChange);
 
   let disposed = false;
@@ -374,6 +394,8 @@ export function createStage3DController(options: Stage3DControllerOptions): Stag
       if (nextTheme === stageTheme) return;
       stageTheme = nextTheme;
       environments.setTheme(nextTheme);
+      propsRig.setStageTheme(nextTheme);
+      applyMatTheme(nextTheme);
       renderCurrentFrame();
     },
     setPaused(nextPaused) {

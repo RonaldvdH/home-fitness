@@ -310,3 +310,83 @@ export function createSnakeLeafTexture(): CanvasTexture | null {
 
   return finalizeTex(canvas, 1, 1, true);
 }
+
+/**
+ * Crisp 512×512 pale sun-bleached travertine stone patio tile texture for Sunlit Terrace.
+ * Uses staggered running-bond stone pavers with subtle mineral veining and warm-taupe grout
+ * so the trainer's warm skin tones and dark charcoal mat read with high contrast.
+ */
+export function createTravertineTileTexture(): CanvasTexture | null {
+  const size = 512;
+  const canvas = makeCanvas(size, size);
+  const ctx = canvas?.getContext('2d');
+  if (!canvas || !ctx) return null;
+
+  // Soft warm-taupe mortar grout base
+  ctx.fillStyle = '#bfb6a6';
+  ctx.fillRect(0, 0, size, size);
+
+  const rand = mulberry32(60757);
+  const rows = 4;
+  const cols = 2;
+  const tileH = size / rows;
+  const tileW = size / cols;
+  const grout = 5;
+
+  const stonePalette: Array<[number, number, number]> = [
+    [237, 231, 220],
+    [231, 224, 211],
+    [241, 236, 226],
+    [226, 219, 206],
+  ];
+
+  for (let row = 0; row < rows; row += 1) {
+    const offset = row % 2 === 1 ? tileW * 0.5 : 0;
+    for (let col = -1; col <= cols; col += 1) {
+      const tx = col * tileW + offset;
+      const ty = row * tileH;
+      const x0 = tx + grout * 0.5;
+      const y0 = ty + grout * 0.5;
+      const w = tileW - grout;
+      const h = tileH - grout;
+
+      const base = stonePalette[(row * 3 + col + 4) % stonePalette.length] ?? [234, 228, 216];
+      const jitter = (rand() - 0.5) * 10;
+      const r = Math.min(255, Math.max(0, Math.round(base[0] + jitter)));
+      const g = Math.min(255, Math.max(0, Math.round(base[1] + jitter * 0.95)));
+      const b = Math.min(255, Math.max(0, Math.round(base[2] + jitter * 0.9)));
+
+      const tileGrad = ctx.createLinearGradient(x0, y0, x0 + w, y0 + h);
+      tileGrad.addColorStop(
+        0,
+        `rgb(${Math.min(255, r + 5)}, ${Math.min(255, g + 5)}, ${Math.min(255, b + 4)})`,
+      );
+      tileGrad.addColorStop(0.55, `rgb(${r}, ${g}, ${b})`);
+      tileGrad.addColorStop(
+        1,
+        `rgb(${Math.max(0, r - 7)}, ${Math.max(0, g - 7)}, ${Math.max(0, b - 6)})`,
+      );
+      ctx.fillStyle = tileGrad;
+      ctx.fillRect(x0, y0, w, h);
+
+      // Subtle organic travertine mineral veining & pores
+      for (let v = 0; v < 14; v += 1) {
+        const vy = y0 + rand() * h;
+        const vw = w * (0.25 + rand() * 0.65);
+        const vx = x0 + rand() * (w - vw);
+        ctx.fillStyle = rand() > 0.45 ? 'rgba(160, 148, 132, 0.09)' : 'rgba(255, 253, 248, 0.14)';
+        ctx.fillRect(vx, vy, vw, 1 + rand() * 2.2);
+      }
+      for (let p = 0; p < 22; p += 1) {
+        ctx.fillStyle = rand() > 0.5 ? 'rgba(136, 124, 108, 0.08)' : 'rgba(255, 255, 252, 0.12)';
+        ctx.fillRect(x0 + rand() * w, y0 + rand() * h, 1.5 + rand() * 3, 1 + rand() * 1.5);
+      }
+
+      // Soft top-left sunlit stone bevel highlight
+      ctx.fillStyle = 'rgba(255, 253, 248, 0.28)';
+      ctx.fillRect(x0, y0, w, 1.5);
+    }
+  }
+
+  return finalizeTex(canvas, 4, 4, true);
+}

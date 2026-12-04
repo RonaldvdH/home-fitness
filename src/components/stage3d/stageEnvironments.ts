@@ -32,6 +32,7 @@ import {
   createPlasterWallTexture,
   createSkyDomeTexture,
   createSnakeLeafTexture,
+  createTravertineTileTexture,
   createWoodPlankTexture,
 } from './stageTextures';
 
@@ -207,14 +208,14 @@ export function createStageEnvironments(
     grassMound.position.y = -hillCapRadius - 0.09;
     g.add(grassMound);
 
-    // Warm PBR cedar wooden terrace deck (top surface flush at y = -0.016, directly under mat)
-    const cedarTex = trackTex(createWoodPlankTexture('cedar'));
+    // Pale sun-bleached travertine stone patio tiles (top surface flush at y = -0.016, under mat)
+    const travertineTex = trackTex(createTravertineTileTexture());
     const deckMat = trackMat(
       new MeshStandardMaterial({
-        ...(cedarTex ? { map: cedarTex } : {}),
-        color: cedarTex ? new Color(0xffffff) : new Color(0xc48a54),
-        roughness: 0.64,
-        metalness: 0.04,
+        ...(travertineTex ? { map: travertineTex } : {}),
+        color: travertineTex ? new Color(0xffffff) : new Color(0xe7dfd1),
+        roughness: 0.78,
+        metalness: 0.02,
       }),
     );
     const deck = new Mesh(trackGeo(new BoxGeometry(5.0, 0.072, 3.9)), deckMat);
@@ -222,15 +223,16 @@ export function createStageEnvironments(
     deck.receiveShadow = true;
     g.add(deck);
 
-    // Clean recessed dark deck fascia trim around perimeter
+    // Clean recessed architectural stone fascia trim around patio perimeter
     const fasciaMat = trackMat(
-      new MeshStandardMaterial({ color: new Color(0x4a311e), roughness: 0.86, metalness: 0.04 }),
+      new MeshStandardMaterial({ color: new Color(0x8e877d), roughness: 0.88, metalness: 0.02 }),
     );
     const fascia = new Mesh(trackGeo(new BoxGeometry(5.04, 0.035, 3.94)), fasciaMat);
     fascia.position.set(0, -0.075, -0.15);
     g.add(fascia);
 
     // Sleek modern cedar-and-concrete terrace bench along back-left edge
+    const cedarTex = trackTex(createWoodPlankTexture('cedar'));
     const benchWoodMat = trackMat(
       new MeshStandardMaterial({
         ...(cedarTex ? { map: cedarTex } : {}),
