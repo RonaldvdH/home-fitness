@@ -237,13 +237,13 @@ describe('Real Three.js Skinned Trainer Rig Audit (trainer-male.glb × 45 animat
         }
       }
 
-      // Quadruped Cat-Cow hands must stay planted on the mat (zero lifting off the floor)
-      if (animationId === 'cat-cow' && skel.leftHand && skel.rightHand) {
+      // Quadruped Cat-Cow & Prone Cobra hands must stay planted on the mat (zero lifting off the floor)
+      if ((animationId === 'cat-cow' || animationId === 'cobra-stretch') && skel.leftHand) {
         let maxHandY = 0;
         let minHandY = Number.POSITIVE_INFINITY;
         for (let i = 0; i <= 20; i++) {
-          const { pose } = computeAnimation3DFrame('cat-cow', i / 20);
-          applyPose(pose, 'cat-cow');
+          const { pose } = computeAnimation3DFrame(animationId, i / 20);
+          applyPose(pose, animationId);
           rootGroup.updateMatrixWorld(true);
           skel.leftHand.getWorldPosition(tmp);
           maxHandY = Math.max(maxHandY, tmp.y);
@@ -251,8 +251,31 @@ describe('Real Three.js Skinned Trainer Rig Audit (trainer-male.glb × 45 animat
         }
         if (maxHandY - minHandY > 0.03 || maxHandY > 0.08) {
           issues.push(
-            `cat-cow: planted hands lifted off mat (y=${minHandY.toFixed(3)}..${maxHandY.toFixed(3)}m)`,
+            `${animationId}: planted hands lifted off mat (y=${minHandY.toFixed(3)}..${maxHandY.toFixed(3)}m)`,
           );
+        }
+
+        if (animationId === 'cobra-stretch' && skel.leftArm) {
+          const shPos = new Vector3();
+          const { pose: lowPose } = computeAnimation3DFrame('cobra-stretch', 0);
+          applyPose(lowPose, 'cobra-stretch');
+          rootGroup.updateMatrixWorld(true);
+          skel.leftArm.getWorldPosition(shPos);
+          skel.leftHand.getWorldPosition(tmp);
+          const lowReach = shPos.distanceTo(tmp);
+
+          const { pose: highPose } = computeAnimation3DFrame('cobra-stretch', 0.5);
+          applyPose(highPose, 'cobra-stretch');
+          rootGroup.updateMatrixWorld(true);
+          skel.leftArm.getWorldPosition(shPos);
+          skel.leftHand.getWorldPosition(tmp);
+          const highReach = shPos.distanceTo(tmp);
+
+          if (highReach - lowReach < 0.08) {
+            issues.push(
+              `cobra-stretch: elbows did not extend when lifting (reach ${lowReach.toFixed(3)}m -> ${highReach.toFixed(3)}m)`,
+            );
+          }
         }
       }
 

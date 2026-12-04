@@ -442,16 +442,11 @@ export const PILATES_MOBILITY_3D_ANIMATIONS: Partial<Record<AnimationId, Animati
         ),
         leftLeg: makeLeg(
           f.lHip,
-          v3(-0.34, 0.055, -0.06),
+          v3(-0.34, 0.055, -0.08),
           v3(0.9, 0.22, -0.38),
-          v3(-1, -0.08, 0.15),
+          v3(-0.98, -0.18, 0),
         ),
-        rightLeg: makeLeg(
-          f.rHip,
-          v3(-0.34, 0.055, 0.06),
-          v3(0.9, 0.22, 0.38),
-          v3(-1, -0.08, -0.15),
-        ),
+        rightLeg: makeLeg(f.rHip, v3(-0.34, 0.055, 0.08), v3(0.9, 0.22, 0.38), v3(-0.98, -0.18, 0)),
         cameraPreset: 'floor-low',
         prop: { kind: 'none' },
       };

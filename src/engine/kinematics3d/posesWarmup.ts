@@ -351,7 +351,7 @@ export const WARMUP_3D_ANIMATIONS: Partial<Record<AnimationId, Animation3DDefini
     cameraPreset: 'floor-low',
     computePose: (p) => {
       // Prone on mat: palms planted under shoulders while chest presses smoothly into a gentle cobra stretch.
-      const extAngle = lerp(0.12, 0.74, p);
+      const extAngle = lerp(0.1, 0.72, p);
       const neckAngle = extAngle + lerp(0.06, 0.14, p);
       const pelvis = v3(-0.04, 0.085, 0);
       const chest = v3(
@@ -377,13 +377,13 @@ export const WARMUP_3D_ANIMATIONS: Partial<Record<AnimationId, Animation3DDefini
         ...f,
         leftArm: makeArm(
           f.lShoulder,
-          v3(0.35, RIG_DIMENSIONS.handFloorY, -0.22),
-          v3(-0.85, 0.45, -0.25),
+          v3(0.31, RIG_DIMENSIONS.handFloorY, -0.2),
+          v3(-0.85, 0.45, -0.22),
         ),
         rightArm: makeArm(
           f.rShoulder,
-          v3(0.35, RIG_DIMENSIONS.handFloorY, 0.22),
-          v3(-0.85, 0.45, 0.25),
+          v3(0.31, RIG_DIMENSIONS.handFloorY, 0.2),
+          v3(-0.85, 0.45, 0.22),
         ),
         leftLeg: makeLeg(f.lHip, v3(-0.848, 0.055, -0.11), v3(0, -1, 0), v3(-1, -0.1, 0)),
         rightLeg: makeLeg(f.rHip, v3(-0.848, 0.055, 0.11), v3(0, -1, 0), v3(-1, -0.1, 0)),
