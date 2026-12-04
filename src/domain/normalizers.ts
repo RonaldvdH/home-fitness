@@ -261,6 +261,8 @@ export function normalizeSettings(raw: unknown): WorkoutSettings {
     demoSpeed: clampFloat(raw.demoSpeed, 0.5, 1.5, DEFAULT_SETTINGS.demoSpeed),
     demonstratorMode: raw.demonstratorMode === '2d' ? '2d' : '3d',
     avatarStyle: raw.avatarStyle === 'mannequin' ? 'mannequin' : 'trainer',
+    stageTheme:
+      raw.stageTheme === 'zen-loft' || raw.stageTheme === 'dark' ? raw.stageTheme : 'terrace',
   };
 }
 

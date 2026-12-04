@@ -5,6 +5,7 @@ import type {
   AudioTheme,
   AvatarStyle,
   DemonstratorMode,
+  StageTheme,
   WorkoutSettings,
 } from '../../domain/schema';
 
@@ -43,6 +44,7 @@ export function GeneralSettingsPanel({
     settings.demonstratorMode ?? '3d',
   );
   const [avatarStyle, setAvatarStyle] = useState<AvatarStyle>(settings.avatarStyle ?? 'trainer');
+  const [stageTheme, setStageTheme] = useState<StageTheme>(settings.stageTheme ?? 'terrace');
 
   const lastSyncedRef = useRef({ open, settings });
 
@@ -63,6 +65,7 @@ export function GeneralSettingsPanel({
     setDemoPace(settings.demoSpeed < 0.9 ? 'slow' : 'normal');
     setDemonstratorMode(settings.demonstratorMode ?? '3d');
     setAvatarStyle(settings.avatarStyle ?? 'trainer');
+    setStageTheme(settings.stageTheme ?? 'terrace');
   }, [open, settings]);
 
   const handleSubmit = (event: SubmitEvent): void => {
@@ -80,6 +83,7 @@ export function GeneralSettingsPanel({
       demoSpeed: demoPace === 'slow' ? 0.65 : 1,
       demonstratorMode,
       avatarStyle,
+      stageTheme,
     });
     onClose();
   };
@@ -321,24 +325,46 @@ export function GeneralSettingsPanel({
         </div>
 
         {demonstratorMode === '3d' && (
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
-            <div class="min-w-0">
-              <span class="text-xs sm:text-sm font-semibold text-slate-200 block">3D Model</span>
-              <span class="text-[11px] text-slate-400">
-                Realistic 3D trainer or color-coded Muscle Map mannequin
-              </span>
+          <>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
+              <div class="min-w-0">
+                <span class="text-xs sm:text-sm font-semibold text-slate-200 block">3D Model</span>
+                <span class="text-[11px] text-slate-400">
+                  Realistic 3D trainer or color-coded Muscle Map mannequin
+                </span>
+              </div>
+              <SegmentedControl<AvatarStyle>
+                value={avatarStyle}
+                onChange={setAvatarStyle}
+                ariaLabel="3D avatar model style"
+                size="sm"
+                options={[
+                  { value: 'trainer', label: 'Trainer', testId: 'avatar-style-trainer' },
+                  { value: 'mannequin', label: 'Muscle Map', testId: 'avatar-style-mannequin' },
+                ]}
+              />
             </div>
-            <SegmentedControl<AvatarStyle>
-              value={avatarStyle}
-              onChange={setAvatarStyle}
-              ariaLabel="3D avatar model style"
-              size="sm"
-              options={[
-                { value: 'trainer', label: 'Trainer', testId: 'avatar-style-trainer' },
-                { value: 'mannequin', label: 'Muscle Map', testId: 'avatar-style-mannequin' },
-              ]}
-            />
-          </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
+              <div class="min-w-0">
+                <span class="text-xs sm:text-sm font-semibold text-slate-200 block">3D Stage</span>
+                <span class="text-[11px] text-slate-400">
+                  Sunlit outdoor terrace, cozy Zen loft, or classic dark studio
+                </span>
+              </div>
+              <SegmentedControl<StageTheme>
+                value={stageTheme}
+                onChange={setStageTheme}
+                ariaLabel="3D stage environment"
+                size="sm"
+                options={[
+                  { value: 'terrace', label: 'Terrace', testId: 'stage-theme-terrace' },
+                  { value: 'zen-loft', label: 'Zen Loft', testId: 'stage-theme-zen-loft' },
+                  { value: 'dark', label: 'Dark', testId: 'stage-theme-dark' },
+                ]}
+              />
+            </div>
+          </>
         )}
       </section>
 

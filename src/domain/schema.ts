@@ -136,6 +136,7 @@ export interface Exercise {
 export type AudioTheme = 'auto' | 'classic' | 'chime';
 export type DemonstratorMode = '3d' | '2d';
 export type AvatarStyle = 'trainer' | 'mannequin';
+export type StageTheme = 'terrace' | 'zen-loft' | 'dark';
 
 export interface WorkoutSettings {
   workSec: number;
@@ -150,6 +151,7 @@ export interface WorkoutSettings {
   demoSpeed: number;
   demonstratorMode?: DemonstratorMode;
   avatarStyle?: AvatarStyle;
+  stageTheme?: StageTheme;
 }
 
 export interface Routine {

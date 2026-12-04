@@ -1,6 +1,19 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { Bone, Group, Object3D, Quaternion, Vector3 } from 'three';
+import {
+  AmbientLight,
+  Bone,
+  CircleGeometry,
+  DirectionalLight,
+  Group,
+  HemisphereLight,
+  Mesh,
+  MeshStandardMaterial,
+  Object3D,
+  Quaternion,
+  Scene,
+  Vector3,
+} from 'three';
 import { describe, expect, it } from 'vitest';
 import type { MannequinVectors } from '../src/components/stage3d/mannequinRig';
 import { computeMinAvatarSurfaceY } from '../src/components/stage3d/skinnedAvatarGrounding';
@@ -9,6 +22,8 @@ import {
   type BoneRestData,
 } from '../src/components/stage3d/skinnedAvatarLoader';
 import { createAvatarPoseApplier } from '../src/components/stage3d/skinnedAvatarRig';
+import { createStageEnvironments } from '../src/components/stage3d/stageEnvironments';
+import { createResourceTracker } from '../src/components/stage3d/stageHelpers';
 import {
   ALL_3D_ANIMATION_IDS,
   ANIMATION_CONTACT_MODES,
@@ -224,5 +239,47 @@ describe('Real Three.js Skinned Trainer Rig Audit (trainer-male.glb × 45 animat
     }
 
     expect(issues, issues.slice(0, 25).join('\n')).toEqual([]);
+  });
+
+  it('builds low-poly Phase 10 stage environments (terrace, zen-loft, dark) within 60 FPS polygon budget', () => {
+    const scene = new Scene();
+    const tracker = createResourceTracker();
+    const lights = {
+      hemi: new HemisphereLight(),
+      ambient: new AmbientLight(),
+      key: new DirectionalLight(),
+      fill: new DirectionalLight(),
+      rim: new DirectionalLight(),
+    };
+    const darkRing = new Mesh(new CircleGeometry(1.2, 16), new MeshStandardMaterial());
+    scene.add(darkRing);
+
+    const env = createStageEnvironments(scene, tracker, lights, darkRing, 'terrace');
+    expect(scene.background).not.toBeNull();
+    expect(darkRing.visible).toBe(false);
+
+    // Verify total static triangle budget across BOTH rooms combined stays ultra-lightweight (< 3500 tris)
+    let totalTriangles = 0;
+    scene.traverse((obj) => {
+      if ((obj as Mesh).isMesh) {
+        const geo = (obj as Mesh).geometry;
+        const count = geo.index ? geo.index.count : (geo.attributes.position?.count ?? 0);
+        totalTriangles += Math.floor(count / 3);
+      }
+    });
+    expect(totalTriangles).toBeLessThan(3500);
+
+    env.setTheme('zen-loft');
+    expect(scene.background).not.toBeNull();
+    expect(darkRing.visible).toBe(false);
+    env.setWallExerciseActive(true);
+    env.setWallExerciseActive(false);
+
+    env.setTheme('dark');
+    expect(scene.background).toBeNull();
+    expect(darkRing.visible).toBe(true);
+
+    env.dispose();
+    tracker.disposeAll();
   });
 });

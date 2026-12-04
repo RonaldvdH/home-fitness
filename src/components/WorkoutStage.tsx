@@ -6,6 +6,7 @@ import {
   type DemonstratorMode,
   type Exercise,
   type PlannedDay,
+  type StageTheme,
   type TimelineStep,
 } from '../domain/schema';
 import { ExerciseDemonstrator } from './ExerciseDemonstrator';
@@ -22,6 +23,7 @@ export interface WorkoutStageProps {
   demoSpeed: number;
   demonstratorMode?: DemonstratorMode;
   avatarStyle?: AvatarStyle;
+  stageTheme?: StageTheme;
   stagePaused?: boolean;
   todaysPlan?: PlannedDay | null;
   onStartTodaysPlan?: (day: PlannedDay) => void;
@@ -39,6 +41,7 @@ export function WorkoutStage({
   demoSpeed,
   demonstratorMode = '3d',
   avatarStyle = 'trainer',
+  stageTheme = 'terrace',
   stagePaused = false,
   todaysPlan = null,
   onStartTodaysPlan,
@@ -171,6 +174,7 @@ export function WorkoutStage({
               weightLabel={weightLabel}
               preferredMode={demonstratorMode}
               avatarStyle={avatarStyle}
+              stageTheme={stageTheme}
               paused={stagePaused}
             />
           </div>

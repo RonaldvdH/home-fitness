@@ -23,7 +23,7 @@ import {
   Vector3,
   type Scene,
 } from 'three';
-import type { AnimationId } from '../../domain/schema';
+import type { AnimationId, StageTheme } from '../../domain/schema';
 import {
   computeMotionGuidePaths3D,
   RIG_DIMENSIONS,
@@ -106,6 +106,7 @@ function createDumbbellRig(
 export interface PropsRig {
   applyProps: (pose: RigPose3D, weightLabel: string | null, vectors: MannequinVectors) => void;
   setWeightLabel: (nextLabel: string) => void;
+  setStageTheme: (theme: StageTheme) => void;
   rebuildMotionGuides: (nextAnim: AnimationId) => void;
   dispose: () => void;
 }
@@ -116,6 +117,7 @@ export function createPropsRig(
   matTrimMat: MeshStandardMaterial,
   initialWeightLabel: string | null,
   initialAnimation: AnimationId,
+  initialStageTheme: StageTheme = 'terrace',
 ): PropsRig {
   const { trackGeo, trackMat } = tracker;
 
@@ -201,26 +203,103 @@ export function createPropsRig(
   rollerGroup.visible = false;
   scene.add(rollerGroup);
 
-  // 4. Architectural frosted-slate wall plane for wall exercises
+  // 4. Theme-matched architectural wall for wall exercises
+  //    - Sunlit Terrace: warm white stucco patio wall with travertine coping cap & stone plinth
+  //    - Zen Loft: warm-gray Venetian plaster wall with oak cap & dark walnut baseboard
+  //    - Dark Studio: frosted dark-slate glass panel with emerald glow base trim
   const wallGroup = new Group();
-  const wallPanelGeo = trackGeo(new BoxGeometry(1.9, 2.05, 0.05));
+  const wallPanelGeo = trackGeo(new BoxGeometry(1.9, 2.05, 0.06));
   const wallPanelMat = trackMat(
     new MeshStandardMaterial({
-      color: new Color(0x1e293b),
-      roughness: 0.85,
-      metalness: 0.08,
-      transparent: true,
-      opacity: 0.88,
+      color: new Color(0xf4f0e8),
+      roughness: 0.92,
+      metalness: 0.0,
+      transparent: false,
+      opacity: 1,
     }),
   );
   const wallPanel = new Mesh(wallPanelGeo, wallPanelMat);
+  wallPanel.castShadow = true;
   wallPanel.receiveShadow = true;
   wallGroup.add(wallPanel);
 
-  const wallBorderGeo = trackGeo(new BoxGeometry(1.92, 0.025, 0.06));
-  const wallBorder = new Mesh(wallBorderGeo, matTrimMat);
-  wallBorder.position.y = -1.01;
-  wallGroup.add(wallBorder);
+  const wallCapMat = trackMat(
+    new MeshStandardMaterial({
+      color: new Color(0xded6c8),
+      roughness: 0.82,
+      metalness: 0.02,
+    }),
+  );
+  const wallCap = new Mesh(trackGeo(new BoxGeometry(1.96, 0.055, 0.095)), wallCapMat);
+  wallCap.position.y = 1.04;
+  wallCap.castShadow = true;
+  wallCap.receiveShadow = true;
+  wallGroup.add(wallCap);
+
+  const wallBaseMat = trackMat(
+    new MeshStandardMaterial({
+      color: new Color(0xcbc3b4),
+      roughness: 0.86,
+      metalness: 0.02,
+    }),
+  );
+  const wallBase = new Mesh(trackGeo(new BoxGeometry(1.94, 0.055, 0.08)), wallBaseMat);
+  wallBase.position.y = -1.0;
+  wallBase.receiveShadow = true;
+  wallGroup.add(wallBase);
+
+  const wallDarkBorder = new Mesh(trackGeo(new BoxGeometry(1.92, 0.025, 0.07)), matTrimMat);
+  wallDarkBorder.position.y = -1.01;
+  wallGroup.add(wallDarkBorder);
+
+  const applyWallTheme = (theme: StageTheme): void => {
+    if (theme === 'terrace') {
+      wallPanelMat.color.setHex(0xf4f0e8);
+      wallPanelMat.roughness = 0.92;
+      wallPanelMat.metalness = 0.0;
+      wallPanelMat.transparent = false;
+      wallPanelMat.opacity = 1;
+      wallPanelMat.needsUpdate = true;
+
+      wallCapMat.color.setHex(0xded6c8);
+      wallCapMat.roughness = 0.82;
+      wallCap.visible = true;
+
+      wallBaseMat.color.setHex(0xcbc3b4);
+      wallBaseMat.roughness = 0.86;
+      wallBase.visible = true;
+      wallDarkBorder.visible = false;
+    } else if (theme === 'zen-loft') {
+      wallPanelMat.color.setHex(0xd4cdc3);
+      wallPanelMat.roughness = 0.9;
+      wallPanelMat.metalness = 0.0;
+      wallPanelMat.transparent = false;
+      wallPanelMat.opacity = 1;
+      wallPanelMat.needsUpdate = true;
+
+      wallCapMat.color.setHex(0x9c7651);
+      wallCapMat.roughness = 0.68;
+      wallCap.visible = true;
+
+      wallBaseMat.color.setHex(0x4b3526);
+      wallBaseMat.roughness = 0.72;
+      wallBase.visible = true;
+      wallDarkBorder.visible = false;
+    } else {
+      wallPanelMat.color.setHex(0x1e293b);
+      wallPanelMat.roughness = 0.85;
+      wallPanelMat.metalness = 0.08;
+      wallPanelMat.transparent = true;
+      wallPanelMat.opacity = 0.88;
+      wallPanelMat.needsUpdate = true;
+
+      wallCap.visible = false;
+      wallBase.visible = false;
+      wallDarkBorder.visible = true;
+    }
+  };
+  applyWallTheme(initialStageTheme);
+
   wallGroup.visible = false;
   scene.add(wallGroup);
 
@@ -361,6 +440,8 @@ export function createPropsRig(
       currentWeightTexture.dispose();
       currentWeightTexture = nextTex;
     },
+
+    setStageTheme: applyWallTheme,
 
     rebuildMotionGuides,
 
