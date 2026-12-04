@@ -286,7 +286,8 @@ export const WARMUP_3D_ANIMATIONS: Partial<Record<AnimationId, Animation3DDefini
       });
 
       const rAnkle = v3(-0.14, lerp(RIG_DIMENSIONS.footSoleY, 0.54, p), lerp(-0.02, -0.25, p));
-      const rightLeg = makeLeg(f.rHip, rAnkle, v3(0, -0.15, 0.98), v3(0, -0.65, -0.76));
+      const rToeDir = v3(0, lerp(0, -0.55, p), lerp(1, -0.83, p));
+      const rightLeg = makeLeg(f.rHip, rAnkle, v3(0, -0.15, 0.98), rToeDir);
 
       return {
         ...f,

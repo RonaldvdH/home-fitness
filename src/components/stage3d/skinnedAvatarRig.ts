@@ -19,7 +19,6 @@ import {
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { AnimationId } from '../../domain/schema';
 import {
-  computeForearmTwistRad,
   computeRetargetFrame,
   solveAvatarLimbIK,
   type HandGripPose,
@@ -27,7 +26,12 @@ import {
   type Vec3,
 } from '../../engine/kinematics3d';
 import type { MannequinVectors } from './mannequinRig';
-import { applyContactGrounding } from './skinnedAvatarGrounding';
+import {
+  alignThighKneecap,
+  applyContactGrounding,
+  applyForearmTwist,
+  clampBoneLocalRom,
+} from './skinnedAvatarGrounding';
 import {
   basisToQuat,
   bindAvatarSkeleton,
@@ -125,35 +129,6 @@ export function createAvatarPoseApplier(
     tmpParentWorldInvQ.copy(tmpParentWorldQ).invert();
     bone.quaternion.copy(tmpParentWorldInvQ).multiply(tmpDesiredWorldQ);
     bone.updateMatrixWorld(true);
-  };
-
-  /** Apply a clamped axial supination/pronation twist around a forearm's world axis. */
-  const applyForearmSupination = (
-    foreArm: Bone | null,
-    forearmDir: Vec3,
-    targetAxis: Vec3,
-  ): void => {
-    if (!foreArm) return;
-    foreArm.getWorldQuaternion(tmpCurrentWorldQ);
-    tmpVx.set(0, 0, 1).applyQuaternion(tmpCurrentWorldQ);
-    const twistRad = computeForearmTwistRad(
-      forearmDir,
-      { x: tmpVx.x, y: tmpVx.y, z: tmpVx.z },
-      targetAxis,
-      0.95,
-    );
-    if (Math.abs(twistRad) < 0.02) return;
-    tmpDir.set(forearmDir.x, forearmDir.y, forearmDir.z).normalize();
-    tmpDeltaWorldQ.setFromAxisAngle(tmpDir, twistRad * 0.65);
-    tmpDesiredWorldQ.copy(tmpDeltaWorldQ).multiply(tmpCurrentWorldQ);
-    if (foreArm.parent) {
-      foreArm.parent.getWorldQuaternion(tmpParentWorldQ);
-      tmpParentWorldInvQ.copy(tmpParentWorldQ).invert();
-      foreArm.quaternion.copy(tmpParentWorldInvQ).multiply(tmpDesiredWorldQ);
-    } else {
-      foreArm.quaternion.copy(tmpDesiredWorldQ);
-    }
-    foreArm.updateMatrixWorld(true);
   };
 
   /**
@@ -340,20 +315,40 @@ export function createAvatarPoseApplier(
       } else if (!postGroundOnly) {
         alignBoneToWorldDir(upper, fkUpper);
         alignBoneToWorldDir(lower, fkLower);
-        if (frame.handGrip === 'closed-grip') applyForearmSupination(lower, fkLower, dbAxis);
+        if (frame.handGrip === 'closed-grip') applyForearmTwist(lower, fkLower, dbAxis);
       }
     };
     poseArmSide(true);
     poseArmSide(false);
 
-    // 5. Legs & flat-sole feet
+    // 5. Legs (with knee-facing thigh twist) & anatomically clamped feet (<= 78 deg ROM)
     alignBoneToWorldDir(skel.leftUpLeg, frame.limbDirs.leftThigh);
+    alignThighKneecap(
+      skel.leftUpLeg,
+      skel.leftUpLeg ? restMap.get(skel.leftUpLeg)?.restWorldQuat : undefined,
+      frame.limbDirs.leftThigh,
+      frame.limbPoles.leftLeg,
+    );
     alignBoneToWorldDir(skel.leftKnee, frame.limbDirs.leftShin);
-    alignBoneToWorldDir(skel.leftAnkle, frame.limbDirs.leftFoot, 0.75);
+    alignBoneToWorldDir(skel.leftAnkle, frame.limbDirs.leftFoot, 0.9);
+    clampBoneLocalRom(
+      skel.leftAnkle,
+      skel.leftAnkle ? restMap.get(skel.leftAnkle)?.restLocalQuat : undefined,
+    );
 
     alignBoneToWorldDir(skel.rightUpLeg, frame.limbDirs.rightThigh);
+    alignThighKneecap(
+      skel.rightUpLeg,
+      skel.rightUpLeg ? restMap.get(skel.rightUpLeg)?.restWorldQuat : undefined,
+      frame.limbDirs.rightThigh,
+      frame.limbPoles.rightLeg,
+    );
     alignBoneToWorldDir(skel.rightKnee, frame.limbDirs.rightShin);
-    alignBoneToWorldDir(skel.rightAnkle, frame.limbDirs.rightFoot, 0.75);
+    alignBoneToWorldDir(skel.rightAnkle, frame.limbDirs.rightFoot, 0.9);
+    clampBoneLocalRom(
+      skel.rightAnkle,
+      skel.rightAnkle ? restMap.get(skel.rightAnkle)?.restLocalQuat : undefined,
+    );
 
     // 6. 2-pose hand grip + smoothly blended flat-palm contact on floor-supported hands
     applyFingerPose(frame.handGrip);

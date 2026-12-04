@@ -5,9 +5,11 @@
 
 import { Quaternion, Vector3, type Bone, type Group } from 'three';
 import {
+  computeForearmTwistRad,
   HAND_FLOOR_CONTACT_Y,
   type RetargetFrame3D,
   type RigPose3D,
+  type Vec3,
 } from '../../engine/kinematics3d';
 import type { MannequinVectors } from './mannequinRig';
 import type { BoundSkeleton } from './skinnedAvatarLoader';
@@ -155,4 +157,92 @@ export function applyContactGrounding(
     rootGroup.position.y += -finalMinSurfY;
     rootGroup.updateMatrixWorld(true);
   }
+}
+
+const MAX_ANKLE_ROM_RAD = (78 * Math.PI) / 180;
+
+/**
+ * Clamp a bone's local rotation relative to its anatomical rest pose so joints
+ * (e.g. ankles) never exceed natural biological range of motion.
+ */
+export function clampBoneLocalRom(
+  bone: Bone | null,
+  restLocalQuat: Quaternion | undefined,
+  maxRad = MAX_ANKLE_ROM_RAD,
+): void {
+  if (!bone || !restLocalQuat) return;
+  const angle = bone.quaternion.angleTo(restLocalQuat);
+  if (angle > maxRad && angle > 1e-4) {
+    bone.quaternion.slerpQuaternions(restLocalQuat, bone.quaternion, maxRad / angle);
+    bone.updateMatrixWorld(true);
+  }
+}
+
+const twistCurQ = new Quaternion();
+const twistBindDeltaQ = new Quaternion();
+const twistDeltaQ = new Quaternion();
+const twistDesiredQ = new Quaternion();
+const twistParentQ = new Quaternion();
+const twistParentInvQ = new Quaternion();
+const twistFwd = new Vector3();
+const twistAxis = new Vector3();
+
+/**
+ * Twist an upper-leg bone around its world axis so its anatomical kneecap
+ * (+Z in standing rest pose) faces `kneePole`, preventing rolled shins & sideways ankles.
+ */
+export function alignThighKneecap(
+  upLeg: Bone | null,
+  restWorldQuat: Quaternion | undefined,
+  thighDir: Vec3,
+  kneePole: Vec3,
+): void {
+  if (!upLeg || !restWorldQuat) return;
+  upLeg.getWorldQuaternion(twistCurQ);
+  twistBindDeltaQ.copy(restWorldQuat).invert().premultiply(twistCurQ);
+  twistFwd.set(0, 0, 1).applyQuaternion(twistBindDeltaQ);
+  const twistRad = computeForearmTwistRad(
+    thighDir,
+    { x: twistFwd.x, y: twistFwd.y, z: twistFwd.z },
+    kneePole,
+    2.4,
+    false,
+  );
+  if (Math.abs(twistRad) < 0.02) return;
+  twistAxis.set(thighDir.x, thighDir.y, thighDir.z).normalize();
+  twistDeltaQ.setFromAxisAngle(twistAxis, twistRad);
+  twistDesiredQ.copy(twistDeltaQ).multiply(twistCurQ);
+  if (upLeg.parent) {
+    upLeg.parent.getWorldQuaternion(twistParentQ);
+    twistParentInvQ.copy(twistParentQ).invert();
+    upLeg.quaternion.copy(twistParentInvQ).multiply(twistDesiredQ);
+  } else {
+    upLeg.quaternion.copy(twistDesiredQ);
+  }
+  upLeg.updateMatrixWorld(true);
+}
+
+/** Apply a clamped axial supination/pronation twist around a forearm's world axis. */
+export function applyForearmTwist(foreArm: Bone | null, forearmDir: Vec3, targetAxis: Vec3): void {
+  if (!foreArm) return;
+  foreArm.getWorldQuaternion(twistCurQ);
+  twistFwd.set(0, 0, 1).applyQuaternion(twistCurQ);
+  const twistRad = computeForearmTwistRad(
+    forearmDir,
+    { x: twistFwd.x, y: twistFwd.y, z: twistFwd.z },
+    targetAxis,
+    0.95,
+  );
+  if (Math.abs(twistRad) < 0.02) return;
+  twistAxis.set(forearmDir.x, forearmDir.y, forearmDir.z).normalize();
+  twistDeltaQ.setFromAxisAngle(twistAxis, twistRad * 0.65);
+  twistDesiredQ.copy(twistDeltaQ).multiply(twistCurQ);
+  if (foreArm.parent) {
+    foreArm.parent.getWorldQuaternion(twistParentQ);
+    twistParentInvQ.copy(twistParentQ).invert();
+    foreArm.quaternion.copy(twistParentInvQ).multiply(twistDesiredQ);
+  } else {
+    foreArm.quaternion.copy(twistDesiredQ);
+  }
+  foreArm.updateMatrixWorld(true);
 }

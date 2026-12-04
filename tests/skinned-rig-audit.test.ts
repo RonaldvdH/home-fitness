@@ -315,6 +315,117 @@ describe('Real Three.js Skinned Trainer Rig Audit (trainer-male.glb × 45 animat
     expect(issues, issues.slice(0, 25).join('\n')).toEqual([]);
   });
 
+  it('audits anatomical Joint ROM & sideways ankle/knee/neck twist across all animations', () => {
+    const rootGroup = new Group();
+    const model = loadRealTrainerSkeleton();
+    rootGroup.add(model);
+    rootGroup.updateMatrixWorld(true);
+
+    const restMap = new Map<Bone, BoneRestData>();
+    const skel = bindAvatarSkeleton(model, rootGroup, restMap);
+    const vectors: MannequinVectors = {
+      vLHd: new Vector3(),
+      vRHd: new Vector3(),
+      vLKn: new Vector3(),
+      vRKn: new Vector3(),
+      vLAn: new Vector3(),
+      vRAn: new Vector3(),
+      vLTo: new Vector3(),
+      vRTo: new Vector3(),
+    };
+    const applyPose = createAvatarPoseApplier(rootGroup, skel, restMap, vectors);
+
+    const hipPos = new Vector3();
+    const kneePos = new Vector3();
+    const anklePos = new Vector3();
+    const toePos = new Vector3();
+    const thighDir = new Vector3();
+    const shinDir = new Vector3();
+    const footDir = new Vector3();
+    const hingeAxis = new Vector3();
+
+    const romLimits: Array<{ name: string; bone: Bone | null; maxDeg: number }> = [
+      { name: 'leftAnkle', bone: skel.leftAnkle, maxDeg: 88 },
+      { name: 'rightAnkle', bone: skel.rightAnkle, maxDeg: 88 },
+      { name: 'leftKnee', bone: skel.leftKnee, maxDeg: 158 },
+      { name: 'rightKnee', bone: skel.rightKnee, maxDeg: 158 },
+      { name: 'leftForeArm', bone: skel.leftForeArm, maxDeg: 158 },
+      { name: 'rightForeArm', bone: skel.rightForeArm, maxDeg: 158 },
+      { name: 'neck', bone: skel.neck, maxDeg: 85 },
+      { name: 'head', bone: skel.head, maxDeg: 95 },
+      { name: 'spine1', bone: skel.spine1, maxDeg: 85 },
+      { name: 'spine2', bone: skel.spine2, maxDeg: 85 },
+    ];
+
+    const issues: string[] = [];
+    const sampleSteps = 20;
+
+    for (const animationId of ALL_3D_ANIMATION_IDS) {
+      let worstAnkleSideways = 0;
+      let worstAnkleTag = '';
+      const worstRom = new Map<string, { deg: number; tag: string }>();
+
+      for (let i = 0; i <= sampleSteps; i++) {
+        const rawT = (i % sampleSteps) / sampleSteps;
+        const { pose } = computeAnimation3DFrame(animationId, rawT);
+        applyPose(pose, animationId);
+        rootGroup.updateMatrixWorld(true);
+        const tag = `${animationId}@${rawT.toFixed(2)}`;
+
+        // 1. Local joint ROM deviation from anatomical rest pose
+        for (const { name, bone, maxDeg } of romLimits) {
+          if (!bone) continue;
+          const rest = restMap.get(bone);
+          if (!rest) continue;
+          const deg = (bone.quaternion.angleTo(rest.restLocalQuat) * 180) / Math.PI;
+          if (deg > maxDeg) {
+            const prev = worstRom.get(name);
+            if (!prev || deg > prev.deg) worstRom.set(name, { deg, tag });
+          }
+        }
+
+        // 2. World-space bent-knee sagittal ankle alignment (catches sideways-cranked ankles)
+        const legPairs: Array<[string, Bone | null, Bone | null, Bone | null, Bone | null]> = [
+          ['left', skel.leftUpLeg, skel.leftKnee, skel.leftAnkle, skel.leftToe],
+          ['right', skel.rightUpLeg, skel.rightKnee, skel.rightAnkle, skel.rightToe],
+        ];
+        for (const [side, hip, knee, ankle, toe] of legPairs) {
+          if (!hip || !knee || !ankle || !toe) continue;
+          hip.getWorldPosition(hipPos);
+          knee.getWorldPosition(kneePos);
+          ankle.getWorldPosition(anklePos);
+          toe.getWorldPosition(toePos);
+
+          thighDir.subVectors(kneePos, hipPos).normalize();
+          shinDir.subVectors(anklePos, kneePos).normalize();
+          footDir.subVectors(toePos, anklePos).normalize();
+          hingeAxis.crossVectors(thighDir, shinDir);
+          const bendSin = hingeAxis.length();
+          if (bendSin > 0.3) {
+            hingeAxis.divideScalar(bendSin);
+            const sidewaysDeg =
+              (Math.asin(Math.min(1, Math.abs(footDir.dot(hingeAxis)))) * 180) / Math.PI;
+            if (sidewaysDeg > worstAnkleSideways) {
+              worstAnkleSideways = sidewaysDeg;
+              worstAnkleTag = `${tag} (${side})`;
+            }
+          }
+        }
+      }
+
+      for (const [name, { deg, tag }] of worstRom) {
+        issues.push(`${tag}: ${name} exceeded anatomical ROM (${deg.toFixed(1)}deg)`);
+      }
+      if (worstAnkleSideways > 32) {
+        issues.push(
+          `${worstAnkleTag}: ankle bent sideways ${worstAnkleSideways.toFixed(1)}deg out of leg sagittal plane (max 32deg)`,
+        );
+      }
+    }
+
+    expect(issues, issues.join('\n')).toEqual([]);
+  });
+
   it('builds low-poly Phase 10 stage environments (terrace, zen-loft, dark) within 60 FPS polygon budget', () => {
     const scene = new Scene();
     const tracker = createResourceTracker();
