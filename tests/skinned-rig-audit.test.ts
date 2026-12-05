@@ -461,6 +461,64 @@ describe('Real Three.js Skinned Trainer Rig Audit (trainer-male.glb × 45 animat
             }
           }
         }
+        // Universal wall-plane contact check for every animation with `pose.prop.kind === 'wall'`
+        if (pose.prop.kind === 'wall') {
+          const wallHalfThick = 0.03;
+          const n = new Vector3(
+            pose.prop.normal.x,
+            pose.prop.normal.y,
+            pose.prop.normal.z,
+          ).normalize();
+          const c = new Vector3(pose.prop.center.x, pose.prop.center.y, pose.prop.center.z);
+          const wallSurf = (bone: Bone | null, rad: number): number => {
+            if (!bone) return Number.POSITIVE_INFINITY;
+            bone.getWorldPosition(tmp);
+            return tmp.sub(c).dot(n) - wallHalfThick - rad;
+          };
+
+          const wallJoints: Array<[string, Bone | null, number]> = [
+            ['hips', skel.hips, 0.075],
+            ['spine2', skel.spine2, 0.075],
+            ['head', skel.head, 0.08],
+            ['lHand', skel.leftHand, 0.025],
+            ['rHand', skel.rightHand, 0.025],
+            ['lToe', skel.leftToe, 0.03],
+            ['rToe', skel.rightToe, 0.03],
+          ];
+          let minWallSurf = Number.POSITIVE_INFINITY;
+          let minWallJoint = 'none';
+          for (const [jName, bone, rad] of wallJoints) {
+            const d = wallSurf(bone, rad);
+            if (d < minWallSurf) {
+              minWallSurf = d;
+              minWallJoint = jName;
+            }
+          }
+          if (minWallSurf < -0.02) {
+            record(
+              `${tag}: clipping through wall (${minWallJoint} wallSurf=${minWallSurf.toFixed(3)}m)`,
+              -0.02 - minWallSurf,
+            );
+          } else if (minWallSurf > 0.08) {
+            record(
+              `${tag}: floating away from wall (closest=${minWallJoint} wallSurf=${minWallSurf.toFixed(3)}m)`,
+              minWallSurf - 0.08,
+            );
+          }
+
+          // Face-to-wall poses (hands closer to wall than torso) must keep BOTH hands on the wall
+          const torsoWallDist = Math.min(wallSurf(skel.hips, 0.075), wallSurf(skel.spine2, 0.075));
+          const maxHandWallDist = Math.max(
+            wallSurf(skel.leftHand, 0.025),
+            wallSurf(skel.rightHand, 0.025),
+          );
+          if (maxHandWallDist < torsoWallDist && maxHandWallDist > 0.08) {
+            record(
+              `${tag}: wall-push hands floating off wall (maxHandWallDist=${maxHandWallDist.toFixed(3)}m)`,
+              maxHandWallDist - 0.08,
+            );
+          }
+        }
       }
 
       if (worstContactMsg) issues.push(worstContactMsg);

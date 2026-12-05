@@ -373,7 +373,7 @@ export function createAvatarPoseApplier(
     });
     poseArmSide(true, true);
     poseArmSide(false, true);
-    clampAvatarAboveFloor(rootGroup, skel, tmpLocalPos);
+    clampAvatarAboveFloor(rootGroup, skel, tmpLocalPos, pose.prop);
 
     // 8. Sync live world palm/knee/ankle/toe vectors for propsRig
     syncPropVectors(vectors, skel, pose, frame);

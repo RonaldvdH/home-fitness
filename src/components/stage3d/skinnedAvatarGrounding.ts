@@ -185,12 +185,42 @@ export function applyContactGrounding(
   // post-grounding planted-hand IK so pre-ground hand positions never lift the hips.
 }
 
-/** Final universal zero-floor-clipping guard run after all contact grounding & hand IK passes. */
-export function clampAvatarAboveFloor(rootGroup: Group, skel: BoundSkeleton, tmp: Vector3): void {
+const wallNormalV = new Vector3();
+const wallCenterV = new Vector3();
+
+/** Final universal zero-floor-clipping & zero-wall-clipping guard run after all grounding & hand IK passes. */
+export function clampAvatarAboveFloor(
+  rootGroup: Group,
+  skel: BoundSkeleton,
+  tmp: Vector3,
+  prop?: RigPose3D['prop'],
+): void {
   const finalMinSurfY = computeMinAvatarSurfaceY(skel, tmp);
   if (finalMinSurfY < -0.005) {
     rootGroup.position.y += -finalMinSurfY;
     rootGroup.updateMatrixWorld(true);
+  }
+  if (prop?.kind === 'wall') {
+    wallNormalV.set(prop.normal.x, prop.normal.y, prop.normal.z).normalize();
+    wallCenterV.set(prop.center.x, prop.center.y, prop.center.z);
+    let minWallSurf = Number.POSITIVE_INFINITY;
+    const checkWall = (bone: Bone | null, rad: number) => {
+      if (!bone) return;
+      bone.getWorldPosition(tmp);
+      const d = tmp.sub(wallCenterV).dot(wallNormalV) - 0.03 - rad;
+      if (d < minWallSurf) minWallSurf = d;
+    };
+    checkWall(skel.hips, 0.075);
+    checkWall(skel.spine2, 0.075);
+    checkWall(skel.head, 0.08);
+    checkWall(skel.leftHand, 0.025);
+    checkWall(skel.rightHand, 0.025);
+    checkWall(skel.leftToe, 0.03);
+    checkWall(skel.rightToe, 0.03);
+    if (minWallSurf < -0.005) {
+      rootGroup.position.addScaledVector(wallNormalV, -minWallSurf);
+      rootGroup.updateMatrixWorld(true);
+    }
   }
 }
 

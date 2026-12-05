@@ -175,9 +175,9 @@ export const PROPS_3D_ANIMATIONS: Partial<Record<AnimationId, Animation3DDefinit
     id: 'wall-pushup',
     cameraPreset: 'three-quarter',
     computePose: (p) => {
-      const wallX = 0.56;
-      const lean = lerp(0.28, 0.62, p);
-      const footX = -0.34;
+      const wallX = 0.42;
+      const lean = lerp(0.22, 0.39, p);
+      const footX = -0.25;
       const pelvis = v3(
         footX + Math.sin(lean) * 0.82,
         RIG_DIMENSIONS.footSoleY + Math.cos(lean) * 0.82,
