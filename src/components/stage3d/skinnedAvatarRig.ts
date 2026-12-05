@@ -333,12 +333,13 @@ export function createAvatarPoseApplier(
       const shinDir = isLeft ? frame.limbDirs.leftShin : frame.limbDirs.rightShin;
       const footDir = isLeft ? frame.limbDirs.leftFoot : frame.limbDirs.rightFoot;
       const pole = isLeft ? frame.limbPoles.leftLeg : frame.limbPoles.rightLeg;
+      const footPlanted = isLeft ? frame.contacts.leftFootPlanted : frame.contacts.rightFootPlanted;
 
       alignBoneToWorldDir(up, thighDir);
       alignThighKneecap(up, up ? restMap.get(up)?.restWorldQuat : undefined, thighDir, pole);
       alignBoneToWorldDir(knee, shinDir);
-      const foot = resolveContactFootSpec(frame.contactMode, shinDir, footDir);
-      if (foot.flattenToMat) flattenFootToMat(ankle, toe, shinDir);
+      const foot = resolveContactFootSpec(frame.contactMode, shinDir, footDir, footPlanted);
+      if (foot.flattenDir) flattenFootToMat(ankle, toe, foot.flattenDir);
       else alignBoneToWorldDir(ankle, foot.dir, foot.weight);
       clampBoneLocalRom(
         ankle,

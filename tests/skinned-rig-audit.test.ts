@@ -320,6 +320,25 @@ describe('Real Three.js Skinned Trainer Rig Audit (trainer-male.glb × 45 animat
           issues.push(`${animationId}: hands floating above mat (handY=${handY.toFixed(3)}m)`);
         }
       }
+
+      // Supine floor poses (crunch, floor-press) must rest hips on the mat (not float above planted feet)
+      if ((animationId === 'crunch' || animationId === 'floor-press') && skel.hips) {
+        const { pose } = computeAnimation3DFrame(animationId, 0);
+        applyPose(pose, animationId);
+        rootGroup.updateMatrixWorld(true);
+        skel.hips.getWorldPosition(tmp);
+        const hipsSurfY = tmp.y - 0.075;
+        if (hipsSurfY > 0.04) {
+          const fmt = (b: Bone | null) => {
+            if (!b) return 'null';
+            b.getWorldPosition(tmp);
+            return tmp.y.toFixed(3);
+          };
+          issues.push(
+            `${animationId}: hips floating above mat (hipsSurfY=${hipsSurfY.toFixed(3)}m; hips=${fmt(skel.hips)} ankle=${fmt(skel.leftAnkle)} toe=${fmt(skel.leftToe)})`,
+          );
+        }
+      }
     }
 
     expect(issues, issues.slice(0, 25).join('\n')).toEqual([]);

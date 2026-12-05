@@ -261,14 +261,32 @@ export function resolveContactFootSpec(
   contactMode: RetargetFrame3D['contactMode'],
   shinDir: Vec3,
   fallbackFoot: Vec3,
-): { dir: Vec3; weight: number; maxRomRad: number; flattenToMat: boolean } {
-  const isMatFlat = contactMode === 'hands-and-knees' || contactMode === 'prone-floor';
-  const flattenToMat = isMatFlat && Math.abs(shinDir.y) < 0.45;
+  footPlanted = false,
+): { dir: Vec3; weight: number; maxRomRad: number; flattenDir: Vec3 | null } {
+  const isKneelOrProne = contactMode === 'hands-and-knees' || contactMode === 'prone-floor';
+  if (isKneelOrProne && Math.abs(shinDir.y) < 0.45) {
+    return {
+      dir: { x: shinDir.x, y: 0, z: shinDir.z },
+      weight: 1,
+      maxRomRad: (118 * Math.PI) / 180,
+      flattenDir: { x: shinDir.x, y: 0, z: shinDir.z },
+    };
+  }
+  const isSupineSeatedPlanted =
+    footPlanted && (contactMode === 'supine-back' || contactMode === 'seated-mat');
+  if (isSupineSeatedPlanted) {
+    return {
+      dir: { x: fallbackFoot.x, y: 0, z: fallbackFoot.z },
+      weight: 1,
+      maxRomRad: (78 * Math.PI) / 180,
+      flattenDir: { x: fallbackFoot.x, y: 0, z: fallbackFoot.z },
+    };
+  }
   return {
-    dir: flattenToMat ? { x: shinDir.x, y: 0, z: shinDir.z } : fallbackFoot,
-    weight: isMatFlat ? 1 : 0.9,
-    maxRomRad: isMatFlat ? (118 * Math.PI) / 180 : (78 * Math.PI) / 180,
-    flattenToMat,
+    dir: fallbackFoot,
+    weight: isKneelOrProne ? 1 : 0.9,
+    maxRomRad: isKneelOrProne ? (118 * Math.PI) / 180 : (78 * Math.PI) / 180,
+    flattenDir: null,
   };
 }
 
