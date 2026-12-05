@@ -31,6 +31,8 @@ import {
   applyContactGrounding,
   applyForearmTwist,
   clampBoneLocalRom,
+  flattenFootToMat,
+  resolveContactFootSpec,
 } from './skinnedAvatarGrounding';
 import {
   basisToQuat,
@@ -321,34 +323,31 @@ export function createAvatarPoseApplier(
     poseArmSide(true);
     poseArmSide(false);
 
-    // 5. Legs (with knee-facing thigh twist) & anatomically clamped feet (<= 78 deg ROM)
-    alignBoneToWorldDir(skel.leftUpLeg, frame.limbDirs.leftThigh);
-    alignThighKneecap(
-      skel.leftUpLeg,
-      skel.leftUpLeg ? restMap.get(skel.leftUpLeg)?.restWorldQuat : undefined,
-      frame.limbDirs.leftThigh,
-      frame.limbPoles.leftLeg,
-    );
-    alignBoneToWorldDir(skel.leftKnee, frame.limbDirs.leftShin);
-    alignBoneToWorldDir(skel.leftAnkle, frame.limbDirs.leftFoot, 0.9);
-    clampBoneLocalRom(
-      skel.leftAnkle,
-      skel.leftAnkle ? restMap.get(skel.leftAnkle)?.restLocalQuat : undefined,
-    );
+    // 5. Legs (with knee-facing thigh twist) & contact-aware flat-mat feet
+    const poseLegSide = (isLeft: boolean) => {
+      const up = isLeft ? skel.leftUpLeg : skel.rightUpLeg;
+      const knee = isLeft ? skel.leftKnee : skel.rightKnee;
+      const ankle = isLeft ? skel.leftAnkle : skel.rightAnkle;
+      const toe = isLeft ? skel.leftToe : skel.rightToe;
+      const thighDir = isLeft ? frame.limbDirs.leftThigh : frame.limbDirs.rightThigh;
+      const shinDir = isLeft ? frame.limbDirs.leftShin : frame.limbDirs.rightShin;
+      const footDir = isLeft ? frame.limbDirs.leftFoot : frame.limbDirs.rightFoot;
+      const pole = isLeft ? frame.limbPoles.leftLeg : frame.limbPoles.rightLeg;
 
-    alignBoneToWorldDir(skel.rightUpLeg, frame.limbDirs.rightThigh);
-    alignThighKneecap(
-      skel.rightUpLeg,
-      skel.rightUpLeg ? restMap.get(skel.rightUpLeg)?.restWorldQuat : undefined,
-      frame.limbDirs.rightThigh,
-      frame.limbPoles.rightLeg,
-    );
-    alignBoneToWorldDir(skel.rightKnee, frame.limbDirs.rightShin);
-    alignBoneToWorldDir(skel.rightAnkle, frame.limbDirs.rightFoot, 0.9);
-    clampBoneLocalRom(
-      skel.rightAnkle,
-      skel.rightAnkle ? restMap.get(skel.rightAnkle)?.restLocalQuat : undefined,
-    );
+      alignBoneToWorldDir(up, thighDir);
+      alignThighKneecap(up, up ? restMap.get(up)?.restWorldQuat : undefined, thighDir, pole);
+      alignBoneToWorldDir(knee, shinDir);
+      const foot = resolveContactFootSpec(frame.contactMode, shinDir, footDir);
+      if (foot.flattenToMat) flattenFootToMat(ankle, toe, shinDir);
+      else alignBoneToWorldDir(ankle, foot.dir, foot.weight);
+      clampBoneLocalRom(
+        ankle,
+        ankle ? restMap.get(ankle)?.restLocalQuat : undefined,
+        foot.maxRomRad,
+      );
+    };
+    poseLegSide(true);
+    poseLegSide(false);
 
     // 6. 2-pose hand grip + smoothly blended flat-palm contact on floor-supported hands
     applyFingerPose(frame.handGrip);

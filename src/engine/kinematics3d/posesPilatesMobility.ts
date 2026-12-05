@@ -419,34 +419,35 @@ export const PILATES_MOBILITY_3D_ANIMATIONS: Partial<Record<AnimationId, Animati
     id: 'childs-pose',
     cameraPreset: 'floor-low',
     computePose: (p) => {
-      const breathLift = lerp(0, 0.058, p);
-      const pelvis = v3(-0.34, 0.235, 0);
-      const chest = v3(pelvis.x + 0.458, 0.175 + breathLift, 0);
-      const head = v3(chest.x + 0.195, 0.105 + breathLift * 0.45, 0);
+      const breathLift = lerp(0, 0.055, p);
+      // Exact horizontal-shin kneeling triangle: knees, shins, flat feet, forehead, and palms all rest flush on y = 0.
+      const pelvis = v3(-0.3, 0.255, 0);
+      const chest = v3(pelvis.x + 0.458, 0.26 + breathLift, 0);
+      const head = v3(chest.x + 0.195, 0.225 + breathLift * 0.45, 0);
       const f = buildAnatomicalFrame({
         pelvis,
         chest,
         head,
         pelvisForward: v3(0, -1, 0),
-        chestForward: v3(-0.07, -0.998, 0),
-        headForward: v3(-0.32, -0.95, 0),
+        chestForward: v3(0.01, -1, 0),
+        headForward: v3(-0.18, -0.98, 0),
       });
 
       return {
         ...f,
-        // Arms reach long on the mat; legs kneel cleanly in the sagittal plane with tops of feet flat on the mat.
+        // Arms reach long on the mat within real avatar arm reach; knees, shins, and tops of feet rest flat on y = 0.
         leftArm: makeArm(
           f.lShoulder,
-          v3(lerp(0.61, 0.64, p), RIG_DIMENSIONS.handFloorY, -0.18),
+          v3(lerp(0.42, 0.45, p), RIG_DIMENSIONS.handFloorY, -0.18),
           v3(0, -0.25, -0.97),
         ),
         rightArm: makeArm(
           f.rShoulder,
-          v3(lerp(0.61, 0.64, p), RIG_DIMENSIONS.handFloorY, 0.18),
+          v3(lerp(0.42, 0.45, p), RIG_DIMENSIONS.handFloorY, 0.18),
           v3(0, -0.25, 0.97),
         ),
-        leftLeg: makeLeg(f.lHip, v3(-0.36, 0.055, -0.12), v3(0.95, 0.18, 0), v3(-1, -0.1, 0)),
-        rightLeg: makeLeg(f.rHip, v3(-0.36, 0.055, 0.12), v3(0.95, 0.18, 0), v3(-1, -0.1, 0)),
+        leftLeg: makeLeg(f.lHip, v3(-0.34, 0.055, -0.12), v3(0.96, -0.26, 0), v3(-1, 0.02, 0)),
+        rightLeg: makeLeg(f.rHip, v3(-0.34, 0.055, 0.12), v3(0.96, -0.26, 0), v3(-1, 0.02, 0)),
         cameraPreset: 'floor-low',
         prop: { kind: 'none' },
       };

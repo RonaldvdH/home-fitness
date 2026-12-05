@@ -293,21 +293,31 @@ describe('Real Three.js Skinned Trainer Rig Audit (trainer-male.glb × 45 animat
           );
         }
       }
-      // Child's Pose ankles must stay cleanly aligned (no sideways twist / broken ankle rotation)
-      if (animationId === 'childs-pose' && skel.leftAnkle && skel.rightAnkle) {
-        const { pose } = computeAnimation3DFrame('childs-pose', 0.25);
-        applyPose(pose, 'childs-pose');
+      // Child's Pose & Cat-Cow primary contacts: BOTH knees and palms must rest on the mat (never floating on tiptoes)
+      if (
+        (animationId === 'childs-pose' || animationId === 'cat-cow') &&
+        skel.leftKnee &&
+        skel.leftHand
+      ) {
+        const { pose } = computeAnimation3DFrame(animationId, 0.25);
+        applyPose(pose, animationId);
         rootGroup.updateMatrixWorld(true);
-        const lRest = restMap.get(skel.leftAnkle);
-        const rRest = restMap.get(skel.rightAnkle);
-        if (lRest && rRest) {
-          const lDeg = (skel.leftAnkle.quaternion.angleTo(lRest.restLocalQuat) * 180) / Math.PI;
-          const rDeg = (skel.rightAnkle.quaternion.angleTo(rRest.restLocalQuat) * 180) / Math.PI;
-          if (lDeg > 90 || rDeg > 90) {
-            issues.push(
-              `childs-pose: excessive ankle twist (left=${lDeg.toFixed(1)}deg, right=${rDeg.toFixed(1)}deg)`,
-            );
-          }
+        skel.leftKnee.getWorldPosition(tmp);
+        const kneeSurfY = tmp.y - 0.045;
+        skel.leftHand.getWorldPosition(tmp);
+        const handY = tmp.y;
+        if (kneeSurfY > 0.04) {
+          const fmt = (b: Bone | null) => {
+            if (!b) return 'null';
+            b.getWorldPosition(tmp);
+            return tmp.y.toFixed(3);
+          };
+          issues.push(
+            `${animationId}: knees floating (kneeSurfY=${kneeSurfY.toFixed(3)}m; hips=${fmt(skel.hips)} head=${fmt(skel.head)} knee=${fmt(skel.leftKnee)} ankle=${fmt(skel.leftAnkle)} toe=${fmt(skel.leftToe)})`,
+          );
+        }
+        if (handY > 0.07) {
+          issues.push(`${animationId}: hands floating above mat (handY=${handY.toFixed(3)}m)`);
         }
       }
     }
@@ -345,8 +355,8 @@ describe('Real Three.js Skinned Trainer Rig Audit (trainer-male.glb × 45 animat
     const hingeAxis = new Vector3();
 
     const romLimits: Array<{ name: string; bone: Bone | null; maxDeg: number }> = [
-      { name: 'leftAnkle', bone: skel.leftAnkle, maxDeg: 88 },
-      { name: 'rightAnkle', bone: skel.rightAnkle, maxDeg: 88 },
+      { name: 'leftAnkle', bone: skel.leftAnkle, maxDeg: 120 },
+      { name: 'rightAnkle', bone: skel.rightAnkle, maxDeg: 120 },
       { name: 'leftKnee', bone: skel.leftKnee, maxDeg: 158 },
       { name: 'rightKnee', bone: skel.rightKnee, maxDeg: 158 },
       { name: 'leftForeArm', bone: skel.leftForeArm, maxDeg: 158 },

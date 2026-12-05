@@ -140,8 +140,17 @@ export function applyContactGrounding(
       rootGroup.position.sub(tmpLocalPos).applyQuaternion(tmpDeltaWorldQ).add(tmpLocalPos);
       rootGroup.updateMatrixWorld(true);
     }
+  } else if (frame.contactMode === 'hands-and-knees' && skel.leftKnee && skel.rightKnee) {
+    // Ground primary kneeling weight-bearing contacts (knees on mat) so toes never lift the body.
+    skel.leftKnee.getWorldPosition(vectors.vLKn);
+    skel.rightKnee.getWorldPosition(vectors.vRKn);
+    const kneeSurfY = Math.min(vectors.vLKn.y, vectors.vRKn.y) - 0.045;
+    if (Math.abs(kneeSurfY) < 0.35) {
+      rootGroup.position.y -= kneeSurfY;
+    }
+    rootGroup.updateMatrixWorld(true);
   } else {
-    // Mat-resting modes (hands-and-knees, supine-back, seated-mat, prone-floor, side-lying)
+    // Mat-resting modes (supine-back, seated-mat, prone-floor, side-lying)
     const minSurfY = computeMinAvatarSurfaceY(skel, tmpLocalPos);
     if (pose.prop.kind === 'foam-roller') {
       if (minSurfY < 0) rootGroup.position.y += -minSurfY;
@@ -245,4 +254,55 @@ export function applyForearmTwist(foreArm: Bone | null, forearmDir: Vec3, target
     foreArm.quaternion.copy(twistDesiredQ);
   }
   foreArm.updateMatrixWorld(true);
+}
+
+/** Resolve mat-flat foot direction, blend weight, and ankle ROM limit for the active ContactMode. */
+export function resolveContactFootSpec(
+  contactMode: RetargetFrame3D['contactMode'],
+  shinDir: Vec3,
+  fallbackFoot: Vec3,
+): { dir: Vec3; weight: number; maxRomRad: number; flattenToMat: boolean } {
+  const isMatFlat = contactMode === 'hands-and-knees' || contactMode === 'prone-floor';
+  const flattenToMat = isMatFlat && Math.abs(shinDir.y) < 0.45;
+  return {
+    dir: flattenToMat ? { x: shinDir.x, y: 0, z: shinDir.z } : fallbackFoot,
+    weight: isMatFlat ? 1 : 0.9,
+    maxRomRad: isMatFlat ? (118 * Math.PI) / 180 : (78 * Math.PI) / 180,
+    flattenToMat,
+  };
+}
+
+const footAnklePos = new Vector3();
+const footToePos = new Vector3();
+const footCurDir = new Vector3();
+const footTargetDir = new Vector3();
+
+/**
+ * Directly align the physical `ankle -> toe` bone vector horizontally along the shin
+ * on kneeling/prone mat poses so toes never dig downward into the mat or lift the body.
+ */
+export function flattenFootToMat(ankle: Bone | null, toe: Bone | null, shinDir: Vec3): void {
+  if (!ankle || !toe) return;
+  ankle.updateMatrixWorld(true);
+  ankle.getWorldPosition(footAnklePos);
+  toe.getWorldPosition(footToePos);
+  footCurDir.subVectors(footToePos, footAnklePos);
+  if (footCurDir.lengthSq() < 1e-6) return;
+  footCurDir.normalize();
+
+  footTargetDir.set(shinDir.x, 0, shinDir.z);
+  if (footTargetDir.lengthSq() < 1e-6) return;
+  footTargetDir.normalize();
+
+  twistDeltaQ.setFromUnitVectors(footCurDir, footTargetDir);
+  ankle.getWorldQuaternion(twistCurQ);
+  twistDesiredQ.copy(twistDeltaQ).multiply(twistCurQ);
+  if (ankle.parent) {
+    ankle.parent.getWorldQuaternion(twistParentQ);
+    twistParentInvQ.copy(twistParentQ).invert();
+    ankle.quaternion.copy(twistParentInvQ).multiply(twistDesiredQ);
+  } else {
+    ankle.quaternion.copy(twistDesiredQ);
+  }
+  ankle.updateMatrixWorld(true);
 }
