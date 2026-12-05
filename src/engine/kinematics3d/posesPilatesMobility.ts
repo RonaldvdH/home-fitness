@@ -358,8 +358,8 @@ export const PILATES_MOBILITY_3D_ANIMATIONS: Partial<Record<AnimationId, Animati
     id: 'worlds-greatest-stretch',
     cameraPreset: 'floor-three-quarter',
     computePose: (p) => {
-      const pelvis = v3(-0.08, 0.36, 0);
-      const torsoAngle = lerp(0.32, 0.46, p);
+      const pelvis = v3(-0.08, 0.29, 0);
+      const torsoAngle = lerp(0.14, 0.24, p);
       const chest = v3(
         pelvis.x + Math.cos(torsoAngle) * RIG_DIMENSIONS.torsoLength,
         pelvis.y + Math.sin(torsoAngle) * RIG_DIMENSIONS.torsoLength,

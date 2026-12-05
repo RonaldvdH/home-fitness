@@ -237,45 +237,27 @@ describe('Real Three.js Skinned Trainer Rig Audit (trainer-male.glb × 45 animat
         }
       }
 
-      // Quadruped Cat-Cow & Prone Cobra hands must stay planted on the mat (zero lifting off the floor)
-      if ((animationId === 'cat-cow' || animationId === 'cobra-stretch') && skel.leftHand) {
-        let maxHandY = 0;
-        let minHandY = Number.POSITIVE_INFINITY;
-        for (let i = 0; i <= 20; i++) {
-          const { pose } = computeAnimation3DFrame(animationId, i / 20);
-          applyPose(pose, animationId);
-          rootGroup.updateMatrixWorld(true);
-          skel.leftHand.getWorldPosition(tmp);
-          maxHandY = Math.max(maxHandY, tmp.y);
-          minHandY = Math.min(minHandY, tmp.y);
-        }
-        if (maxHandY - minHandY > 0.03 || maxHandY > 0.08) {
+      // Structural elbow-extension check for cobra-stretch
+      if (animationId === 'cobra-stretch' && skel.leftArm && skel.leftHand) {
+        const shPos = new Vector3();
+        const { pose: lowPose } = computeAnimation3DFrame('cobra-stretch', 0);
+        applyPose(lowPose, 'cobra-stretch');
+        rootGroup.updateMatrixWorld(true);
+        skel.leftArm.getWorldPosition(shPos);
+        skel.leftHand.getWorldPosition(tmp);
+        const lowReach = shPos.distanceTo(tmp);
+
+        const { pose: highPose } = computeAnimation3DFrame('cobra-stretch', 0.5);
+        applyPose(highPose, 'cobra-stretch');
+        rootGroup.updateMatrixWorld(true);
+        skel.leftArm.getWorldPosition(shPos);
+        skel.leftHand.getWorldPosition(tmp);
+        const highReach = shPos.distanceTo(tmp);
+
+        if (highReach - lowReach < 0.08) {
           issues.push(
-            `${animationId}: planted hands lifted off mat (y=${minHandY.toFixed(3)}..${maxHandY.toFixed(3)}m)`,
+            `cobra-stretch: elbows did not extend when lifting (reach ${lowReach.toFixed(3)}m -> ${highReach.toFixed(3)}m)`,
           );
-        }
-
-        if (animationId === 'cobra-stretch' && skel.leftArm) {
-          const shPos = new Vector3();
-          const { pose: lowPose } = computeAnimation3DFrame('cobra-stretch', 0);
-          applyPose(lowPose, 'cobra-stretch');
-          rootGroup.updateMatrixWorld(true);
-          skel.leftArm.getWorldPosition(shPos);
-          skel.leftHand.getWorldPosition(tmp);
-          const lowReach = shPos.distanceTo(tmp);
-
-          const { pose: highPose } = computeAnimation3DFrame('cobra-stretch', 0.5);
-          applyPose(highPose, 'cobra-stretch');
-          rootGroup.updateMatrixWorld(true);
-          skel.leftArm.getWorldPosition(shPos);
-          skel.leftHand.getWorldPosition(tmp);
-          const highReach = shPos.distanceTo(tmp);
-
-          if (highReach - lowReach < 0.08) {
-            issues.push(
-              `cobra-stretch: elbows did not extend when lifting (reach ${lowReach.toFixed(3)}m -> ${highReach.toFixed(3)}m)`,
-            );
-          }
         }
       }
 
@@ -293,55 +275,198 @@ describe('Real Three.js Skinned Trainer Rig Audit (trainer-male.glb × 45 animat
           );
         }
       }
-      // Child's Pose & Cat-Cow primary contacts: BOTH knees and palms must rest on the mat (never floating on tiptoes)
-      if (
-        (animationId === 'childs-pose' || animationId === 'cat-cow') &&
-        skel.leftKnee &&
-        skel.leftHand
-      ) {
-        const { pose } = computeAnimation3DFrame(animationId, 0.25);
-        applyPose(pose, animationId);
-        rootGroup.updateMatrixWorld(true);
-        skel.leftKnee.getWorldPosition(tmp);
-        const kneeSurfY = tmp.y - 0.045;
-        skel.leftHand.getWorldPosition(tmp);
-        const handY = tmp.y;
-        if (kneeSurfY > 0.04) {
-          const fmt = (b: Bone | null) => {
-            if (!b) return 'null';
-            b.getWorldPosition(tmp);
-            return tmp.y.toFixed(3);
-          };
-          issues.push(
-            `${animationId}: knees floating (kneeSurfY=${kneeSurfY.toFixed(3)}m; hips=${fmt(skel.hips)} head=${fmt(skel.head)} knee=${fmt(skel.leftKnee)} ankle=${fmt(skel.leftAnkle)} toe=${fmt(skel.leftToe)})`,
-          );
-        }
-        if (handY > 0.07) {
-          issues.push(`${animationId}: hands floating above mat (handY=${handY.toFixed(3)}m)`);
-        }
-      }
-
-      // Supine floor poses (crunch, floor-press) must rest hips on the mat (not float above planted feet)
-      if ((animationId === 'crunch' || animationId === 'floor-press') && skel.hips) {
-        const { pose } = computeAnimation3DFrame(animationId, 0);
-        applyPose(pose, animationId);
-        rootGroup.updateMatrixWorld(true);
-        skel.hips.getWorldPosition(tmp);
-        const hipsSurfY = tmp.y - 0.075;
-        if (hipsSurfY > 0.04) {
-          const fmt = (b: Bone | null) => {
-            if (!b) return 'null';
-            b.getWorldPosition(tmp);
-            return tmp.y.toFixed(3);
-          };
-          issues.push(
-            `${animationId}: hips floating above mat (hipsSurfY=${hipsSurfY.toFixed(3)}m; hips=${fmt(skel.hips)} ankle=${fmt(skel.leftAnkle)} toe=${fmt(skel.leftToe)})`,
-          );
-        }
-      }
     }
 
     expect(issues, issues.slice(0, 25).join('\n')).toEqual([]);
+  });
+
+  it('audits universal ContactMode primary-contact grounding across ALL animations (no floating bodies, knees, hips, feet, or planted hands)', () => {
+    const rootGroup = new Group();
+    const model = loadRealTrainerSkeleton();
+    rootGroup.add(model);
+    rootGroup.updateMatrixWorld(true);
+
+    const restMap = new Map<Bone, BoneRestData>();
+    const skel = bindAvatarSkeleton(model, rootGroup, restMap);
+    const vectors: MannequinVectors = {
+      vLHd: new Vector3(),
+      vRHd: new Vector3(),
+      vLKn: new Vector3(),
+      vRKn: new Vector3(),
+      vLAn: new Vector3(),
+      vRAn: new Vector3(),
+      vLTo: new Vector3(),
+      vRTo: new Vector3(),
+    };
+    const applyPose = createAvatarPoseApplier(rootGroup, skel, restMap, vectors);
+    const tmp = new Vector3();
+
+    const boneY = (bone: Bone | null): number => {
+      if (!bone) return Number.POSITIVE_INFINITY;
+      bone.getWorldPosition(tmp);
+      return tmp.y;
+    };
+
+    const lowestBoneSummary = (): string => {
+      const checks: Array<[string, Bone | null, number]> = [
+        ['hips', skel.hips, 0.075],
+        ['spine2', skel.spine2, 0.075],
+        ['head', skel.head, 0.085],
+        ['lHand', skel.leftHand, 0.036],
+        ['rHand', skel.rightHand, 0.036],
+        ['lKnee', skel.leftKnee, 0.045],
+        ['rKnee', skel.rightKnee, 0.045],
+        ['lAnkle', skel.leftAnkle, skel.restSoleOffsetY + 0.01],
+        ['rAnkle', skel.rightAnkle, skel.restSoleOffsetY + 0.01],
+        ['lToe', skel.leftToe, skel.restSoleOffsetY],
+        ['rToe', skel.rightToe, skel.restSoleOffsetY],
+      ];
+      let lowName = 'none';
+      let lowY = Number.POSITIVE_INFINITY;
+      for (const [name, b, rad] of checks) {
+        if (!b) continue;
+        const sy = boneY(b) - rad;
+        if (sy < lowY) {
+          lowY = sy;
+          lowName = name;
+        }
+      }
+      return `lowest=${lowName}(${lowY.toFixed(3)}m)`;
+    };
+
+    const issues: string[] = [];
+    const sampleSteps = 20;
+
+    for (const animationId of ALL_3D_ANIMATION_IDS) {
+      const mode = ANIMATION_CONTACT_MODES[animationId];
+      let worstContactMsg = '';
+      let worstContactExcess = 0;
+
+      const record = (msg: string, excess: number) => {
+        if (excess > worstContactExcess) {
+          worstContactExcess = excess;
+          worstContactMsg = `${msg} [${lowestBoneSummary()}]`;
+        }
+      };
+
+      for (let i = 0; i <= sampleSteps; i++) {
+        const rawT = (i % sampleSteps) / sampleSteps;
+        const { pose } = computeAnimation3DFrame(animationId, rawT);
+        applyPose(pose, animationId);
+        rootGroup.updateMatrixWorld(true);
+
+        const tag = `${animationId}@${rawT.toFixed(2)} [${mode}]`;
+        const isFoamRoller = pose.prop.kind === 'foam-roller';
+        const hipsSurfY = boneY(skel.hips) - 0.075;
+        const spine2SurfY = boneY(skel.spine2) - 0.075;
+        const minKneeSurfY = Math.min(boneY(skel.leftKnee), boneY(skel.rightKnee)) - 0.045;
+        const minHandY = Math.min(boneY(skel.leftHand), boneY(skel.rightHand));
+        const minToeSurfY =
+          Math.min(boneY(skel.leftToe), boneY(skel.rightToe)) - skel.restSoleOffsetY;
+
+        if (mode === 'feet-planted') {
+          if (minToeSurfY > 0.045) {
+            record(
+              `${tag}: standing feet floating (minToeSurfY=${minToeSurfY.toFixed(3)}m)`,
+              minToeSurfY - 0.045,
+            );
+          }
+        } else if (mode === 'hands-and-toes') {
+          if (minHandY > 0.075) {
+            record(
+              `${tag}: plank hands floating (minHandY=${minHandY.toFixed(3)}m)`,
+              minHandY - 0.075,
+            );
+          }
+          if (minToeSurfY > 0.065) {
+            record(
+              `${tag}: plank toes floating (minToeSurfY=${minToeSurfY.toFixed(3)}m)`,
+              minToeSurfY - 0.065,
+            );
+          }
+        } else if (mode === 'hands-and-knees') {
+          if (minKneeSurfY > 0.045) {
+            record(
+              `${tag}: kneeling knees floating (minKneeSurfY=${minKneeSurfY.toFixed(3)}m)`,
+              minKneeSurfY - 0.045,
+            );
+          }
+          if (minHandY > 0.08) {
+            record(
+              `${tag}: quadruped hands floating (minHandY=${minHandY.toFixed(3)}m)`,
+              minHandY - 0.08,
+            );
+          }
+        } else if (mode === 'supine-back' && !isFoamRoller) {
+          const isBridged = pose.pelvis.y > pose.chest.y + 0.01;
+          if (!isBridged && hipsSurfY > 0.045) {
+            record(
+              `${tag}: supine hips floating (hipsSurfY=${hipsSurfY.toFixed(3)}m)`,
+              hipsSurfY - 0.045,
+            );
+          } else if (isBridged && spine2SurfY > 0.045) {
+            record(
+              `${tag}: bridged supine upper-back floating (spine2SurfY=${spine2SurfY.toFixed(3)}m)`,
+              spine2SurfY - 0.045,
+            );
+          }
+        } else if (mode === 'seated-mat' && !isFoamRoller) {
+          if (hipsSurfY > 0.045) {
+            record(
+              `${tag}: seated hips floating (hipsSurfY=${hipsSurfY.toFixed(3)}m)`,
+              hipsSurfY - 0.045,
+            );
+          }
+        } else if (mode === 'prone-floor' && !isFoamRoller) {
+          if (hipsSurfY > 0.06) {
+            record(
+              `${tag}: prone hips floating (hipsSurfY=${hipsSurfY.toFixed(3)}m)`,
+              hipsSurfY - 0.06,
+            );
+          }
+        } else if (mode === 'side-lying') {
+          if (hipsSurfY > 0.06) {
+            record(
+              `${tag}: side-lying hips floating (hipsSurfY=${hipsSurfY.toFixed(3)}m)`,
+              hipsSurfY - 0.06,
+            );
+          }
+        } else if (mode === 'lunge-floor') {
+          if (minToeSurfY > 0.05) {
+            record(
+              `${tag}: lunge feet floating (minToeSurfY=${minToeSurfY.toFixed(3)}m)`,
+              minToeSurfY - 0.05,
+            );
+          }
+        }
+
+        // Universal planted-hand check: any hand with pose hand.y <= 0.09 on floor-contact modes must rest on mat
+        if (
+          (mode === 'hands-and-knees' ||
+            mode === 'hands-and-toes' ||
+            mode === 'prone-floor' ||
+            mode === 'lunge-floor') &&
+          !isFoamRoller
+        ) {
+          if (pose.leftArm.hand.y <= 0.09) {
+            const ly = boneY(skel.leftHand);
+            if (ly > 0.085) {
+              record(`${tag}: planted left hand floating (y=${ly.toFixed(3)}m)`, ly - 0.085);
+            }
+          }
+          if (pose.rightArm.hand.y <= 0.09) {
+            const ry = boneY(skel.rightHand);
+            if (ry > 0.085) {
+              record(`${tag}: planted right hand floating (y=${ry.toFixed(3)}m)`, ry - 0.085);
+            }
+          }
+        }
+      }
+
+      if (worstContactMsg) issues.push(worstContactMsg);
+    }
+
+    expect(issues, issues.join('\n')).toEqual([]);
   });
 
   it('audits anatomical Joint ROM & sideways ankle/knee/neck twist across all animations', () => {

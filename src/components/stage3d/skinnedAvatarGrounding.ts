@@ -7,12 +7,14 @@ import { Quaternion, Vector3, type Bone, type Group } from 'three';
 import {
   computeForearmTwistRad,
   HAND_FLOOR_CONTACT_Y,
+  solveAvatarLimbIK,
+  type HandGripPose,
   type RetargetFrame3D,
   type RigPose3D,
   type Vec3,
 } from '../../engine/kinematics3d';
 import type { MannequinVectors } from './mannequinRig';
-import type { BoundSkeleton } from './skinnedAvatarLoader';
+import type { BoneRestData, BoundSkeleton } from './skinnedAvatarLoader';
 
 /**
  * Compute the lowest mesh-surface Y across all major avatar joints (accounting for
@@ -149,8 +151,27 @@ export function applyContactGrounding(
       rootGroup.position.y -= kneeSurfY;
     }
     rootGroup.updateMatrixWorld(true);
+  } else if (
+    pose.prop.kind !== 'foam-roller' &&
+    (frame.contactMode === 'supine-back' ||
+      frame.contactMode === 'seated-mat' ||
+      frame.contactMode === 'prone-floor' ||
+      frame.contactMode === 'side-lying') &&
+    skel.hips
+  ) {
+    // Ground primary torso/pelvis weight-bearing contact flush to the mat before final hand IK.
+    skel.hips.getWorldPosition(tmpLocalPos);
+    let primarySurfY = tmpLocalPos.y - 0.075;
+    if (frame.contactMode === 'supine-back' && skel.spine2) {
+      skel.spine2.getWorldPosition(tmpLocalPos);
+      primarySurfY = Math.min(primarySurfY, tmpLocalPos.y - 0.075);
+    }
+    if (Math.abs(primarySurfY) < 0.35) {
+      rootGroup.position.y -= primarySurfY;
+    }
+    rootGroup.updateMatrixWorld(true);
   } else {
-    // Mat-resting modes (supine-back, seated-mat, prone-floor, side-lying)
+    // Foam-roller or fallback mat-resting modes
     const minSurfY = computeMinAvatarSurfaceY(skel, tmpLocalPos);
     if (pose.prop.kind === 'foam-roller') {
       if (minSurfY < 0) rootGroup.position.y += -minSurfY;
@@ -160,12 +181,107 @@ export function applyContactGrounding(
     rootGroup.updateMatrixWorld(true);
   }
 
-  // Final universal zero-floor-clipping clamp
-  const finalMinSurfY = computeMinAvatarSurfaceY(skel, tmpLocalPos);
+  // Note: final zero-floor-clipping clamp runs via `clampAvatarAboveFloor` AFTER
+  // post-grounding planted-hand IK so pre-ground hand positions never lift the hips.
+}
+
+/** Final universal zero-floor-clipping guard run after all contact grounding & hand IK passes. */
+export function clampAvatarAboveFloor(rootGroup: Group, skel: BoundSkeleton, tmp: Vector3): void {
+  const finalMinSurfY = computeMinAvatarSurfaceY(skel, tmp);
   if (finalMinSurfY < -0.005) {
     rootGroup.position.y += -finalMinSurfY;
     rootGroup.updateMatrixWorld(true);
   }
+}
+
+const legHipPos = new Vector3();
+const legKneePos = new Vector3();
+const legAnklePos = new Vector3();
+const legPelvisPos = new Vector3();
+
+/**
+ * On mat-resting modes (supine, seated, prone, side-lying), if a pure-FK leg's ankle
+ * or knee dips below the mat plane under the hips, solve 2-bone Leg IK with the ankle
+ * clamped onto the mat plane so the leg rests on the mat instead of lifting the hips.
+ */
+export function solveMatClampedLegDirs(
+  skel: BoundSkeleton,
+  contactMode: RetargetFrame3D['contactMode'],
+  isFoamRoller: boolean,
+  isLeft: boolean,
+  thighDir: Vec3,
+  shinDir: Vec3,
+  pole: Vec3,
+): { thighDir: Vec3; shinDir: Vec3; nearMat: boolean } | null {
+  if (
+    isFoamRoller ||
+    !skel.hips ||
+    (contactMode !== 'supine-back' &&
+      contactMode !== 'seated-mat' &&
+      contactMode !== 'prone-floor' &&
+      contactMode !== 'side-lying')
+  ) {
+    return null;
+  }
+  const up = isLeft ? skel.leftUpLeg : skel.rightUpLeg;
+  const knee = isLeft ? skel.leftKnee : skel.rightKnee;
+  const ankle = isLeft ? skel.leftAnkle : skel.rightAnkle;
+  if (!up || !knee || !ankle) return null;
+
+  skel.hips.getWorldPosition(legPelvisPos);
+  up.getWorldPosition(legHipPos);
+  knee.getWorldPosition(legKneePos);
+  ankle.getWorldPosition(legAnklePos);
+
+  const matPlaneY = legPelvisPos.y - 0.075;
+  const minAnkleY = matPlaneY + skel.restSoleOffsetY + 0.015;
+  const minKneeY = matPlaneY + 0.05;
+  const nearMat = legAnklePos.y <= minAnkleY + 0.08;
+  const kneeLift = Math.max(0, minKneeY - legKneePos.y);
+
+  if (kneeLift === 0 && legAnklePos.y >= minAnkleY - 0.002) {
+    return { thighDir, shinDir, nearMat };
+  }
+
+  if (kneeLift > 0) {
+    // Smoothly tilt thigh & shin upward in their existing plane (zero pole-flip discontinuity).
+    const kx = legKneePos.x - legHipPos.x;
+    const ky = legKneePos.y + kneeLift - legHipPos.y;
+    const kz = legKneePos.z - legHipPos.z;
+    const kLen = Math.hypot(kx, ky, kz) || 1;
+    const newThighDir = { x: kx / kLen, y: ky / kLen, z: kz / kLen };
+
+    const newKneeY =
+      legHipPos.y +
+      newThighDir.y * (isLeft ? skel.boneLengths.leftThigh : skel.boneLengths.rightThigh);
+    const sx =
+      legAnklePos.x -
+      (legHipPos.x +
+        newThighDir.x * (isLeft ? skel.boneLengths.leftThigh : skel.boneLengths.rightThigh));
+    const sy = Math.max(legAnklePos.y + kneeLift, minAnkleY) - newKneeY;
+    const sz =
+      legAnklePos.z -
+      (legHipPos.z +
+        newThighDir.z * (isLeft ? skel.boneLengths.leftThigh : skel.boneLengths.rightThigh));
+    const sLen = Math.hypot(sx, sy, sz) || 1;
+    return {
+      thighDir: newThighDir,
+      shinDir: { x: sx / sLen, y: sy / sLen, z: sz / sLen },
+      nearMat: true,
+    };
+  }
+
+  const len1 = isLeft ? skel.boneLengths.leftThigh : skel.boneLengths.rightThigh;
+  const len2 = isLeft ? skel.boneLengths.leftShin : skel.boneLengths.rightShin;
+  const targetY = Math.max(legAnklePos.y, minAnkleY);
+  const solved = solveAvatarLimbIK(
+    { x: legHipPos.x, y: legHipPos.y, z: legHipPos.z },
+    { x: legAnklePos.x, y: targetY, z: legAnklePos.z },
+    len1,
+    len2,
+    pole,
+  );
+  return { thighDir: solved.upperDir, shinDir: solved.lowerDir, nearMat: true };
 }
 
 const MAX_ANKLE_ROM_RAD = (78 * Math.PI) / 180;
@@ -323,4 +439,31 @@ export function flattenFootToMat(ankle: Bone | null, toe: Bone | null, shinDir: 
     ankle.quaternion.copy(twistDesiredQ);
   }
   ankle.updateMatrixWorld(true);
+}
+
+const FINGER_CURL_RAD = 1.05;
+const fingerCurlQ = new Quaternion();
+const fingerCurlAxis = new Vector3(0, 0, 1);
+
+/** Apply 2-pose finger grip (athletic closed-grip curl vs open-flat). */
+export function applyFingerPose(
+  skel: BoundSkeleton,
+  restMap: Map<Bone, BoneRestData>,
+  grip: HandGripPose,
+): void {
+  const angle = grip === 'closed-grip' ? FINGER_CURL_RAD : 0;
+  for (const [bones, sign] of [
+    [skel.leftFingers, -1],
+    [skel.rightFingers, 1],
+  ] as const) {
+    for (const bone of bones) {
+      const rest = restMap.get(bone);
+      if (!rest) continue;
+      if (angle === 0) bone.quaternion.copy(rest.restLocalQuat);
+      else {
+        fingerCurlQ.setFromAxisAngle(fingerCurlAxis, sign * angle);
+        bone.quaternion.copy(rest.restLocalQuat).multiply(fingerCurlQ);
+      }
+    }
+  }
 }
