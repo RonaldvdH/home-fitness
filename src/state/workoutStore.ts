@@ -74,7 +74,11 @@ export function createWorkoutStore(deps: WorkoutStoreDependencies = {}): Workout
   const voice = deps.voice ?? createVoiceCoach(activeRoutine.settings.voiceEnabled);
   const wakeLock = deps.wakeLock ?? createWakeLockController();
 
-  let timeline = buildCircuitTimeline(activeRoutine.exercises, activeRoutine.settings);
+  let timeline = buildCircuitTimeline(
+    activeRoutine.exercises,
+    activeRoutine.settings,
+    activeSpace.availableEquipment,
+  );
   let totalDurationSec = computeTotalDuration(timeline);
   let previewExerciseId: string | null = null;
   let previewExerciseItem: Exercise | null = null;
@@ -175,7 +179,11 @@ export function createWorkoutStore(deps: WorkoutStoreDependencies = {}): Workout
   cachedState = buildSnapshot(timer.getSnapshot());
 
   function resetTimelineState(): void {
-    timeline = buildCircuitTimeline(activeRoutine.exercises, activeRoutine.settings);
+    timeline = buildCircuitTimeline(
+      activeRoutine.exercises,
+      activeRoutine.settings,
+      activeSpace.availableEquipment,
+    );
     totalDurationSec = computeTotalDuration(timeline);
     clearPreviewState();
     checkpoint.clear();
@@ -369,7 +377,12 @@ export function createWorkoutStore(deps: WorkoutStoreDependencies = {}): Workout
       getData: () => data,
       setData: (next, nextSpace) => {
         data = next;
-        if (nextSpace) activeSpace = nextSpace;
+        if (nextSpace) {
+          activeSpace = nextSpace;
+          if (timer.getSnapshot().status === 'idle') {
+            resetTimelineState();
+          }
+        }
       },
       onStyleChanged: (style) => coach.syncPreferences(activeRoutine.settings, style),
       persistAndNotify: () => {

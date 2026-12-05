@@ -44,6 +44,11 @@ export const ANIMATION_CONTACT_MODES: Record<AnimationId, ContactMode> = {
   'overhead-reach': 'feet-planted',
   'cross-body-stretch': 'feet-planted',
   'chest-opener': 'feet-planted',
+  'hip-circles': 'feet-planted',
+  'knee-hug-march': 'feet-planted',
+  'quad-stretch': 'feet-planted',
+  'hamstring-fold': 'feet-planted',
+  'tricep-stretch': 'feet-planted',
 
   // Prone high-plank & push-ups (hands + toes anchored on floor)
   'push-up': 'hands-and-toes',
@@ -74,6 +79,7 @@ export const ANIMATION_CONTACT_MODES: Record<AnimationId, ContactMode> = {
   // Prone lying on mat or foam roller
   superman: 'prone-floor',
   'swan-prep': 'prone-floor',
+  'cobra-stretch': 'prone-floor',
   swimming: 'prone-floor',
   'roller-quad': 'prone-floor',
 
@@ -185,6 +191,7 @@ export function computeForearmTwistRad(
   currentPerp: Vec3,
   desiredAxis: Vec3,
   maxTwistRad = 1.1,
+  symmetric = true,
 ): number {
   const axis = normalize3(forearmDir, v3(0, -1, 0));
   const curProj = sub3(currentPerp, scale3(axis, dot3(currentPerp, axis)));
@@ -194,13 +201,16 @@ export function computeForearmTwistRad(
   const curU = normalize3(curProj, v3(1, 0, 0));
   let desU = normalize3(desProj, curU);
   const rawDot = dot3(curU, desU);
-  // Dumbbell bars are symmetric end-to-end; pick nearest hemisphere and fade smoothly to 0
-  // near the +-90 deg boundary (|rawDot| -> 0) so crossing perpendicular never snaps.
-  if (rawDot < 0) {
-    desU = scale3(desU, -1);
+  let boundaryFade = 1;
+  if (symmetric) {
+    // Dumbbell bars are symmetric end-to-end; pick nearest hemisphere and fade smoothly to 0
+    // near the +-90 deg boundary (|rawDot| -> 0) so crossing perpendicular never snaps.
+    if (rawDot < 0) {
+      desU = scale3(desU, -1);
+    }
+    const absDot = Math.abs(rawDot);
+    boundaryFade = absDot <= 0.15 ? 0 : absDot >= 0.55 ? 1 : (absDot - 0.15) / 0.4;
   }
-  const absDot = Math.abs(rawDot);
-  const boundaryFade = absDot <= 0.15 ? 0 : absDot >= 0.55 ? 1 : (absDot - 0.15) / 0.4;
   const cosA = Math.max(-1, Math.min(1, dot3(curU, desU)));
   const sinA = dot3(cross3(curU, desU), axis);
   const angle = Math.atan2(sinA, cosA) * boundaryFade;

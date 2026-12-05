@@ -1,26 +1,118 @@
 import { useEffect, useState } from 'preact/hooks';
-import type { Exercise } from '../domain/schema';
+import type { Exercise, TimelineStep } from '../domain/schema';
+import { formatMMSS } from '../domain/timeline';
 
 export interface RoutineSidebarProps {
   exercises: readonly Exercise[];
+  timeline?: readonly TimelineStep[];
   highlightedExerciseId: string | null;
   isRunning?: boolean;
   onAddExercise: () => void;
   onOpenLibrary: () => void;
   onPreviewExercise: (id: string) => void;
+  onPreviewPhaseExercise?: (exercise: Exercise) => void;
   onMoveExercise: (index: number, delta: -1 | 1) => void;
   onToggleExercise: (id: string) => void;
   onEditExercise: (exercise: Exercise) => void;
   onDeleteExercise: (id: string) => void;
 }
 
+function PhasePreviewBar({
+  label,
+  tone,
+  steps,
+  highlightedExerciseId,
+  onPreview,
+}: {
+  label: 'Warm-Up' | 'Cool-Down';
+  tone: 'amber' | 'sky';
+  steps: readonly TimelineStep[];
+  highlightedExerciseId: string | null;
+  onPreview?: (exercise: Exercise) => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  if (steps.length === 0) return null;
+
+  const totalSec = steps.reduce((sum, step) => sum + step.duration, 0);
+  const badgeClasses =
+    tone === 'amber'
+      ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
+      : 'bg-sky-500/10 border-sky-500/30 text-sky-300';
+  const activeBorder =
+    tone === 'amber' ? 'border-amber-500/60 bg-amber-950/35' : 'border-sky-500/60 bg-sky-950/35';
+
+  return (
+    <div
+      data-testid={label === 'Warm-Up' ? 'routine-warmup-bar' : 'routine-cooldown-bar'}
+      class="rounded-2xl border border-slate-800/90 bg-slate-950/75 overflow-hidden min-w-0"
+    >
+      <button
+        type="button"
+        aria-expanded={expanded}
+        onClick={() => setExpanded((prev) => !prev)}
+        class="w-full px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-slate-900/70 transition min-w-0"
+      >
+        <div class="flex items-center gap-2 min-w-0">
+          <span
+            class={`px-2 py-0.5 rounded-full border text-[10px] font-bold uppercase tracking-wide shrink-0 ${badgeClasses}`}
+          >
+            {label}
+          </span>
+          <span class="text-xs text-slate-300 font-medium truncate">
+            {steps.length} matched • {formatMMSS(totalSec)}
+          </span>
+        </div>
+        <svg
+          class={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform ${expanded ? 'rotate-180' : ''}`}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          aria-hidden="true"
+        >
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </button>
+
+      {expanded && (
+        <div class="px-2 pb-2 pt-0.5 space-y-1 border-t border-slate-800/70">
+          {steps.map((step) => {
+            const isHighlighted = highlightedExerciseId === step.exercise.id;
+            const cleanName = step.exercise.name.replace(/^(Warm-Up|Cool-Down):\s*/i, '');
+            return (
+              <button
+                key={step.exercise.id}
+                type="button"
+                onClick={() => onPreview?.(step.exercise)}
+                class={`w-full px-2.5 py-1.5 rounded-xl border text-left transition flex items-center justify-between gap-2 min-w-0 ${
+                  isHighlighted
+                    ? activeBorder
+                    : 'border-slate-800/60 bg-slate-900/50 hover:border-slate-700'
+                }`}
+              >
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs font-semibold text-slate-100 truncate">{cleanName}</div>
+                  <div class="text-[11px] text-slate-400 truncate">{step.exercise.muscleGroup}</div>
+                </div>
+                <span class="text-[11px] font-mono text-slate-400 shrink-0">{step.duration}s</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function RoutineSidebar({
   exercises,
+  timeline = [],
   highlightedExerciseId,
   isRunning = false,
   onAddExercise,
   onOpenLibrary,
   onPreviewExercise,
+  onPreviewPhaseExercise,
   onMoveExercise,
   onToggleExercise,
   onEditExercise,
@@ -36,6 +128,8 @@ export function RoutineSidebar({
   }, [isRunning]);
 
   const activeCount = exercises.filter((ex) => ex.active).length;
+  const warmupSteps = timeline.filter((step) => step.phase === 'WARM-UP');
+  const cooldownSteps = timeline.filter((step) => step.phase === 'COOL-DOWN');
 
   return (
     <aside class="lg:col-span-4 min-w-0 flex flex-col gap-4">
@@ -87,6 +181,14 @@ export function RoutineSidebar({
         </div>
 
         <div class="space-y-2 max-h-[460px] overflow-y-auto pr-0.5 sm:pr-1">
+          <PhasePreviewBar
+            label="Warm-Up"
+            tone="amber"
+            steps={warmupSteps}
+            highlightedExerciseId={highlightedExerciseId}
+            onPreview={onPreviewPhaseExercise}
+          />
+
           {exercises.map((ex, idx) => {
             const isHighlighted = highlightedExerciseId === ex.id;
             return (
@@ -229,6 +331,14 @@ export function RoutineSidebar({
               </div>
             );
           })}
+
+          <PhasePreviewBar
+            label="Cool-Down"
+            tone="sky"
+            steps={cooldownSteps}
+            highlightedExerciseId={highlightedExerciseId}
+            onPreview={onPreviewPhaseExercise}
+          />
         </div>
 
         {/* Exercise Library Browser Entry */}

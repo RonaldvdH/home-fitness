@@ -354,7 +354,12 @@ export const PROPS_3D_ANIMATIONS: Partial<Record<AnimationId, Animation3DDefinit
           v3(1, 0, 0),
         ),
         // Right ankle crosses slightly up for figure-4 glute stretch on roller.
-        rightLeg: makeLeg(f.rHip, v3(0.34 + shift, 0.42, 0.04), v3(0.2, 0.7, 0.7), v3(0.5, 0.8, 0)),
+        rightLeg: makeLeg(
+          f.rHip,
+          v3(0.34 + shift, 0.42, 0.04),
+          v3(0.2, 0.7, 0.7),
+          v3(0.85, 0.35, -0.38),
+        ),
         cameraPreset: 'floor-three-quarter',
         prop: {
           kind: 'foam-roller',

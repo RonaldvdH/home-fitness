@@ -282,6 +282,7 @@ export function computeRetargetFrame(
   const isArmFloorMode =
     contactMode === 'hands-and-toes' ||
     contactMode === 'hands-and-knees' ||
+    contactMode === 'prone-floor' ||
     contactMode === 'lunge-floor';
   const leftHandPlantWeight = isArmFloorMode ? smoothPlantWeight(pose.leftArm.hand.y) : 0;
   const rightHandPlantWeight = isArmFloorMode ? smoothPlantWeight(pose.rightArm.hand.y) : 0;
