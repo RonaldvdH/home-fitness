@@ -1,12 +1,12 @@
 import { lazy, Suspense } from 'preact/compat';
 import { useCallback, useRef, useState } from 'preact/hooks';
 import type { AnimationId, AvatarStyle, DemonstratorMode, StageTheme } from '../domain/schema';
-import { getAnimationDefinition, getBreathCues } from '../engine/animations';
-import { AthleteSvg } from './AthleteSvg';
+import { getAnimationBreathCues, getAnimationCues } from '../engine/animations/cues';
 import { ErrorBoundary } from './ErrorBoundary';
 import { SegmentedControl } from './ui/segmented-control';
 
 const LazyStage3D = lazy(() => import('./stage3d/Stage3D').then((m) => ({ default: m.Stage3D })));
+const LazyAthleteSvg = lazy(() => import('./AthleteSvg').then((m) => ({ default: m.AthleteSvg })));
 
 export type { DemonstratorMode };
 
@@ -59,12 +59,21 @@ export function resetWebGLSupportCache(): void {
   cachedWebGLSupport = null;
 }
 
+const stagePlaceholder = (
+  <div
+    class="w-full h-full min-h-[160px] flex items-center justify-center rounded-2xl bg-slate-950/40"
+    aria-hidden="true"
+  >
+    <div class="w-8 h-8 rounded-full border-2 border-emerald-400/30 border-t-emerald-400 animate-spin" />
+  </div>
+);
+
 /**
  * Unified exercise form demonstrator seam (Phase 4 / ADR-0002).
  *
- * - Renders the lazy-loaded Three.js 3D mannequin when WebGL is available.
- * - Paints `AthleteSvg` immediately during the first async chunk load (zero blank flash).
- * - Automatically falls back to `AthleteSvg` if WebGL is unavailable or context is lost.
+ * - Renders the lazy-loaded Three.js 3D trainer/mannequin when WebGL is available.
+ * - Lazy-loads `AthleteSvg` on demand for 2D mode, compact previews, or WebGL fallback
+ *   so 3D-mode startup never downloads or parses all 51 2D SVG pose evaluators.
  */
 export function ExerciseDemonstrator({
   animationType,
@@ -85,7 +94,7 @@ export function ExerciseDemonstrator({
   const [localMode, setLocalMode] = useState<DemonstratorMode>(preferredMode ?? '3d');
   const cueItemRefs = useRef<Array<HTMLLIElement | null>>([]);
   const breathBadgeRef = useRef<HTMLSpanElement | null>(null);
-  const breathCues = getBreathCues(animationType);
+  const breathCues = getAnimationBreathCues(animationType);
   const breathCuesRef = useRef(breathCues);
   breathCuesRef.current = breathCues;
 
@@ -114,13 +123,15 @@ export function ExerciseDemonstrator({
 
   if (isCompact) {
     return (
-      <AthleteSvg
-        animationType={animationType}
-        muscleGroup={muscleGroup}
-        speedMultiplier={speedMultiplier}
-        weightLabel={weightLabel}
-        variant="flex"
-      />
+      <Suspense fallback={stagePlaceholder}>
+        <LazyAthleteSvg
+          animationType={animationType}
+          muscleGroup={muscleGroup}
+          speedMultiplier={speedMultiplier}
+          weightLabel={weightLabel}
+          variant="flex"
+        />
+      </Suspense>
     );
   }
 
@@ -128,24 +139,26 @@ export function ExerciseDemonstrator({
   const effectiveMode: DemonstratorMode = webglAvailable && desiredMode === '3d' ? '3d' : '2d';
   const isFlex = variant === 'flex';
   const showModeToggle = showModeToggleProp && webglAvailable && preferredMode === undefined;
-  const phaseCues = getAnimationDefinition(animationType).cues;
+  const phaseCues = getAnimationCues(animationType);
 
   const svgFallback = (
-    <AthleteSvg
-      animationType={animationType}
-      muscleGroup={muscleGroup}
-      speedMultiplier={speedMultiplier}
-      weightLabel={weightLabel}
-      variant={isFlex ? 'flex' : 'default'}
-      hideBadge={showModeToggle && !isFlex}
-      onCueIndexChange={isFlex ? undefined : handleCueIndexChange}
-    />
+    <Suspense fallback={stagePlaceholder}>
+      <LazyAthleteSvg
+        animationType={animationType}
+        muscleGroup={muscleGroup}
+        speedMultiplier={speedMultiplier}
+        weightLabel={weightLabel}
+        variant={isFlex ? 'flex' : 'default'}
+        hideBadge={showModeToggle && !isFlex}
+        onCueIndexChange={isFlex ? undefined : handleCueIndexChange}
+      />
+    </Suspense>
   );
 
   const stageCanvas =
     effectiveMode === '3d' ? (
       <ErrorBoundary fallback={svgFallback} onError={handleFallback}>
-        <Suspense fallback={svgFallback}>
+        <Suspense fallback={stagePlaceholder}>
           <LazyStage3D
             animationType={animationType}
             muscleGroup={muscleGroup}
@@ -202,9 +215,9 @@ export function ExerciseDemonstrator({
         {breathCues && (
           <div
             data-testid="live-breath-cue"
-            class="absolute bottom-2.5 right-3 z-20 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/35 backdrop-blur-sm text-[11px] font-semibold text-sky-200 pointer-events-none"
+            class="absolute bottom-2.5 right-3 z-20 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/85 border border-sky-400/50 shadow-md backdrop-blur-md text-[11px] font-semibold text-sky-100 pointer-events-none"
           >
-            <span class="w-1.5 h-1.5 rounded-full bg-sky-300 animate-pulse" aria-hidden="true" />
+            <span class="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse" aria-hidden="true" />
             <span ref={breathBadgeRef}>{breathCues[0]}</span>
           </div>
         )}

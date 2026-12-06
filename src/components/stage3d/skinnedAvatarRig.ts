@@ -19,15 +19,24 @@ import {
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { AnimationId } from '../../domain/schema';
 import {
-  computeForearmTwistRad,
   computeRetargetFrame,
   solveAvatarLimbIK,
-  type HandGripPose,
   type RigPose3D,
   type Vec3,
 } from '../../engine/kinematics3d';
 import type { MannequinVectors } from './mannequinRig';
-import { applyContactGrounding } from './skinnedAvatarGrounding';
+import {
+  applyContactGrounding,
+  clampAvatarAboveFloor,
+  solveMatClampedLegDirs,
+} from './skinnedAvatarGrounding';
+import {
+  alignThighKneecap,
+  alignUpperArmElbow,
+  applyFingerPose,
+  applyForearmTwist,
+  poseAnkleForContact,
+} from './skinnedAvatarLimbs';
 import {
   basisToQuat,
   bindAvatarSkeleton,
@@ -45,8 +54,6 @@ export interface SkinnedAvatarRig {
   vectors: MannequinVectors;
   dispose: () => void;
 }
-
-const FINGER_CURL_RAD = 1.05;
 
 export function createAvatarPoseApplier(
   rootGroup: Group,
@@ -72,10 +79,8 @@ export function createAvatarPoseApplier(
   const tmpChestDeltaQ = new Quaternion();
   const tmpHeadDeltaQ = new Quaternion();
   const tmpIdentityQ = new Quaternion();
-  const tmpCurlQ = new Quaternion();
   const tmpLocalPos = new Vector3();
   const tmpBindDeltaQ = new Quaternion();
-  const curlAxis = new Vector3(0, 0, 1);
 
   const applyWorldDeltaToBone = (bone: Bone, worldDelta: Quaternion): void => {
     const rest = restMap.get(bone);
@@ -127,35 +132,6 @@ export function createAvatarPoseApplier(
     bone.updateMatrixWorld(true);
   };
 
-  /** Apply a clamped axial supination/pronation twist around a forearm's world axis. */
-  const applyForearmSupination = (
-    foreArm: Bone | null,
-    forearmDir: Vec3,
-    targetAxis: Vec3,
-  ): void => {
-    if (!foreArm) return;
-    foreArm.getWorldQuaternion(tmpCurrentWorldQ);
-    tmpVx.set(0, 0, 1).applyQuaternion(tmpCurrentWorldQ);
-    const twistRad = computeForearmTwistRad(
-      forearmDir,
-      { x: tmpVx.x, y: tmpVx.y, z: tmpVx.z },
-      targetAxis,
-      0.95,
-    );
-    if (Math.abs(twistRad) < 0.02) return;
-    tmpDir.set(forearmDir.x, forearmDir.y, forearmDir.z).normalize();
-    tmpDeltaWorldQ.setFromAxisAngle(tmpDir, twistRad * 0.65);
-    tmpDesiredWorldQ.copy(tmpDeltaWorldQ).multiply(tmpCurrentWorldQ);
-    if (foreArm.parent) {
-      foreArm.parent.getWorldQuaternion(tmpParentWorldQ);
-      tmpParentWorldInvQ.copy(tmpParentWorldQ).invert();
-      foreArm.quaternion.copy(tmpParentWorldInvQ).multiply(tmpDesiredWorldQ);
-    } else {
-      foreArm.quaternion.copy(tmpDesiredWorldQ);
-    }
-    foreArm.updateMatrixWorld(true);
-  };
-
   /**
    * Solve 2-bone IK with the avatar's measured arm lengths and smoothly blend with FK
    * via `plantWeight` (0..1) so lifting/landing hands never teleport.
@@ -198,6 +174,7 @@ export function createAvatarPoseApplier(
             z: fkLower.z + (solved.lowerDir.z - fkLower.z) * w,
           };
     alignBoneToWorldDir(upperBone, upperDir);
+    alignUpperArmElbow(upperBone, restMap.get(upperBone)?.restWorldQuat, upperDir, poleDir);
     alignBoneToWorldDir(lowerBone, lowerDir);
   };
 
@@ -243,29 +220,6 @@ export function createAvatarPoseApplier(
     tmpParentWorldInvQ.copy(tmpParentWorldQ).invert();
     clavicle.quaternion.copy(tmpParentWorldInvQ).multiply(tmpDesiredWorldQ);
     clavicle.updateMatrixWorld(true);
-  };
-
-  const applyFingerPose = (grip: HandGripPose): void => {
-    if (!skel) return;
-    const angle = grip === 'closed-grip' ? FINGER_CURL_RAD : 0;
-    for (const bone of skel.leftFingers) {
-      const rest = restMap.get(bone);
-      if (!rest) continue;
-      if (angle === 0) bone.quaternion.copy(rest.restLocalQuat);
-      else {
-        tmpCurlQ.setFromAxisAngle(curlAxis, -angle);
-        bone.quaternion.copy(rest.restLocalQuat).multiply(tmpCurlQ);
-      }
-    }
-    for (const bone of skel.rightFingers) {
-      const rest = restMap.get(bone);
-      if (!rest) continue;
-      if (angle === 0) bone.quaternion.copy(rest.restLocalQuat);
-      else {
-        tmpCurlQ.setFromAxisAngle(curlAxis, angle);
-        bone.quaternion.copy(rest.restLocalQuat).multiply(tmpCurlQ);
-      }
-    }
   };
 
   return function applyPose(pose: RigPose3D, animationType: AnimationId): void {
@@ -339,28 +293,76 @@ export function createAvatarPoseApplier(
         solvePlantedArmIK(upper, lower, target, len1, len2, pole, fkUpper, fkLower, weight);
       } else if (!postGroundOnly) {
         alignBoneToWorldDir(upper, fkUpper);
+        alignUpperArmElbow(
+          upper,
+          upper ? restMap.get(upper)?.restWorldQuat : undefined,
+          fkUpper,
+          pole,
+        );
         alignBoneToWorldDir(lower, fkLower);
-        if (frame.handGrip === 'closed-grip') applyForearmSupination(lower, fkLower, dbAxis);
+        if (frame.handGrip === 'closed-grip') applyForearmTwist(lower, fkLower, dbAxis);
       }
     };
     poseArmSide(true);
     poseArmSide(false);
 
-    // 5. Legs & flat-sole feet
-    alignBoneToWorldDir(skel.leftUpLeg, frame.limbDirs.leftThigh);
-    alignBoneToWorldDir(skel.leftKnee, frame.limbDirs.leftShin);
-    alignBoneToWorldDir(skel.leftAnkle, frame.limbDirs.leftFoot, 0.75);
+    // 5. Legs (with knee-facing thigh twist) & contact-aware flat-mat feet
+    const poseLegSide = (isLeft: boolean) => {
+      const up = isLeft ? skel.leftUpLeg : skel.rightUpLeg;
+      const knee = isLeft ? skel.leftKnee : skel.rightKnee;
+      const ankle = isLeft ? skel.leftAnkle : skel.rightAnkle;
+      const toe = isLeft ? skel.leftToe : skel.rightToe;
+      const thighDir = isLeft ? frame.limbDirs.leftThigh : frame.limbDirs.rightThigh;
+      const shinDir = isLeft ? frame.limbDirs.leftShin : frame.limbDirs.rightShin;
+      const footDir = isLeft ? frame.limbDirs.leftFoot : frame.limbDirs.rightFoot;
+      const pole = isLeft ? frame.limbPoles.leftLeg : frame.limbPoles.rightLeg;
+      const footPlanted = isLeft ? frame.contacts.leftFootPlanted : frame.contacts.rightFootPlanted;
 
-    alignBoneToWorldDir(skel.rightUpLeg, frame.limbDirs.rightThigh);
-    alignBoneToWorldDir(skel.rightKnee, frame.limbDirs.rightShin);
-    alignBoneToWorldDir(skel.rightAnkle, frame.limbDirs.rightFoot, 0.75);
+      alignBoneToWorldDir(up, thighDir);
+      alignThighKneecap(up, up ? restMap.get(up)?.restWorldQuat : undefined, thighDir, pole);
+      alignBoneToWorldDir(knee, shinDir);
+      const clamped = solveMatClampedLegDirs(
+        skel,
+        frame.contactMode,
+        pose.prop.kind === 'foam-roller',
+        isLeft,
+        thighDir,
+        shinDir,
+        pole,
+        footPlanted,
+      );
+      if (clamped && (clamped.thighDir !== thighDir || clamped.shinDir !== shinDir)) {
+        alignBoneToWorldDir(up, clamped.thighDir);
+        alignThighKneecap(
+          up,
+          up ? restMap.get(up)?.restWorldQuat : undefined,
+          clamped.thighDir,
+          pole,
+        );
+        alignBoneToWorldDir(knee, clamped.shinDir);
+      }
+      poseAnkleForContact(
+        ankle,
+        toe,
+        ankle ? restMap.get(ankle) : undefined,
+        frame.contactMode,
+        clamped ? clamped.shinDir : shinDir,
+        footDir,
+        footPlanted,
+      );
+    };
+    poseLegSide(true);
+    poseLegSide(false);
 
-    // 6. 2-pose hand grip + smoothly blended flat-palm contact on floor-supported hands
-    applyFingerPose(frame.handGrip);
-    const floorFwd = { x: frame.chestBasis.up.x, y: 0, z: frame.chestBasis.up.z };
+    // 6. 2-pose hand grip + smoothly blended flat-palm contact on floor or vertical wall
+    applyFingerPose(skel, restMap, frame.handGrip);
+    const palmFwd =
+      pose.prop.kind === 'wall'
+        ? { x: 0, y: 1, z: 0 }
+        : { x: frame.chestBasis.up.x, y: 0, z: frame.chestBasis.up.z };
     const applyWrist = (hand: Bone | null, w: number) => {
       if (!hand) return;
-      if (w > 0.01) alignBoneToWorldDir(hand, floorFwd, 0.85 * w);
+      if (w > 0.01) alignBoneToWorldDir(hand, palmFwd, 0.85 * w);
       else {
         const rest = restMap.get(hand);
         if (rest) hand.quaternion.copy(rest.restLocalQuat);
@@ -371,7 +373,7 @@ export function createAvatarPoseApplier(
 
     rootGroup.updateMatrixWorld(true);
 
-    // 7. Explicit ContactMode grounding + universal floor-clipping guard + final planted-hand IK lock
+    // 7. Explicit ContactMode grounding + final planted-hand IK lock + universal floor-clipping guard
     applyContactGrounding(rootGroup, skel, pose, frame, vectors, {
       tmpVx,
       tmpLocalPos,
@@ -379,6 +381,7 @@ export function createAvatarPoseApplier(
     });
     poseArmSide(true, true);
     poseArmSide(false, true);
+    clampAvatarAboveFloor(rootGroup, skel, tmpLocalPos, pose.prop);
 
     // 8. Sync live world palm/knee/ankle/toe vectors for propsRig
     syncPropVectors(vectors, skel, pose, frame);

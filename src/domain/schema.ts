@@ -52,6 +52,12 @@ export const ANIMATION_IDS = [
   'overhead-reach',
   'cross-body-stretch',
   'chest-opener',
+  'hip-circles',
+  'knee-hug-march',
+  'quad-stretch',
+  'hamstring-fold',
+  'cobra-stretch',
+  'tricep-stretch',
 ] as const;
 
 export type AnimationId = (typeof ANIMATION_IDS)[number];

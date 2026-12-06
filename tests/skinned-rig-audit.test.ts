@@ -27,6 +27,7 @@ import { createResourceTracker } from '../src/components/stage3d/stageHelpers';
 import {
   ALL_3D_ANIMATION_IDS,
   ANIMATION_CONTACT_MODES,
+  CAMERA_PRESETS,
   computeAnimation3DFrame,
 } from '../src/engine/kinematics3d';
 
@@ -125,12 +126,16 @@ describe('Real Three.js Skinned Trainer Rig Audit (trainer-male.glb × 45 animat
       { name: 'rightShoulder', bone: skel.rightShoulder },
       { name: 'leftArm', bone: skel.leftArm },
       { name: 'leftForeArm', bone: skel.leftForeArm },
+      { name: 'leftHand', bone: skel.leftHand },
       { name: 'rightArm', bone: skel.rightArm },
       { name: 'rightForeArm', bone: skel.rightForeArm },
+      { name: 'rightHand', bone: skel.rightHand },
       { name: 'leftUpLeg', bone: skel.leftUpLeg },
       { name: 'leftKnee', bone: skel.leftKnee },
+      { name: 'leftAnkle', bone: skel.leftAnkle },
       { name: 'rightUpLeg', bone: skel.rightUpLeg },
       { name: 'rightKnee', bone: skel.rightKnee },
+      { name: 'rightAnkle', bone: skel.rightAnkle },
     ];
 
     const issues: string[] = [];
@@ -236,9 +241,505 @@ describe('Real Three.js Skinned Trainer Rig Audit (trainer-male.glb × 45 animat
           }
         }
       }
+
+      // Structural elbow-extension check for cobra-stretch
+      if (animationId === 'cobra-stretch' && skel.leftArm && skel.leftHand) {
+        const shPos = new Vector3();
+        const { pose: lowPose } = computeAnimation3DFrame('cobra-stretch', 0);
+        applyPose(lowPose, 'cobra-stretch');
+        rootGroup.updateMatrixWorld(true);
+        skel.leftArm.getWorldPosition(shPos);
+        skel.leftHand.getWorldPosition(tmp);
+        const lowReach = shPos.distanceTo(tmp);
+
+        const { pose: highPose } = computeAnimation3DFrame('cobra-stretch', 0.5);
+        applyPose(highPose, 'cobra-stretch');
+        rootGroup.updateMatrixWorld(true);
+        skel.leftArm.getWorldPosition(shPos);
+        skel.leftHand.getWorldPosition(tmp);
+        const highReach = shPos.distanceTo(tmp);
+
+        if (highReach - lowReach < 0.08) {
+          issues.push(
+            `cobra-stretch: elbows did not extend when lifting (reach ${lowReach.toFixed(3)}m -> ${highReach.toFixed(3)}m)`,
+          );
+        }
+      }
+
+      // Standing torso-twist hands must track cleanly near their 3D motion-guide height
+      if (animationId === 'torso-twist' && skel.leftHand && skel.rightHand) {
+        const { pose } = computeAnimation3DFrame('torso-twist', 0.25);
+        applyPose(pose, 'torso-twist');
+        rootGroup.updateMatrixWorld(true);
+        skel.leftHand.getWorldPosition(tmp);
+        const guideY = pose.leftArm.hand.y * 0.9;
+        const dy = Math.abs(tmp.y - guideY);
+        if (dy > 0.06) {
+          issues.push(
+            `torso-twist: avatar hand y=${tmp.y.toFixed(3)}m diverges from guide y=${guideY.toFixed(3)}m`,
+          );
+        }
+      }
     }
 
     expect(issues, issues.slice(0, 25).join('\n')).toEqual([]);
+  });
+
+  it('audits universal ContactMode primary-contact grounding across ALL animations (no floating bodies, knees, hips, feet, or planted hands)', () => {
+    const rootGroup = new Group();
+    const model = loadRealTrainerSkeleton();
+    rootGroup.add(model);
+    rootGroup.updateMatrixWorld(true);
+
+    const restMap = new Map<Bone, BoneRestData>();
+    const skel = bindAvatarSkeleton(model, rootGroup, restMap);
+    const vectors: MannequinVectors = {
+      vLHd: new Vector3(),
+      vRHd: new Vector3(),
+      vLKn: new Vector3(),
+      vRKn: new Vector3(),
+      vLAn: new Vector3(),
+      vRAn: new Vector3(),
+      vLTo: new Vector3(),
+      vRTo: new Vector3(),
+    };
+    const applyPose = createAvatarPoseApplier(rootGroup, skel, restMap, vectors);
+    const tmp = new Vector3();
+
+    const boneY = (bone: Bone | null): number => {
+      if (!bone) return Number.POSITIVE_INFINITY;
+      bone.getWorldPosition(tmp);
+      return tmp.y;
+    };
+
+    const lowestBoneSummary = (): string => {
+      const checks: Array<[string, Bone | null, number]> = [
+        ['hips', skel.hips, 0.075],
+        ['spine2', skel.spine2, 0.075],
+        ['head', skel.head, 0.085],
+        ['lHand', skel.leftHand, 0.036],
+        ['rHand', skel.rightHand, 0.036],
+        ['lKnee', skel.leftKnee, 0.045],
+        ['rKnee', skel.rightKnee, 0.045],
+        ['lAnkle', skel.leftAnkle, skel.restSoleOffsetY + 0.01],
+        ['rAnkle', skel.rightAnkle, skel.restSoleOffsetY + 0.01],
+        ['lToe', skel.leftToe, skel.restSoleOffsetY],
+        ['rToe', skel.rightToe, skel.restSoleOffsetY],
+      ];
+      let lowName = 'none';
+      let lowY = Number.POSITIVE_INFINITY;
+      for (const [name, b, rad] of checks) {
+        if (!b) continue;
+        const sy = boneY(b) - rad;
+        if (sy < lowY) {
+          lowY = sy;
+          lowName = name;
+        }
+      }
+      return `lowest=${lowName}(${lowY.toFixed(3)}m)`;
+    };
+
+    const issues: string[] = [];
+    const sampleSteps = 20;
+
+    for (const animationId of ALL_3D_ANIMATION_IDS) {
+      const mode = ANIMATION_CONTACT_MODES[animationId];
+      let worstContactMsg = '';
+      let worstContactExcess = 0;
+
+      const record = (msg: string, excess: number) => {
+        if (excess > worstContactExcess) {
+          worstContactExcess = excess;
+          worstContactMsg = `${msg} [${lowestBoneSummary()}]`;
+        }
+      };
+
+      for (let i = 0; i <= sampleSteps; i++) {
+        const rawT = (i % sampleSteps) / sampleSteps;
+        const { pose } = computeAnimation3DFrame(animationId, rawT);
+        applyPose(pose, animationId);
+        rootGroup.updateMatrixWorld(true);
+
+        const tag = `${animationId}@${rawT.toFixed(2)} [${mode}]`;
+        const isFoamRoller = pose.prop.kind === 'foam-roller';
+        const hipsSurfY = boneY(skel.hips) - 0.075;
+        const spine2SurfY = boneY(skel.spine2) - 0.075;
+        const minKneeSurfY = Math.min(boneY(skel.leftKnee), boneY(skel.rightKnee)) - 0.045;
+        const minHandY = Math.min(boneY(skel.leftHand), boneY(skel.rightHand));
+        const minToeSurfY =
+          Math.min(boneY(skel.leftToe), boneY(skel.rightToe)) - skel.restSoleOffsetY;
+
+        if (mode === 'feet-planted') {
+          if (minToeSurfY > 0.045) {
+            record(
+              `${tag}: standing feet floating (minToeSurfY=${minToeSurfY.toFixed(3)}m)`,
+              minToeSurfY - 0.045,
+            );
+          }
+        } else if (mode === 'hands-and-toes') {
+          if (minHandY > 0.075) {
+            record(
+              `${tag}: plank hands floating (minHandY=${minHandY.toFixed(3)}m)`,
+              minHandY - 0.075,
+            );
+          }
+          if (minToeSurfY > 0.065) {
+            record(
+              `${tag}: plank toes floating (minToeSurfY=${minToeSurfY.toFixed(3)}m)`,
+              minToeSurfY - 0.065,
+            );
+          }
+        } else if (mode === 'hands-and-knees') {
+          if (minKneeSurfY > 0.045) {
+            record(
+              `${tag}: kneeling knees floating (minKneeSurfY=${minKneeSurfY.toFixed(3)}m)`,
+              minKneeSurfY - 0.045,
+            );
+          }
+          if (minHandY > 0.08) {
+            record(
+              `${tag}: quadruped hands floating (minHandY=${minHandY.toFixed(3)}m)`,
+              minHandY - 0.08,
+            );
+          }
+        } else if (mode === 'supine-back' && !isFoamRoller) {
+          const isBridged = pose.pelvis.y > pose.chest.y + 0.01;
+          if (!isBridged && hipsSurfY > 0.045) {
+            record(
+              `${tag}: supine hips floating (hipsSurfY=${hipsSurfY.toFixed(3)}m)`,
+              hipsSurfY - 0.045,
+            );
+          } else if (isBridged && spine2SurfY > 0.045) {
+            record(
+              `${tag}: bridged supine upper-back floating (spine2SurfY=${spine2SurfY.toFixed(3)}m)`,
+              spine2SurfY - 0.045,
+            );
+          }
+        } else if (mode === 'seated-mat' && !isFoamRoller) {
+          if (hipsSurfY > 0.045) {
+            record(
+              `${tag}: seated hips floating (hipsSurfY=${hipsSurfY.toFixed(3)}m)`,
+              hipsSurfY - 0.045,
+            );
+          }
+        } else if (mode === 'prone-floor' && !isFoamRoller) {
+          if (hipsSurfY > 0.06) {
+            record(
+              `${tag}: prone hips floating (hipsSurfY=${hipsSurfY.toFixed(3)}m)`,
+              hipsSurfY - 0.06,
+            );
+          }
+        } else if (mode === 'side-lying') {
+          if (hipsSurfY > 0.06) {
+            record(
+              `${tag}: side-lying hips floating (hipsSurfY=${hipsSurfY.toFixed(3)}m)`,
+              hipsSurfY - 0.06,
+            );
+          }
+        } else if (mode === 'lunge-floor') {
+          if (minToeSurfY > 0.05) {
+            record(
+              `${tag}: lunge feet floating (minToeSurfY=${minToeSurfY.toFixed(3)}m)`,
+              minToeSurfY - 0.05,
+            );
+          }
+        }
+
+        // Universal planted-hand check: any hand with pose hand.y <= 0.09 on floor-contact modes must rest on mat
+        if (
+          (mode === 'hands-and-knees' ||
+            mode === 'hands-and-toes' ||
+            mode === 'prone-floor' ||
+            mode === 'lunge-floor') &&
+          !isFoamRoller
+        ) {
+          if (pose.leftArm.hand.y <= 0.09) {
+            const ly = boneY(skel.leftHand);
+            if (ly > 0.085) {
+              record(`${tag}: planted left hand floating (y=${ly.toFixed(3)}m)`, ly - 0.085);
+            }
+          }
+          if (pose.rightArm.hand.y <= 0.09) {
+            const ry = boneY(skel.rightHand);
+            if (ry > 0.085) {
+              record(`${tag}: planted right hand floating (y=${ry.toFixed(3)}m)`, ry - 0.085);
+            }
+          }
+        }
+        // Universal planted-foot check on supine/seated mat poses (e.g. glute-bridge, crunch, floor-press)
+        if ((mode === 'supine-back' || mode === 'seated-mat') && !isFoamRoller) {
+          if (
+            pose.leftLeg.ankle.y <= 0.1 &&
+            Math.abs(pose.leftLeg.toe.y - pose.leftLeg.ankle.y) < 0.08
+          ) {
+            const lSoleY =
+              Math.min(boneY(skel.leftAnkle), boneY(skel.leftToe)) - skel.restSoleOffsetY;
+            if (lSoleY > 0.055) {
+              record(
+                `${tag}: planted left foot floating off mat (lSoleY=${lSoleY.toFixed(3)}m)`,
+                lSoleY - 0.055,
+              );
+            }
+          }
+          if (
+            pose.rightLeg.ankle.y <= 0.1 &&
+            Math.abs(pose.rightLeg.toe.y - pose.rightLeg.ankle.y) < 0.08
+          ) {
+            const rSoleY =
+              Math.min(boneY(skel.rightAnkle), boneY(skel.rightToe)) - skel.restSoleOffsetY;
+            if (rSoleY > 0.055) {
+              record(
+                `${tag}: planted right foot floating off mat (rSoleY=${rSoleY.toFixed(3)}m)`,
+                rSoleY - 0.055,
+              );
+            }
+          }
+        }
+        // Universal wall-plane contact check for every animation with `pose.prop.kind === 'wall'`
+        if (pose.prop.kind === 'wall') {
+          const wallHalfThick = 0.03;
+          const n = new Vector3(
+            pose.prop.normal.x,
+            pose.prop.normal.y,
+            pose.prop.normal.z,
+          ).normalize();
+          const c = new Vector3(pose.prop.center.x, pose.prop.center.y, pose.prop.center.z);
+          const wallSurf = (bone: Bone | null, rad: number): number => {
+            if (!bone) return Number.POSITIVE_INFINITY;
+            bone.getWorldPosition(tmp);
+            return tmp.sub(c).dot(n) - wallHalfThick - rad;
+          };
+
+          const wallJoints: Array<[string, Bone | null, number]> = [
+            ['hips', skel.hips, 0.075],
+            ['spine2', skel.spine2, 0.075],
+            ['head', skel.head, 0.08],
+            ['lHand', skel.leftHand, 0.025],
+            ['rHand', skel.rightHand, 0.025],
+            ['lToe', skel.leftToe, 0.03],
+            ['rToe', skel.rightToe, 0.03],
+          ];
+          let minWallSurf = Number.POSITIVE_INFINITY;
+          let minWallJoint = 'none';
+          for (const [jName, bone, rad] of wallJoints) {
+            const d = wallSurf(bone, rad);
+            if (d < minWallSurf) {
+              minWallSurf = d;
+              minWallJoint = jName;
+            }
+          }
+          if (minWallSurf < -0.02) {
+            record(
+              `${tag}: clipping through wall (${minWallJoint} wallSurf=${minWallSurf.toFixed(3)}m)`,
+              -0.02 - minWallSurf,
+            );
+          } else if (minWallSurf > 0.08) {
+            record(
+              `${tag}: floating away from wall (closest=${minWallJoint} wallSurf=${minWallSurf.toFixed(3)}m)`,
+              minWallSurf - 0.08,
+            );
+          }
+
+          // Face-to-wall poses (hands closer to wall than torso) must keep BOTH hands on the wall
+          const torsoWallDist = Math.min(wallSurf(skel.hips, 0.075), wallSurf(skel.spine2, 0.075));
+          const maxHandWallDist = Math.max(
+            wallSurf(skel.leftHand, 0.025),
+            wallSurf(skel.rightHand, 0.025),
+          );
+          if (maxHandWallDist < torsoWallDist && maxHandWallDist > 0.08) {
+            record(
+              `${tag}: wall-push hands floating off wall (maxHandWallDist=${maxHandWallDist.toFixed(3)}m)`,
+              maxHandWallDist - 0.08,
+            );
+          }
+
+          // Structural sightline & sunlight check: wall must never sit between initial camera/sun and trainer
+          const camPos = CAMERA_PRESETS[pose.cameraPreset].position;
+          const camSide = new Vector3(camPos.x, camPos.y, camPos.z).sub(c).dot(n);
+          if (camSide <= 0.3) {
+            record(
+              `${tag}: wall blocks initial ${pose.cameraPreset} camera (camSide=${camSide.toFixed(2)}m)`,
+              0.3 - camSide,
+            );
+          }
+          const sunSide = new Vector3(2.4, 4.4, 3.2).normalize().dot(n);
+          if (sunSide <= 0) {
+            record(
+              `${tag}: wall blocks key sun light (sunSide=${sunSide.toFixed(2)})`,
+              -sunSide + 0.01,
+            );
+          }
+        }
+      }
+
+      if (worstContactMsg) issues.push(worstContactMsg);
+    }
+
+    expect(issues, issues.join('\n')).toEqual([]);
+  });
+
+  it('audits anatomical Joint ROM & sideways ankle/knee/neck twist across all animations', () => {
+    const rootGroup = new Group();
+    const model = loadRealTrainerSkeleton();
+    rootGroup.add(model);
+    rootGroup.updateMatrixWorld(true);
+
+    const restMap = new Map<Bone, BoneRestData>();
+    const skel = bindAvatarSkeleton(model, rootGroup, restMap);
+    const vectors: MannequinVectors = {
+      vLHd: new Vector3(),
+      vRHd: new Vector3(),
+      vLKn: new Vector3(),
+      vRKn: new Vector3(),
+      vLAn: new Vector3(),
+      vRAn: new Vector3(),
+      vLTo: new Vector3(),
+      vRTo: new Vector3(),
+    };
+    const applyPose = createAvatarPoseApplier(rootGroup, skel, restMap, vectors);
+
+    const hipPos = new Vector3();
+    const kneePos = new Vector3();
+    const anklePos = new Vector3();
+    const toePos = new Vector3();
+    const thighDir = new Vector3();
+    const shinDir = new Vector3();
+    const footDir = new Vector3();
+    const hingeAxis = new Vector3();
+
+    const romLimits: Array<{ name: string; bone: Bone | null; maxDeg: number }> = [
+      { name: 'leftAnkle', bone: skel.leftAnkle, maxDeg: 120 },
+      { name: 'rightAnkle', bone: skel.rightAnkle, maxDeg: 120 },
+      { name: 'leftKnee', bone: skel.leftKnee, maxDeg: 158 },
+      { name: 'rightKnee', bone: skel.rightKnee, maxDeg: 158 },
+      { name: 'leftForeArm', bone: skel.leftForeArm, maxDeg: 158 },
+      { name: 'rightForeArm', bone: skel.rightForeArm, maxDeg: 158 },
+      { name: 'neck', bone: skel.neck, maxDeg: 85 },
+      { name: 'head', bone: skel.head, maxDeg: 95 },
+      { name: 'spine1', bone: skel.spine1, maxDeg: 85 },
+      { name: 'spine2', bone: skel.spine2, maxDeg: 85 },
+    ];
+
+    const issues: string[] = [];
+    const sampleSteps = 20;
+
+    for (const animationId of ALL_3D_ANIMATION_IDS) {
+      let worstAnkleSideways = 0;
+      let worstAnkleTag = '';
+      let worstElbowMisalignDeg = 0;
+      let worstElbowTag = '';
+      const worstRom = new Map<string, { deg: number; tag: string }>();
+
+      const armShPos = new Vector3();
+      const armElPos = new Vector3();
+      const armHdPos = new Vector3();
+      const armUpper = new Vector3();
+      const armLower = new Vector3();
+      const armBendOut = new Vector3();
+      const armCurQ = new Quaternion();
+      const armBindDelta = new Quaternion();
+      const armAnatBack = new Vector3();
+
+      for (let i = 0; i <= sampleSteps; i++) {
+        const rawT = (i % sampleSteps) / sampleSteps;
+        const { pose } = computeAnimation3DFrame(animationId, rawT);
+        applyPose(pose, animationId);
+        rootGroup.updateMatrixWorld(true);
+        const tag = `${animationId}@${rawT.toFixed(2)}`;
+
+        // 1. Local joint ROM deviation from anatomical rest pose
+        for (const { name, bone, maxDeg } of romLimits) {
+          if (!bone) continue;
+          const rest = restMap.get(bone);
+          if (!rest) continue;
+          const deg = (bone.quaternion.angleTo(rest.restLocalQuat) * 180) / Math.PI;
+          if (deg > maxDeg) {
+            const prev = worstRom.get(name);
+            if (!prev || deg > prev.deg) worstRom.set(name, { deg, tag });
+          }
+        }
+
+        // 2. World-space bent-knee sagittal ankle alignment (catches sideways-cranked ankles)
+        const legPairs: Array<[string, Bone | null, Bone | null, Bone | null, Bone | null]> = [
+          ['left', skel.leftUpLeg, skel.leftKnee, skel.leftAnkle, skel.leftToe],
+          ['right', skel.rightUpLeg, skel.rightKnee, skel.rightAnkle, skel.rightToe],
+        ];
+        for (const [side, hip, knee, ankle, toe] of legPairs) {
+          if (!hip || !knee || !ankle || !toe) continue;
+          hip.getWorldPosition(hipPos);
+          knee.getWorldPosition(kneePos);
+          ankle.getWorldPosition(anklePos);
+          toe.getWorldPosition(toePos);
+
+          thighDir.subVectors(kneePos, hipPos).normalize();
+          shinDir.subVectors(anklePos, kneePos).normalize();
+          footDir.subVectors(toePos, anklePos).normalize();
+          hingeAxis.crossVectors(thighDir, shinDir);
+          const bendSin = hingeAxis.length();
+          if (bendSin > 0.3) {
+            hingeAxis.divideScalar(bendSin);
+            const sidewaysDeg =
+              (Math.asin(Math.min(1, Math.abs(footDir.dot(hingeAxis)))) * 180) / Math.PI;
+            if (sidewaysDeg > worstAnkleSideways) {
+              worstAnkleSideways = sidewaysDeg;
+              worstAnkleTag = `${tag} (${side})`;
+            }
+          }
+        }
+
+        // 3. Universal elbow-hinge alignment check (catches backward-breaking / sideways-twisted elbows)
+        const armPairs: Array<[string, Bone | null, Bone | null, Bone | null]> = [
+          ['left', skel.leftArm, skel.leftForeArm, skel.leftHand],
+          ['right', skel.rightArm, skel.rightForeArm, skel.rightHand],
+        ];
+        for (const [side, upper, fore, hand] of armPairs) {
+          if (!upper || !fore || !hand) continue;
+          const rest = restMap.get(upper);
+          if (!rest) continue;
+          upper.getWorldPosition(armShPos);
+          fore.getWorldPosition(armElPos);
+          hand.getWorldPosition(armHdPos);
+          armUpper.subVectors(armElPos, armShPos).normalize();
+          armLower.subVectors(armHdPos, armElPos).normalize();
+          // Elbow apex points opposite the forearm flexion component perpendicular to upper arm
+          armBendOut.copy(armLower).addScaledVector(armUpper, -armLower.dot(armUpper));
+          const bendLen = armBendOut.length();
+          if (bendLen > 0.3) {
+            armBendOut.divideScalar(-bendLen); // points outward toward olecranon (back of elbow)
+            upper.getWorldQuaternion(armCurQ);
+            armBindDelta.copy(rest.restWorldQuat).invert().premultiply(armCurQ);
+            // In standing A-pose, the back of the elbow (olecranon) faces world -Z
+            armAnatBack.set(0, 0, -1).applyQuaternion(armBindDelta);
+            armAnatBack.addScaledVector(armUpper, -armAnatBack.dot(armUpper));
+            if (armAnatBack.lengthSq() > 1e-4) {
+              armAnatBack.normalize();
+              const misalignDeg =
+                (Math.acos(Math.max(-1, Math.min(1, armAnatBack.dot(armBendOut)))) * 180) / Math.PI;
+              if (misalignDeg > worstElbowMisalignDeg) {
+                worstElbowMisalignDeg = misalignDeg;
+                worstElbowTag = `${tag} (${side})`;
+              }
+            }
+          }
+        }
+      }
+
+      for (const [name, { deg, tag }] of worstRom) {
+        issues.push(`${tag}: ${name} exceeded anatomical ROM (${deg.toFixed(1)}deg)`);
+      }
+      if (worstAnkleSideways > 32) {
+        issues.push(
+          `${worstAnkleTag}: ankle bent sideways ${worstAnkleSideways.toFixed(1)}deg out of leg sagittal plane (max 32deg)`,
+        );
+      }
+      if (worstElbowMisalignDeg > 35) {
+        issues.push(
+          `${worstElbowTag}: elbow bent ${worstElbowMisalignDeg.toFixed(1)}deg out of anatomical hinge plane (max 35deg)`,
+        );
+      }
+    }
+
+    expect(issues, issues.join('\n')).toEqual([]);
   });
 
   it('builds low-poly Phase 10 stage environments (terrace, zen-loft, dark) within 60 FPS polygon budget', () => {

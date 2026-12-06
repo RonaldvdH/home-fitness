@@ -294,3 +294,25 @@ Replace the plain black void behind the 3D trainer with inviting, zero-download 
 
 - All 3D environment geometry & textures live inside lazy-loaded `src/components/stage3d/` so initial entry JS stays `<= 55.00 kB` gzip.
 - Every `src/` file stays `<= 500` lines; `pnpm check` and `pnpm test:e2e` pass cleanly.
+
+---
+
+## Phase 11 — Context-Aware Warm-Up & Cool-Down
+
+### Goal & User Value
+
+Automatically tailor every workout's **Warm-Up** (`3 × 40s = 2:00`) and **Cool-Down** (`2 × 30s = 1:00`) to the active routine's muscle focus (`upper`, `lower`, `abs`, or `full`) and Space equipment (swapping floor moves to standing alternatives when `floor` is unavailable), with 6 new 2D + 3D audited mobility/stretch animations and compact collapsible previews in the Routine sidebar.
+
+### Scope
+
+1. **6 New 2D + 3D Audited Animations**:
+   - `hip-circles`, `knee-hug-march`, `quad-stretch`, `hamstring-fold`, `cobra-stretch`, `tricep-stretch` (all registered in `ANIMATION_IDS`, `posesWarmup.ts`, `contactModes.ts`, `motionGuides.ts`, and `muscleHighlights.ts`).
+2. **Pure Deterministic Matcher (`src/domain/warmupCooldown.ts` + `src/domain/timeline.ts`)**:
+   - `detectWorkoutFocus`, `selectWarmupItems`, and `selectCooldownItems` automatically match Upper, Lower, Abs, and Full Body workouts (both generated and manually edited routines) while respecting Space `floor` availability.
+3. **Routine Sidebar Preview (`src/components/RoutineSidebar.tsx`)**:
+   - Collapsible **Warm-Up** and **Cool-Down** summary bars at the top and bottom of the routine list with 1-tap live 3D stage preview.
+
+### Mandatory Guardrails & Definition of Done
+
+- All 51 animations pass 2D anatomy, 3D anatomical/motion-guide, 50-frame retarget snapping, and real Three.js `trainer-male.glb` skinned rig audits.
+- `src/domain/warmupCooldown.ts` stays 100% pure; every `src/` file stays `<= 500` lines; `pnpm check` passes cleanly.

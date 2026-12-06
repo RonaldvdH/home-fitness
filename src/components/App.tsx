@@ -197,14 +197,10 @@ function ConnectedRoutineSidebar({
   const slice = useStoreSelector((s) => {
     const currentStep = s.timeline[s.timer.currentIndex] ?? s.timeline[0]!;
     const preview = selectPreviewExercise(s);
-    const highlightedExerciseId = preview
-      ? preview.id
-      : currentStep.phase === 'WORK'
-        ? currentStep.exercise.id
-        : null;
     return {
       exercises: s.activeRoutine.exercises,
-      highlightedExerciseId,
+      timeline: s.timeline,
+      highlightedExerciseId: preview ? preview.id : currentStep.exercise.id,
       isRunning: s.timer.status === 'running',
     };
   }, shallowEqual);
@@ -212,11 +208,13 @@ function ConnectedRoutineSidebar({
   return (
     <RoutineSidebar
       exercises={slice.exercises}
+      timeline={slice.timeline}
       highlightedExerciseId={slice.highlightedExerciseId}
       isRunning={slice.isRunning}
       onAddExercise={onAddExercise}
       onOpenLibrary={onOpenLibrary}
       onPreviewExercise={(id) => store.previewExercise(id)}
+      onPreviewPhaseExercise={(ex) => store.previewCatalogExercise(ex)}
       onMoveExercise={(index, delta) => store.moveExercise(index, delta)}
       onToggleExercise={(id) => store.toggleExerciseActive(id)}
       onEditExercise={onEditExercise}

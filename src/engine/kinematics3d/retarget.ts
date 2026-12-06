@@ -173,9 +173,9 @@ function clampScale(val: number): number {
 }
 
 function smoothPlantWeight(y: number): number {
-  if (y <= 0.055) return 1;
+  if (y <= 0.04) return 1;
   if (y >= 0.14) return 0;
-  const t = (0.14 - y) / (0.14 - 0.055);
+  const t = (0.14 - y) / (0.14 - 0.04);
   return t * t * (3 - 2 * t);
 }
 
@@ -282,9 +282,33 @@ export function computeRetargetFrame(
   const isArmFloorMode =
     contactMode === 'hands-and-toes' ||
     contactMode === 'hands-and-knees' ||
+    contactMode === 'prone-floor' ||
     contactMode === 'lunge-floor';
-  const leftHandPlantWeight = isArmFloorMode ? smoothPlantWeight(pose.leftArm.hand.y) : 0;
-  const rightHandPlantWeight = isArmFloorMode ? smoothPlantWeight(pose.rightArm.hand.y) : 0;
+  const wallNormal =
+    pose.prop.kind === 'wall' ? normalize3(pose.prop.normal, v3(0, 0, 1)) : v3(0, 0, 1);
+  const wallHandDist = (h: Vec3): number =>
+    pose.prop.kind === 'wall' ? dot3(sub3(h, pose.prop.center), wallNormal) - 0.03 : 10;
+  const projectWallHand = (h: Vec3, w: number): Vec3 => {
+    if (pose.prop.kind !== 'wall' || w <= 0) return h;
+    const dist = wallHandDist(h);
+    const scaledH = v3(h.x, h.y * legReachScale, h.z);
+    return add3(scaledH, scale3(wallNormal, (0.025 - dist) * w));
+  };
+
+  const isWallHandMode =
+    pose.prop.kind === 'wall' &&
+    wallHandDist(pose.leftArm.hand) < 0.06 &&
+    wallHandDist(pose.rightArm.hand) < 0.06;
+  const leftHandPlantWeight = isArmFloorMode
+    ? smoothPlantWeight(pose.leftArm.hand.y)
+    : isWallHandMode
+      ? smoothPlantWeight(Math.max(0, wallHandDist(pose.leftArm.hand)))
+      : 0;
+  const rightHandPlantWeight = isArmFloorMode
+    ? smoothPlantWeight(pose.rightArm.hand.y)
+    : isWallHandMode
+      ? smoothPlantWeight(Math.max(0, wallHandDist(pose.rightArm.hand)))
+      : 0;
   const leftHandPlanted = leftHandPlantWeight > 0.01;
   const rightHandPlanted = rightHandPlantWeight > 0.01;
 
@@ -326,8 +350,12 @@ export function computeRetargetFrame(
     rightFootPlanted,
     leftKneePlanted,
     rightKneePlanted,
-    leftHandTarget: blendHandTarget(pose.leftArm.hand, leftHandPlantWeight),
-    rightHandTarget: blendHandTarget(pose.rightArm.hand, rightHandPlantWeight),
+    leftHandTarget: isWallHandMode
+      ? projectWallHand(pose.leftArm.hand, leftHandPlantWeight)
+      : blendHandTarget(pose.leftArm.hand, leftHandPlantWeight),
+    rightHandTarget: isWallHandMode
+      ? projectWallHand(pose.rightArm.hand, rightHandPlantWeight)
+      : blendHandTarget(pose.rightArm.hand, rightHandPlantWeight),
     leftAnkleTarget: pose.leftLeg.ankle,
     rightAnkleTarget: pose.rightLeg.ankle,
   };

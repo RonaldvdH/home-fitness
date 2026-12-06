@@ -3,11 +3,13 @@
  * for `skinnedAvatarRig.ts` (Phase 9 / ADR-0008).
  */
 
-import { Quaternion, Vector3, type Bone, type Group } from 'three';
+import { type Quaternion, Vector3, type Bone, type Group } from 'three';
 import {
   HAND_FLOOR_CONTACT_Y,
+  solveAvatarLimbIK,
   type RetargetFrame3D,
   type RigPose3D,
+  type Vec3,
 } from '../../engine/kinematics3d';
 import type { MannequinVectors } from './mannequinRig';
 import type { BoundSkeleton } from './skinnedAvatarLoader';
@@ -138,8 +140,36 @@ export function applyContactGrounding(
       rootGroup.position.sub(tmpLocalPos).applyQuaternion(tmpDeltaWorldQ).add(tmpLocalPos);
       rootGroup.updateMatrixWorld(true);
     }
+  } else if (frame.contactMode === 'hands-and-knees' && skel.leftKnee && skel.rightKnee) {
+    // Ground primary kneeling weight-bearing contacts (knees on mat) so toes never lift the body.
+    skel.leftKnee.getWorldPosition(vectors.vLKn);
+    skel.rightKnee.getWorldPosition(vectors.vRKn);
+    const kneeSurfY = Math.min(vectors.vLKn.y, vectors.vRKn.y) - 0.045;
+    if (Math.abs(kneeSurfY) < 0.35) {
+      rootGroup.position.y -= kneeSurfY;
+    }
+    rootGroup.updateMatrixWorld(true);
+  } else if (
+    pose.prop.kind !== 'foam-roller' &&
+    (frame.contactMode === 'supine-back' ||
+      frame.contactMode === 'seated-mat' ||
+      frame.contactMode === 'prone-floor' ||
+      frame.contactMode === 'side-lying') &&
+    skel.hips
+  ) {
+    // Ground primary torso/pelvis weight-bearing contact flush to the mat before final hand IK.
+    skel.hips.getWorldPosition(tmpLocalPos);
+    let primarySurfY = tmpLocalPos.y - 0.075;
+    if (frame.contactMode === 'supine-back' && skel.spine2) {
+      skel.spine2.getWorldPosition(tmpLocalPos);
+      primarySurfY = Math.min(primarySurfY, tmpLocalPos.y - 0.075);
+    }
+    if (Math.abs(primarySurfY) < 0.35) {
+      rootGroup.position.y -= primarySurfY;
+    }
+    rootGroup.updateMatrixWorld(true);
   } else {
-    // Mat-resting modes (hands-and-knees, supine-back, seated-mat, prone-floor, side-lying)
+    // Foam-roller or fallback mat-resting modes
     const minSurfY = computeMinAvatarSurfaceY(skel, tmpLocalPos);
     if (pose.prop.kind === 'foam-roller') {
       if (minSurfY < 0) rootGroup.position.y += -minSurfY;
@@ -149,10 +179,145 @@ export function applyContactGrounding(
     rootGroup.updateMatrixWorld(true);
   }
 
-  // Final universal zero-floor-clipping clamp
-  const finalMinSurfY = computeMinAvatarSurfaceY(skel, tmpLocalPos);
+  // Note: final zero-floor-clipping clamp runs via `clampAvatarAboveFloor` AFTER
+  // post-grounding planted-hand IK so pre-ground hand positions never lift the hips.
+}
+
+const wallNormalV = new Vector3();
+const wallCenterV = new Vector3();
+
+/** Final universal zero-floor-clipping & zero-wall-clipping guard run after all grounding & hand IK passes. */
+export function clampAvatarAboveFloor(
+  rootGroup: Group,
+  skel: BoundSkeleton,
+  tmp: Vector3,
+  prop?: RigPose3D['prop'],
+): void {
+  const finalMinSurfY = computeMinAvatarSurfaceY(skel, tmp);
   if (finalMinSurfY < -0.005) {
     rootGroup.position.y += -finalMinSurfY;
     rootGroup.updateMatrixWorld(true);
   }
+  if (prop?.kind === 'wall') {
+    wallNormalV.set(prop.normal.x, prop.normal.y, prop.normal.z).normalize();
+    wallCenterV.set(prop.center.x, prop.center.y, prop.center.z);
+    let minWallSurf = Number.POSITIVE_INFINITY;
+    const checkWall = (bone: Bone | null, rad: number) => {
+      if (!bone) return;
+      bone.getWorldPosition(tmp);
+      const d = tmp.sub(wallCenterV).dot(wallNormalV) - 0.03 - rad;
+      if (d < minWallSurf) minWallSurf = d;
+    };
+    checkWall(skel.hips, 0.075);
+    checkWall(skel.spine2, 0.075);
+    checkWall(skel.head, 0.08);
+    checkWall(skel.leftHand, 0.025);
+    checkWall(skel.rightHand, 0.025);
+    checkWall(skel.leftToe, 0.03);
+    checkWall(skel.rightToe, 0.03);
+    if (minWallSurf < -0.005) {
+      rootGroup.position.addScaledVector(wallNormalV, -minWallSurf);
+      rootGroup.updateMatrixWorld(true);
+    }
+  }
+}
+
+const legHipPos = new Vector3();
+const legKneePos = new Vector3();
+const legAnklePos = new Vector3();
+const legPelvisPos = new Vector3();
+const legSpinePos = new Vector3();
+
+/**
+ * On mat-resting modes (supine, seated, prone, side-lying), keep legs resting cleanly on
+ * the mat plane (defined by the lowest torso contact: hips, or min(hips, spine2) on bridged
+ * supine poses). Clamps any dipping leg up onto the mat and locks planted supine/seated feet
+ * (e.g. glute-bridge, crunch, floor-press) flush to the mat via 2-bone Leg IK.
+ */
+export function solveMatClampedLegDirs(
+  skel: BoundSkeleton,
+  contactMode: RetargetFrame3D['contactMode'],
+  isFoamRoller: boolean,
+  isLeft: boolean,
+  thighDir: Vec3,
+  shinDir: Vec3,
+  pole: Vec3,
+  footPlanted = false,
+): { thighDir: Vec3; shinDir: Vec3; nearMat: boolean } | null {
+  if (
+    isFoamRoller ||
+    !skel.hips ||
+    (contactMode !== 'supine-back' &&
+      contactMode !== 'seated-mat' &&
+      contactMode !== 'prone-floor' &&
+      contactMode !== 'side-lying')
+  ) {
+    return null;
+  }
+  const up = isLeft ? skel.leftUpLeg : skel.rightUpLeg;
+  const knee = isLeft ? skel.leftKnee : skel.rightKnee;
+  const ankle = isLeft ? skel.leftAnkle : skel.rightAnkle;
+  if (!up || !knee || !ankle) return null;
+
+  skel.hips.getWorldPosition(legPelvisPos);
+  up.getWorldPosition(legHipPos);
+  knee.getWorldPosition(legKneePos);
+  ankle.getWorldPosition(legAnklePos);
+
+  let matPlaneY = legPelvisPos.y - 0.075;
+  if (contactMode === 'supine-back') {
+    if (skel.spine2) {
+      skel.spine2.getWorldPosition(legSpinePos);
+      matPlaneY = Math.min(matPlaneY, legSpinePos.y - 0.075);
+    }
+    if (skel.head) {
+      skel.head.getWorldPosition(legSpinePos);
+      matPlaneY = Math.min(matPlaneY, legSpinePos.y - 0.085);
+    }
+  }
+  const minAnkleY = matPlaneY + skel.restSoleOffsetY + 0.015;
+  const minKneeY = matPlaneY + 0.05;
+  const nearMat = legAnklePos.y <= minAnkleY + 0.08;
+  const lockPlantedFoot =
+    footPlanted &&
+    shinDir.y < -0.2 &&
+    (contactMode === 'supine-back' || contactMode === 'seated-mat');
+  const kneeLift = Math.max(0, minKneeY - legKneePos.y);
+
+  if (!lockPlantedFoot && kneeLift === 0 && legAnklePos.y >= minAnkleY - 0.002) {
+    return { thighDir, shinDir, nearMat };
+  }
+
+  if (!lockPlantedFoot && kneeLift > 0) {
+    // Smoothly tilt thigh & shin upward in their existing plane (zero pole-flip discontinuity).
+    const kx = legKneePos.x - legHipPos.x;
+    const ky = legKneePos.y + kneeLift - legHipPos.y;
+    const kz = legKneePos.z - legHipPos.z;
+    const kLen = Math.hypot(kx, ky, kz) || 1;
+    const newThighDir = { x: kx / kLen, y: ky / kLen, z: kz / kLen };
+
+    const thighLen = isLeft ? skel.boneLengths.leftThigh : skel.boneLengths.rightThigh;
+    const newKneeY = legHipPos.y + newThighDir.y * thighLen;
+    const sx = legAnklePos.x - (legHipPos.x + newThighDir.x * thighLen);
+    const sy = Math.max(legAnklePos.y + kneeLift, minAnkleY) - newKneeY;
+    const sz = legAnklePos.z - (legHipPos.z + newThighDir.z * thighLen);
+    const sLen = Math.hypot(sx, sy, sz) || 1;
+    return {
+      thighDir: newThighDir,
+      shinDir: { x: sx / sLen, y: sy / sLen, z: sz / sLen },
+      nearMat: true,
+    };
+  }
+
+  const len1 = isLeft ? skel.boneLengths.leftThigh : skel.boneLengths.rightThigh;
+  const len2 = isLeft ? skel.boneLengths.leftShin : skel.boneLengths.rightShin;
+  const targetY = lockPlantedFoot ? minAnkleY : Math.max(legAnklePos.y, minAnkleY);
+  const solved = solveAvatarLimbIK(
+    { x: legHipPos.x, y: legHipPos.y, z: legHipPos.z },
+    { x: legAnklePos.x, y: targetY, z: legAnklePos.z },
+    len1,
+    len2,
+    pole,
+  );
+  return { thighDir: solved.upperDir, shinDir: solved.lowerDir, nearMat: true };
 }

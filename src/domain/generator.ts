@@ -290,7 +290,9 @@ export function generateWorkoutPreset(options: GenerateWorkoutOptions): Generate
   };
 
   const estimatedDurationSec =
-    selected.length > 0 ? computeTotalDuration(buildCircuitTimeline(selected, settings)) : 0;
+    selected.length > 0
+      ? computeTotalDuration(buildCircuitTimeline(selected, settings, space?.availableEquipment))
+      : 0;
 
   const routineName =
     style === 'strength'

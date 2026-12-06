@@ -23,13 +23,15 @@ afterEach(() => {
 });
 
 describe('<App /> integration flows', () => {
-  it('hides dumbbells during bodyweight warm-up and shows dynamic weight label on work step', () => {
+  it('hides dumbbells during bodyweight warm-up and shows dynamic weight label on work step', async () => {
     const store = createWorkoutStore({ storage: createMemoryAdapter() });
     render(<App store={store} />);
 
     expect(screen.getByTestId('phase-badge').textContent).toBe('WARM-UP');
     expect(screen.getByTestId('active-exercise-title').textContent).toBe('Warm-Up: Arm Circles');
-    expect(screen.getByTestId('dumbbell-right').style.display).toBe('none');
+    await waitFor(() => {
+      expect(screen.getByTestId('dumbbell-right').style.display).toBe('none');
+    });
 
     fireEvent.click(screen.getByLabelText('Next step'));
     expect(screen.getByTestId('phase-badge').textContent).toBe('WARM-UP');

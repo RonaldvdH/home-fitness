@@ -10,6 +10,7 @@ import { MOBILITY_ANIMATIONS } from './posesMobility';
 import { PILATES_ANIMATIONS } from './posesPilates';
 import { UPPER_LOWER_ANIMATIONS } from './posesUpperLower';
 import { WALL_FLOOR_ROLLER_ANIMATIONS } from './posesWallFloorRoller';
+import { WARMUP_COOLDOWN_ANIMATIONS } from './posesWarmup';
 
 export { auditAnimation2DAnatomy, type Anatomy2DIssue } from './anatomyAudit';
 export {
@@ -30,6 +31,7 @@ export const ANIMATION_REGISTRY: Record<AnimationId, AnimationDefinition> = {
   ...WALL_FLOOR_ROLLER_ANIMATIONS,
   ...PILATES_ANIMATIONS,
   ...MOBILITY_ANIMATIONS,
+  ...WARMUP_COOLDOWN_ANIMATIONS,
 } as Record<AnimationId, AnimationDefinition>;
 
 export const ANIMATION_OPTIONS: readonly { value: AnimationId; label: string }[] =

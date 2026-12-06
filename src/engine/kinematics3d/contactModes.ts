@@ -44,6 +44,11 @@ export const ANIMATION_CONTACT_MODES: Record<AnimationId, ContactMode> = {
   'overhead-reach': 'feet-planted',
   'cross-body-stretch': 'feet-planted',
   'chest-opener': 'feet-planted',
+  'hip-circles': 'feet-planted',
+  'knee-hug-march': 'feet-planted',
+  'quad-stretch': 'feet-planted',
+  'hamstring-fold': 'feet-planted',
+  'tricep-stretch': 'feet-planted',
 
   // Prone high-plank & push-ups (hands + toes anchored on floor)
   'push-up': 'hands-and-toes',
@@ -74,6 +79,7 @@ export const ANIMATION_CONTACT_MODES: Record<AnimationId, ContactMode> = {
   // Prone lying on mat or foam roller
   superman: 'prone-floor',
   'swan-prep': 'prone-floor',
+  'cobra-stretch': 'prone-floor',
   swimming: 'prone-floor',
   'roller-quad': 'prone-floor',
 
@@ -138,17 +144,21 @@ export const TRAINER_MALE_BONE_LENGTHS: AvatarBoneLengths = {
  * Falls back cleanly to `fallbackPole` when the limb is nearly straight.
  */
 export function computeLimbPoleDir(root: Vec3, mid: Vec3, end: Vec3, fallbackPole: Vec3): Vec3 {
+  const fb = normalize3(fallbackPole, v3(0, 0, 1));
   const toEnd = sub3(end, root);
   const toMid = sub3(mid, root);
   const endLenSq = dot3(toEnd, toEnd);
-  if (endLenSq < 1e-6) return normalize3(fallbackPole, v3(0, 0, 1));
+  if (endLenSq < 1e-6) return fb;
   const proj = dot3(toMid, toEnd) / endLenSq;
   const closest = add3(root, scale3(toEnd, proj));
   const perp = sub3(mid, closest);
-  if (len3(perp) < 0.012) {
-    return normalize3(fallbackPole, v3(0, 0, 1));
-  }
-  return normalize3(perp, fallbackPole);
+  const perpLen = len3(perp);
+  if (perpLen <= 0.006) return fb;
+  const geo = normalize3(perp, fb);
+  if (perpLen >= 0.048) return geo;
+  const u = (perpLen - 0.006) / (0.048 - 0.006);
+  const w = u * u * (3 - 2 * u);
+  return normalize3(add3(scale3(fb, 1 - w), scale3(geo, w)), geo);
 }
 
 export interface SolvedLimbIK {
@@ -185,6 +195,7 @@ export function computeForearmTwistRad(
   currentPerp: Vec3,
   desiredAxis: Vec3,
   maxTwistRad = 1.1,
+  symmetric = true,
 ): number {
   const axis = normalize3(forearmDir, v3(0, -1, 0));
   const curProj = sub3(currentPerp, scale3(axis, dot3(currentPerp, axis)));
@@ -194,13 +205,16 @@ export function computeForearmTwistRad(
   const curU = normalize3(curProj, v3(1, 0, 0));
   let desU = normalize3(desProj, curU);
   const rawDot = dot3(curU, desU);
-  // Dumbbell bars are symmetric end-to-end; pick nearest hemisphere and fade smoothly to 0
-  // near the +-90 deg boundary (|rawDot| -> 0) so crossing perpendicular never snaps.
-  if (rawDot < 0) {
-    desU = scale3(desU, -1);
+  let boundaryFade = 1;
+  if (symmetric) {
+    // Dumbbell bars are symmetric end-to-end; pick nearest hemisphere and fade smoothly to 0
+    // near the +-90 deg boundary (|rawDot| -> 0) so crossing perpendicular never snaps.
+    if (rawDot < 0) {
+      desU = scale3(desU, -1);
+    }
+    const absDot = Math.abs(rawDot);
+    boundaryFade = absDot <= 0.15 ? 0 : absDot >= 0.55 ? 1 : (absDot - 0.15) / 0.4;
   }
-  const absDot = Math.abs(rawDot);
-  const boundaryFade = absDot <= 0.15 ? 0 : absDot >= 0.55 ? 1 : (absDot - 0.15) / 0.4;
   const cosA = Math.max(-1, Math.min(1, dot3(curU, desU)));
   const sinA = dot3(cross3(curU, desU), axis);
   const angle = Math.atan2(sinA, cosA) * boundaryFade;

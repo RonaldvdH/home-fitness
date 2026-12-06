@@ -1,4 +1,4 @@
-import { fireEvent, render, waitFor } from '@testing-library/preact';
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/preact';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/components/App';
 import { ErrorBoundary } from '../src/components/ErrorBoundary';
@@ -14,6 +14,7 @@ function ThrowingChild({ message = 'Boom!' }: { message?: string }): never {
 
 describe('production hardening', () => {
   afterEach(() => {
+    cleanup();
     vi.restoreAllMocks();
   });
 
