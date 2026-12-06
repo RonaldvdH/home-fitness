@@ -109,26 +109,6 @@ describe('Phase 7 PR A — session reliability, checkpoint recovery & undo toast
     store.destroy();
   });
 
-  it('offers a 6s Undo toast on Delete Exercise that restores the exercise in its exact original slot', () => {
-    const { adapter } = createMemoryStorageWithCheckpoint();
-    const store = createWorkoutStore({ storage: adapter });
-
-    const originalIds = store.getState().activeRoutine.exercises.map((e) => e.id);
-    const secondEx = store.getState().activeRoutine.exercises[1]!;
-
-    store.deleteExercise(secondEx.id);
-    expect(store.getState().activeRoutine.exercises.map((e) => e.id)).not.toContain(secondEx.id);
-
-    const undoToast = store.getState().toasts.find((t) => t.action?.label === 'Undo');
-    expect(undoToast).toBeDefined();
-    expect(undoToast?.message).toContain(secondEx.name);
-
-    undoToast?.action?.onClick();
-    expect(store.getState().activeRoutine.exercises.map((e) => e.id)).toEqual(originalIds);
-
-    store.destroy();
-  });
-
   it('offers a 6s Undo toast on mid-workout Reset and restores step + time without offering Undo from idle step 0', () => {
     const { adapter, getCheckpoint } = createMemoryStorageWithCheckpoint();
     const store = createWorkoutStore({ storage: adapter });

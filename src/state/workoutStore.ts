@@ -29,15 +29,12 @@ import {
 import { createWakeLockController } from '../services/wakeLock';
 import {
   applyPresetMetadataToData,
-  buildSavedExercise,
   createSessionRecord,
   didTimingSettingsChange,
   getActiveRoutine,
   getActiveSpace,
-  insertExerciseAt,
   reorderExercises,
   toggleExerciseActiveInList,
-  type ExerciseFormInput,
   type IdGenerator,
 } from './mutations';
 import { createSessionCheckpointController } from './sessionCheckpoint';
@@ -51,7 +48,7 @@ import type {
   WorkoutStoreState,
 } from './types';
 
-export type { ExerciseFormInput, IdGenerator, SpaceFormInput } from './mutations';
+export type { IdGenerator, SpaceFormInput } from './mutations';
 export type { ToastAction, ToastItem, ToastOptions, ToastVariant } from './toastQueue';
 export type { WorkoutStore, WorkoutStoreDependencies, WorkoutStoreState } from './types';
 
@@ -293,24 +290,6 @@ export function createWorkoutStore(deps: WorkoutStoreDependencies = {}): Workout
       toastQueue.push(`Added "${adapted.name}" to your circuit.`, 'success');
     },
 
-    saveExercise(input: ExerciseFormInput) {
-      const existing = input.id
-        ? activeRoutine.exercises.find((item) => item.id === input.id)
-        : undefined;
-      const next = buildSavedExercise(input, existing, createId);
-      if (!next) return;
-      updateActiveRoutine((r) => ({
-        ...r,
-        exercises: existing
-          ? r.exercises.map((item) => (item.id === existing.id ? next : item))
-          : [...r.exercises, next],
-      }));
-      toastQueue.push(
-        existing ? `Updated "${next.name}".` : `Added "${next.name}" and saved.`,
-        'success',
-      );
-    },
-
     moveExercise(index: number, delta: -1 | 1) {
       const reordered = reorderExercises(activeRoutine.exercises, index, delta);
       if (reordered) updateActiveRoutine((r) => ({ ...r, exercises: reordered }));
@@ -325,26 +304,6 @@ export function createWorkoutStore(deps: WorkoutStoreDependencies = {}): Workout
           ? `Enabled "${toggled.target.name}"`
           : `Disabled "${toggled.target.name}"`,
       );
-    },
-
-    deleteExercise(exerciseId: string) {
-      if (activeRoutine.exercises.length <= 1) {
-        toastQueue.push('Keep at least one exercise in your circuit.', 'error');
-        return;
-      }
-      const removedIndex = activeRoutine.exercises.findIndex((item) => item.id === exerciseId);
-      const removed = removedIndex >= 0 ? activeRoutine.exercises[removedIndex] : null;
-      if (!removed) return;
-      updateActiveRoutine((r) => ({
-        ...r,
-        exercises: r.exercises.filter((item) => item.id !== exerciseId),
-      }));
-      checkpoint.offerDeleteUndo(removed.name, () => {
-        updateActiveRoutine((r) => ({
-          ...r,
-          exercises: insertExerciseAt(r.exercises, removed, removedIndex),
-        }));
-      });
     },
 
     restoreDefaultExercises() {

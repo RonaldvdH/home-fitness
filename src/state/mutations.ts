@@ -2,43 +2,18 @@
  * Pure routine, exercise, space, and session-record mutation helpers for workoutStore.
  */
 
-import {
-  normalizeDurationTags,
-  normalizeEquipment,
-  normalizeMuscleGroupTags,
-  normalizeRequiredEquipment,
-  normalizeWorkoutSpace,
-  normalizeWorkoutStyles,
-} from '../domain/migrations';
+import { normalizeWorkoutSpace } from '../domain/migrations';
 import type {
-  AnimationId,
   AppDataV4,
-  EquipmentSpec,
   EquipmentTag,
   Exercise,
-  MuscleGroupTag,
   Routine,
   SessionRecord,
   SessionSource,
-  WorkoutDurationMin,
   WorkoutSettings,
   WorkoutSpace,
   WorkoutStyle,
 } from '../domain/schema';
-
-export interface ExerciseFormInput {
-  id?: string;
-  name: string;
-  muscleGroup: string;
-  muscleGroups?: MuscleGroupTag[];
-  durations?: WorkoutDurationMin[];
-  requiredEquipment?: EquipmentTag[];
-  styles?: WorkoutStyle[];
-  equipment?: EquipmentSpec | string;
-  animationType: AnimationId;
-  steps: string[];
-  tip: string;
-}
 
 export interface SpaceFormInput {
   id?: string;
@@ -69,65 +44,6 @@ export function didTimingSettingsChange(
     (next.includeWarmup !== undefined && next.includeWarmup !== current.includeWarmup) ||
     (next.includeCooldown !== undefined && next.includeCooldown !== current.includeCooldown)
   );
-}
-
-export function buildSavedExercise(
-  input: ExerciseFormInput,
-  existing: Exercise | undefined,
-  createId: IdGenerator,
-): Exercise | null {
-  const trimmedName = input.name.trim();
-  const trimmedMuscles = input.muscleGroup.trim();
-  if (!trimmedName || !trimmedMuscles) return null;
-
-  const cleanedSteps = input.steps.map((step) => step.trim()).filter((step) => step.length > 0);
-  const steps =
-    cleanedSteps.length > 0
-      ? cleanedSteps
-      : ['Perform the movement smoothly with controlled breathing.'];
-  const tip = input.tip.trim() || 'Maintain steady breathing and smooth control.';
-
-  const equipment = input.equipment
-    ? normalizeEquipment(input.equipment)
-    : existing
-      ? existing.equipment
-      : normalizeEquipment('2x 5kg Dumbbells');
-
-  const muscleGroups = normalizeMuscleGroupTags(
-    input.muscleGroups ?? existing?.muscleGroups,
-    input.animationType,
-    trimmedMuscles,
-  );
-  const durations = normalizeDurationTags(input.durations ?? existing?.durations);
-  const requiredEquipment = normalizeRequiredEquipment(
-    input.requiredEquipment ?? existing?.requiredEquipment,
-    equipment,
-    input.animationType,
-  );
-  const styles = normalizeWorkoutStyles(
-    input.styles ?? existing?.styles,
-    equipment,
-    input.animationType,
-    trimmedMuscles,
-  );
-
-  return {
-    id: existing ? existing.id : createId('ex'),
-    name: trimmedName,
-    muscleGroup: trimmedMuscles,
-    muscleGroups,
-    durations,
-    requiredEquipment,
-    styles,
-    equipment,
-    animationType: input.animationType,
-    active: existing ? existing.active : true,
-    steps,
-    tip,
-    ...(existing?.workSecOverride !== undefined
-      ? { workSecOverride: existing.workSecOverride }
-      : {}),
-  };
 }
 
 export function reorderExercises(
@@ -253,15 +169,4 @@ export function applyPresetMetadataToData(
     activeSpaceId: nextSpaceId,
     preferredStyle: style,
   };
-}
-
-export function insertExerciseAt(
-  exercises: readonly Exercise[],
-  exercise: Exercise,
-  index: number,
-): Exercise[] {
-  if (exercises.some((item) => item.id === exercise.id)) return [...exercises];
-  const next = [...exercises];
-  next.splice(Math.min(Math.max(0, index), next.length), 0, exercise);
-  return next;
 }

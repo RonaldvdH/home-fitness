@@ -88,9 +88,7 @@ export function ExerciseDemonstrator({
   showModeToggle: showModeToggleProp = false,
 }: ExerciseDemonstratorProps) {
   const isCompact = variant === 'compact';
-  const [webglAvailable, setWebglAvailable] = useState<boolean>(() =>
-    isCompact ? false : detectWebGLSupport(),
-  );
+  const [webglAvailable, setWebglAvailable] = useState<boolean>(() => detectWebGLSupport());
   const [localMode, setLocalMode] = useState<DemonstratorMode>(preferredMode ?? '3d');
   const cueItemRefs = useRef<Array<HTMLLIElement | null>>([]);
   const breathBadgeRef = useRef<HTMLSpanElement | null>(null);
@@ -121,24 +119,13 @@ export function ExerciseDemonstrator({
     }
   }, []);
 
-  if (isCompact) {
-    return (
-      <Suspense fallback={stagePlaceholder}>
-        <LazyAthleteSvg
-          animationType={animationType}
-          muscleGroup={muscleGroup}
-          speedMultiplier={speedMultiplier}
-          weightLabel={weightLabel}
-          variant="flex"
-        />
-      </Suspense>
-    );
-  }
-
-  const desiredMode: DemonstratorMode = preferredMode ?? localMode;
+  const desiredMode: DemonstratorMode = isCompact ? '3d' : (preferredMode ?? localMode);
   const effectiveMode: DemonstratorMode = webglAvailable && desiredMode === '3d' ? '3d' : '2d';
-  const isFlex = variant === 'flex';
-  const showModeToggle = showModeToggleProp && webglAvailable && preferredMode === undefined;
+  const isFlex = variant === 'flex' || isCompact;
+  const effectiveAvatarStyle: AvatarStyle = isCompact ? 'mannequin' : avatarStyle;
+  const effectiveStageTheme: StageTheme = isCompact ? 'dark' : stageTheme;
+  const showModeToggle =
+    !isCompact && showModeToggleProp && webglAvailable && preferredMode === undefined;
   const phaseCues = getAnimationCues(animationType);
 
   const svgFallback = (
@@ -149,7 +136,7 @@ export function ExerciseDemonstrator({
         speedMultiplier={speedMultiplier}
         weightLabel={weightLabel}
         variant={isFlex ? 'flex' : 'default'}
-        hideBadge={showModeToggle && !isFlex}
+        hideBadge={isCompact || (showModeToggle && !isFlex)}
         onCueIndexChange={isFlex ? undefined : handleCueIndexChange}
       />
     </Suspense>
@@ -164,8 +151,8 @@ export function ExerciseDemonstrator({
             muscleGroup={muscleGroup}
             speedMultiplier={speedMultiplier}
             weightLabel={weightLabel}
-            avatarStyle={avatarStyle}
-            stageTheme={stageTheme}
+            avatarStyle={effectiveAvatarStyle}
+            stageTheme={effectiveStageTheme}
             variant={isFlex ? 'flex' : 'default'}
             paused={paused}
             onCueIndexChange={isFlex ? undefined : handleCueIndexChange}
