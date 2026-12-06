@@ -357,7 +357,7 @@ test('All Exercises Browser (360x800): search, filter, live 60 FPS preview, and 
   expect(errors).toEqual([]);
 });
 
-test('3D Exercise Demonstrator (360x800): WebGL canvas renders, orbits + resets, and toggles 2D/3D', async ({
+test('3D Exercise Demonstrator (360x800): WebGL canvas renders, orbits + resets, and switches avatar style', async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -374,7 +374,7 @@ test('3D Exercise Demonstrator (360x800): WebGL canvas renders, orbits + resets,
 
   // Lazy Stage3D chunk mounts WebGL canvas with non-zero bounding box
   const canvas = page.getByTestId('stage-3d-canvas');
-  await expect(canvas).toBeVisible();
+  await expect(canvas).toBeVisible({ timeout: 10000 });
   const canvasBox = await canvas.boundingBox();
   expect(canvasBox).not.toBeNull();
   expect(canvasBox!.width).toBeGreaterThanOrEqual(240);
@@ -394,15 +394,15 @@ test('3D Exercise Demonstrator (360x800): WebGL canvas renders, orbits + resets,
   await resetViewBtn.click();
   await expect(resetViewBtn).toBeHidden();
 
-  // Switch cleanly to 2D SVG via Settings -> Timer & Audio -> Demo & Display and back to 3D WebGL
+  // Switch cleanly to 3D Muscle Map Mannequin via Settings -> Timer & Audio -> Demo & Display and back to Trainer
   await page.getByLabel('Open settings').click();
-  await page.getByTestId('demonstrator-mode-2d').click();
+  await page.getByTestId('avatar-style-mannequin').click();
   await page.getByRole('button', { name: 'Save & Apply' }).click();
-  await expect(demonstrator).toHaveAttribute('data-mode', '2d');
-  await expect(page.locator('svg[aria-label="Animated exercise form demonstrator"]')).toBeVisible();
+  await expect(demonstrator).toHaveAttribute('data-mode', '3d');
+  await expect(page.getByTestId('stage-3d-canvas')).toBeVisible({ timeout: 10000 });
 
   await page.getByLabel('Open settings').click();
-  await page.getByTestId('demonstrator-mode-3d').click();
+  await page.getByTestId('avatar-style-trainer').click();
   await page.getByRole('button', { name: 'Save & Apply' }).click();
   await expect(demonstrator).toHaveAttribute('data-mode', '3d');
   await expect(page.getByTestId('stage-3d-canvas')).toBeVisible({ timeout: 10000 });
@@ -411,7 +411,7 @@ test('3D Exercise Demonstrator (360x800): WebGL canvas renders, orbits + resets,
   expect(errors).toEqual([]);
 });
 
-test('3D Demonstrator graceful fallback (360x800): uses 2D SVG with zero errors when WebGL is unavailable', async ({
+test('3D Demonstrator graceful fallback (360x800): renders clean fallback card with zero errors when WebGL is unavailable', async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -442,10 +442,10 @@ test('3D Demonstrator graceful fallback (360x800): uses 2D SVG with zero errors 
   await page.goto('/');
 
   const demonstrator = page.getByTestId('exercise-demonstrator');
-  await expect(demonstrator).toHaveAttribute('data-mode', '2d');
-  await expect(page.locator('svg[aria-label="Animated exercise form demonstrator"]')).toBeVisible();
+  await expect(demonstrator).toHaveAttribute('data-mode', 'fallback');
+  await expect(page.getByTestId('stage-webgl-fallback')).toBeVisible();
   await expect(page.getByTestId('stage-3d-canvas')).toHaveCount(0);
-  await expectZeroHorizontalOverflow(page, '360x800 2D fallback');
+  await expectZeroHorizontalOverflow(page, '360x800 WebGL fallback');
   expect(errors).toEqual([]);
 });
 

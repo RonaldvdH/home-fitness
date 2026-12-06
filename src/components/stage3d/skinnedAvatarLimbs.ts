@@ -19,7 +19,7 @@ const MAX_ANKLE_ROM_RAD = (78 * Math.PI) / 180;
  * Clamp a bone's local rotation relative to its anatomical rest pose so joints
  * (e.g. ankles) never exceed natural biological range of motion.
  */
-export function clampBoneLocalRom(
+function clampBoneLocalRom(
   bone: Bone | null,
   restLocalQuat: Quaternion | undefined,
   maxRad = MAX_ANKLE_ROM_RAD,
@@ -126,7 +126,7 @@ export function applyForearmTwist(foreArm: Bone | null, forearmDir: Vec3, target
 }
 
 /** Resolve mat-flat foot direction, blend weight, and ankle ROM limit for the active ContactMode. */
-export function resolveContactFootSpec(
+function resolveContactFootSpec(
   contactMode: RetargetFrame3D['contactMode'],
   shinDir: Vec3,
   fallbackFoot: Vec3,
@@ -171,7 +171,7 @@ const footTargetDir = new Vector3();
  * Directly align the physical `ankle -> toe` bone vector horizontally along the shin
  * on kneeling/prone mat poses so toes never dig downward into the mat or lift the body.
  */
-export function flattenFootToMat(ankle: Bone | null, toe: Bone | null, shinDir: Vec3): void {
+function flattenFootToMat(ankle: Bone | null, toe: Bone | null, shinDir: Vec3): void {
   if (!ankle || !toe) return;
   ankle.updateMatrixWorld(true);
   ankle.getWorldPosition(footAnklePos);
@@ -208,7 +208,7 @@ const ankleCrossV = new Vector3();
  * clamped to anatomical dorsiflexion (+38deg) and plantarflexion (-maxPlantarRad).
  * Mathematically eliminates 180deg antiparallel foot flips and sideways ankle twists.
  */
-export function alignAnkleHinge(
+function alignAnkleHinge(
   ankle: Bone | null,
   rest: BoneRestData | undefined,
   shinDir: Vec3,

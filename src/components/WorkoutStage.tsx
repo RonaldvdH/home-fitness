@@ -3,7 +3,6 @@ import {
   formatDumbbellWeight,
   WORKOUT_STYLE_LABELS,
   type AvatarStyle,
-  type DemonstratorMode,
   type Exercise,
   type PlannedDay,
   type StageTheme,
@@ -21,7 +20,6 @@ export interface WorkoutStageProps {
   isCompleted: boolean;
   isRunning?: boolean;
   demoSpeed: number;
-  demonstratorMode?: DemonstratorMode;
   avatarStyle?: AvatarStyle;
   stageTheme?: StageTheme;
   stagePaused?: boolean;
@@ -39,7 +37,6 @@ export function WorkoutStage({
   isCompleted,
   isRunning = false,
   demoSpeed,
-  demonstratorMode = '3d',
   avatarStyle = 'trainer',
   stageTheme = 'terrace',
   stagePaused = false,
@@ -172,7 +169,6 @@ export function WorkoutStage({
               muscleGroup={activeExercise.muscleGroup}
               speedMultiplier={demoSpeed}
               weightLabel={weightLabel}
-              preferredMode={demonstratorMode}
               avatarStyle={avatarStyle}
               stageTheme={stageTheme}
               paused={stagePaused}

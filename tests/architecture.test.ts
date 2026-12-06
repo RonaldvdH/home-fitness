@@ -4,7 +4,7 @@
  */
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = resolve(process.cwd());
@@ -243,5 +243,68 @@ describe('architecture & repo-rule guardrails', () => {
     }
 
     expect(violations).toEqual([]);
+  });
+
+  it('forbids circular imports across all modules under src/', () => {
+    const files = collectFiles(SRC_DIR, (p) => p.endsWith('.ts') || p.endsWith('.tsx'));
+    const fileSet = new Set(files);
+
+    const resolveSpec = (fromFile: string, spec: string): string | null => {
+      let base: string;
+      if (spec.startsWith('@/')) {
+        base = resolve(SRC_DIR, spec.slice(2));
+      } else if (spec.startsWith('.')) {
+        base = resolve(dirname(fromFile), spec);
+      } else {
+        return null;
+      }
+      for (const cand of [
+        `${base}.ts`,
+        `${base}.tsx`,
+        join(base, 'index.ts'),
+        join(base, 'index.tsx'),
+      ]) {
+        if (fileSet.has(cand)) return cand;
+      }
+      return null;
+    };
+
+    const graph = new Map<string, string[]>();
+    for (const file of files) {
+      const code = stripComments(readFileSync(file, 'utf8'));
+      const deps = new Set<string>();
+      for (const spec of extractImports(code)) {
+        const target = resolveSpec(file, spec);
+        if (target) deps.add(target);
+      }
+      graph.set(file, [...deps]);
+    }
+
+    const visited = new Set<string>();
+    const onStack = new Set<string>();
+    const stack: string[] = [];
+    const cycles: string[] = [];
+
+    const dfs = (u: string): void => {
+      visited.add(u);
+      onStack.add(u);
+      stack.push(u);
+      for (const v of graph.get(u) ?? []) {
+        if (!visited.has(v)) {
+          dfs(v);
+        } else if (onStack.has(v)) {
+          const idx = stack.indexOf(v);
+          cycles.push(stack.slice(idx).concat(v).map(normalizeRelPath).join(' -> '));
+        }
+      }
+      stack.pop();
+      onStack.delete(u);
+    };
+
+    for (const file of files) {
+      if (!visited.has(file)) dfs(file);
+    }
+
+    expect(cycles).toEqual([]);
   });
 });

@@ -25,7 +25,6 @@ import {
   WORKOUT_STYLES,
   type Exercise,
 } from '../src/domain/schema';
-import { ANIMATION_REGISTRY, auditAnimation2DAnatomy } from '../src/engine/animations';
 import {
   ANIMATION_3D_REGISTRY,
   auditAnimation3DDefinition,
@@ -79,15 +78,11 @@ function assertValidExerciseContract(exercise: Exercise): void {
   }
   expect(exercise.tip.trim().length).toBeGreaterThan(10);
 
-  // Every catalog exercise's animation must pass 3D + 2D anatomical audits and match its required props.
+  // Every catalog exercise's animation must pass the 3D anatomical audit and match its required props.
   const def3d = ANIMATION_3D_REGISTRY[exercise.animationType];
   expect(
     auditAnimation3DDefinition(def3d, [0, 0.25, 0.5, 0.75, 0.999]),
     `${exercise.id} (${exercise.animationType}) failed 3D anatomy audit`,
-  ).toEqual([]);
-  expect(
-    auditAnimation2DAnatomy(ANIMATION_REGISTRY[exercise.animationType]),
-    `${exercise.id} (${exercise.animationType}) failed 2D anatomy audit`,
   ).toEqual([]);
   const propKind = computeAnimation3DFrame(exercise.animationType, 0.5).pose.prop.kind;
   expect(

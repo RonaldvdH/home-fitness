@@ -1,14 +1,10 @@
 import { lazy, Suspense } from 'preact/compat';
 import { useCallback, useRef, useState } from 'preact/hooks';
-import type { AnimationId, AvatarStyle, DemonstratorMode, StageTheme } from '../domain/schema';
-import { getAnimationBreathCues, getAnimationCues } from '../engine/animations/cues';
+import type { AnimationId, AvatarStyle, StageTheme } from '../domain/schema';
+import { getAnimationBreathCues, getAnimationCues } from '../engine/cues';
 import { ErrorBoundary } from './ErrorBoundary';
-import { SegmentedControl } from './ui/segmented-control';
 
 const LazyStage3D = lazy(() => import('./stage3d/Stage3D').then((m) => ({ default: m.Stage3D })));
-const LazyAthleteSvg = lazy(() => import('./AthleteSvg').then((m) => ({ default: m.AthleteSvg })));
-
-export type { DemonstratorMode };
 
 export interface ExerciseDemonstratorProps {
   animationType: AnimationId;
@@ -17,14 +13,10 @@ export interface ExerciseDemonstratorProps {
   weightLabel: string | null;
   variant?: 'default' | 'flex' | 'compact';
   paused?: boolean;
-  /** Controlled demonstrator mode (persisted in Settings -> Timer & Audio -> Demo & Display). */
-  preferredMode?: DemonstratorMode;
   /** 3D avatar style ('trainer' realistic human vs 'mannequin' muscle map). */
   avatarStyle?: AvatarStyle;
   /** 3D stage environment ('terrace' sunlit deck, 'zen-loft', or 'dark'). */
   stageTheme?: StageTheme;
-  /** Optional inline 3D/2D overlay toggle (hidden by default to keep the stage clutter-free). */
-  showModeToggle?: boolean;
 }
 
 let cachedWebGLSupport: boolean | null = null;
@@ -32,7 +24,7 @@ let cachedWebGLSupport: boolean | null = null;
 /**
  * Probe WebGL2/WebGL1 availability once without importing Three.js into the entry bundle.
  */
-export function detectWebGLSupport(): boolean {
+function detectWebGLSupport(): boolean {
   if (cachedWebGLSupport !== null) return cachedWebGLSupport;
   if (typeof document === 'undefined') {
     cachedWebGLSupport = false;
@@ -69,11 +61,11 @@ const stagePlaceholder = (
 );
 
 /**
- * Unified exercise form demonstrator seam (Phase 4 / ADR-0002).
+ * 3D exercise form demonstrator seam.
  *
- * - Renders the lazy-loaded Three.js 3D trainer/mannequin when WebGL is available.
- * - Lazy-loads `AthleteSvg` on demand for 2D mode, compact previews, or WebGL fallback
- *   so 3D-mode startup never downloads or parses all 51 2D SVG pose evaluators.
+ * - Renders the lazy-loaded Three.js 3D trainer (or dark-stage 3D muscle mannequin
+ *   for compact previews and trainer-load fallback).
+ * - Renders a clean static fallback card if the browser has no WebGL support at all.
  */
 export function ExerciseDemonstrator({
   animationType,
@@ -82,14 +74,11 @@ export function ExerciseDemonstrator({
   weightLabel,
   variant = 'default',
   paused = false,
-  preferredMode,
   avatarStyle = 'trainer',
   stageTheme = 'terrace',
-  showModeToggle: showModeToggleProp = false,
 }: ExerciseDemonstratorProps) {
   const isCompact = variant === 'compact';
   const [webglAvailable, setWebglAvailable] = useState<boolean>(() => detectWebGLSupport());
-  const [localMode, setLocalMode] = useState<DemonstratorMode>(preferredMode ?? '3d');
   const cueItemRefs = useRef<Array<HTMLLIElement | null>>([]);
   const breathBadgeRef = useRef<HTMLSpanElement | null>(null);
   const breathCues = getAnimationBreathCues(animationType);
@@ -119,55 +108,50 @@ export function ExerciseDemonstrator({
     }
   }, []);
 
-  const desiredMode: DemonstratorMode = isCompact ? '3d' : (preferredMode ?? localMode);
-  const effectiveMode: DemonstratorMode = webglAvailable && desiredMode === '3d' ? '3d' : '2d';
   const isFlex = variant === 'flex' || isCompact;
   const effectiveAvatarStyle: AvatarStyle = isCompact ? 'mannequin' : avatarStyle;
   const effectiveStageTheme: StageTheme = isCompact ? 'dark' : stageTheme;
-  const showModeToggle =
-    !isCompact && showModeToggleProp && webglAvailable && preferredMode === undefined;
   const phaseCues = getAnimationCues(animationType);
 
-  const svgFallback = (
-    <Suspense fallback={stagePlaceholder}>
-      <LazyAthleteSvg
-        animationType={animationType}
-        muscleGroup={muscleGroup}
-        speedMultiplier={speedMultiplier}
-        weightLabel={weightLabel}
-        variant={isFlex ? 'flex' : 'default'}
-        hideBadge={isCompact || (showModeToggle && !isFlex)}
-        onCueIndexChange={isFlex ? undefined : handleCueIndexChange}
-      />
-    </Suspense>
+  const unavailableFallback = (
+    <div
+      role="img"
+      aria-label="3D exercise demonstrator unavailable"
+      data-testid="stage-webgl-fallback"
+      class="w-full h-full min-h-[160px] flex flex-col items-center justify-center gap-2 rounded-2xl bg-slate-950/80 border border-slate-800/80 px-4 text-center"
+    >
+      <span class="text-xs font-semibold text-slate-300">3D preview unavailable</span>
+      <span class="text-[11px] text-slate-400">
+        Follow the form cues and audio coach — WebGL is disabled on this device.
+      </span>
+    </div>
   );
 
-  const stageCanvas =
-    effectiveMode === '3d' ? (
-      <ErrorBoundary fallback={svgFallback} onError={handleFallback}>
-        <Suspense fallback={stagePlaceholder}>
-          <LazyStage3D
-            animationType={animationType}
-            muscleGroup={muscleGroup}
-            speedMultiplier={speedMultiplier}
-            weightLabel={weightLabel}
-            avatarStyle={effectiveAvatarStyle}
-            stageTheme={effectiveStageTheme}
-            variant={isFlex ? 'flex' : 'default'}
-            paused={paused}
-            onCueIndexChange={isFlex ? undefined : handleCueIndexChange}
-            onFallback={handleFallback}
-          />
-        </Suspense>
-      </ErrorBoundary>
-    ) : (
-      svgFallback
-    );
+  const stageCanvas = webglAvailable ? (
+    <ErrorBoundary fallback={unavailableFallback} onError={handleFallback}>
+      <Suspense fallback={stagePlaceholder}>
+        <LazyStage3D
+          animationType={animationType}
+          muscleGroup={muscleGroup}
+          speedMultiplier={speedMultiplier}
+          weightLabel={weightLabel}
+          avatarStyle={effectiveAvatarStyle}
+          stageTheme={effectiveStageTheme}
+          variant={isFlex ? 'flex' : 'default'}
+          paused={paused}
+          onCueIndexChange={isFlex ? undefined : handleCueIndexChange}
+          onFallback={handleFallback}
+        />
+      </Suspense>
+    </ErrorBoundary>
+  ) : (
+    unavailableFallback
+  );
 
   return (
     <div
       data-testid="exercise-demonstrator"
-      data-mode={effectiveMode}
+      data-mode={webglAvailable ? '3d' : 'fallback'}
       class={
         isFlex
           ? 'relative w-full h-full min-h-0 flex items-center justify-center'
@@ -181,24 +165,6 @@ export function ExerciseDemonstrator({
             : 'relative flex-1 min-h-0 w-full flex items-center justify-center'
         }
       >
-        {showModeToggle && (
-          <SegmentedControl<DemonstratorMode>
-            value={effectiveMode}
-            onChange={setLocalMode}
-            ariaLabel="Demonstrator view mode"
-            size="xs"
-            options={[
-              { value: '3d', label: '3D', testId: 'demonstrator-mode-3d' },
-              { value: '2d', label: '2D', testId: 'demonstrator-mode-2d' },
-            ]}
-            className={
-              isFlex
-                ? 'absolute bottom-2.5 left-3 z-20 border-slate-700/80 shadow-lg'
-                : 'absolute top-2.5 left-3 sm:top-3.5 sm:left-4 z-20'
-            }
-          />
-        )}
-
         {breathCues && (
           <div
             data-testid="live-breath-cue"

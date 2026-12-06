@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { WorkoutSettings, WorkoutSpace } from '../../domain/schema';
 import { describeUpdateCheckResult, type UpdateCheckResult } from '../../services/pwa';
-import type { SpaceFormInput } from '../../state/workoutStore';
+import type { SpaceFormInput } from '../../state/mutations';
 import { GeneralSettingsPanel } from '../settings/GeneralSettingsPanel';
 import { SpacesPanel } from '../settings/SpacesPanel';
 import { ModalDialog } from './ModalDialog';

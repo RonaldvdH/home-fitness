@@ -5,7 +5,7 @@ import {
   type EquipmentTag,
   type WorkoutSpace,
 } from '../../domain/schema';
-import type { SpaceFormInput } from '../../state/workoutStore';
+import type { SpaceFormInput } from '../../state/mutations';
 
 export interface SpacesPanelProps {
   spaces: readonly WorkoutSpace[];

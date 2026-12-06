@@ -3,7 +3,7 @@
  */
 
 import type { AnimationId } from '../../domain/schema';
-import { lerp, smoothstep } from '../animations/math';
+import { lerp, smoothstep } from '../math';
 import {
   add3,
   buildSideFrame,
