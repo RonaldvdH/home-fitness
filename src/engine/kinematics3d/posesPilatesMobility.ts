@@ -400,7 +400,7 @@ export const PILATES_MOBILITY_3D_ANIMATIONS: Partial<Record<AnimationId, Animati
           v3(0.3, RIG_DIMENSIONS.handFloorY, -0.13),
           v3(-0.4, 0.2, -0.85),
         ),
-        rightArm: makeArm(f.rShoulder, reachHand, v3(-0.35, -0.15, 0.92)),
+        rightArm: makeArm(f.rShoulder, reachHand, v3(-0.92, -0.25, -0.25)),
         // Back (left) leg stays long and active; front (right) leg stacks knee cleanly over ankle.
         leftLeg: makeLeg(f.lHip, v3(-0.82, 0.06, -0.12), v3(0.3, -0.95, 0), v3(0.2, -0.98, 0)),
         rightLeg: makeLeg(

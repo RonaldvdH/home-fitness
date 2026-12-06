@@ -593,7 +593,19 @@ describe('Real Three.js Skinned Trainer Rig Audit (trainer-male.glb × 45 animat
     for (const animationId of ALL_3D_ANIMATION_IDS) {
       let worstAnkleSideways = 0;
       let worstAnkleTag = '';
+      let worstElbowMisalignDeg = 0;
+      let worstElbowTag = '';
       const worstRom = new Map<string, { deg: number; tag: string }>();
+
+      const armShPos = new Vector3();
+      const armElPos = new Vector3();
+      const armHdPos = new Vector3();
+      const armUpper = new Vector3();
+      const armLower = new Vector3();
+      const armBendOut = new Vector3();
+      const armCurQ = new Quaternion();
+      const armBindDelta = new Quaternion();
+      const armAnatBack = new Vector3();
 
       for (let i = 0; i <= sampleSteps; i++) {
         const rawT = (i % sampleSteps) / sampleSteps;
@@ -641,6 +653,42 @@ describe('Real Three.js Skinned Trainer Rig Audit (trainer-male.glb × 45 animat
             }
           }
         }
+
+        // 3. Universal elbow-hinge alignment check (catches backward-breaking / sideways-twisted elbows)
+        const armPairs: Array<[string, Bone | null, Bone | null, Bone | null]> = [
+          ['left', skel.leftArm, skel.leftForeArm, skel.leftHand],
+          ['right', skel.rightArm, skel.rightForeArm, skel.rightHand],
+        ];
+        for (const [side, upper, fore, hand] of armPairs) {
+          if (!upper || !fore || !hand) continue;
+          const rest = restMap.get(upper);
+          if (!rest) continue;
+          upper.getWorldPosition(armShPos);
+          fore.getWorldPosition(armElPos);
+          hand.getWorldPosition(armHdPos);
+          armUpper.subVectors(armElPos, armShPos).normalize();
+          armLower.subVectors(armHdPos, armElPos).normalize();
+          // Elbow apex points opposite the forearm flexion component perpendicular to upper arm
+          armBendOut.copy(armLower).addScaledVector(armUpper, -armLower.dot(armUpper));
+          const bendLen = armBendOut.length();
+          if (bendLen > 0.3) {
+            armBendOut.divideScalar(-bendLen); // points outward toward olecranon (back of elbow)
+            upper.getWorldQuaternion(armCurQ);
+            armBindDelta.copy(rest.restWorldQuat).invert().premultiply(armCurQ);
+            // In standing A-pose, the back of the elbow (olecranon) faces world -Z
+            armAnatBack.set(0, 0, -1).applyQuaternion(armBindDelta);
+            armAnatBack.addScaledVector(armUpper, -armAnatBack.dot(armUpper));
+            if (armAnatBack.lengthSq() > 1e-4) {
+              armAnatBack.normalize();
+              const misalignDeg =
+                (Math.acos(Math.max(-1, Math.min(1, armAnatBack.dot(armBendOut)))) * 180) / Math.PI;
+              if (misalignDeg > worstElbowMisalignDeg) {
+                worstElbowMisalignDeg = misalignDeg;
+                worstElbowTag = `${tag} (${side})`;
+              }
+            }
+          }
+        }
       }
 
       for (const [name, { deg, tag }] of worstRom) {
@@ -649,6 +697,11 @@ describe('Real Three.js Skinned Trainer Rig Audit (trainer-male.glb × 45 animat
       if (worstAnkleSideways > 32) {
         issues.push(
           `${worstAnkleTag}: ankle bent sideways ${worstAnkleSideways.toFixed(1)}deg out of leg sagittal plane (max 32deg)`,
+        );
+      }
+      if (worstElbowMisalignDeg > 35) {
+        issues.push(
+          `${worstElbowTag}: elbow bent ${worstElbowMisalignDeg.toFixed(1)}deg out of anatomical hinge plane (max 35deg)`,
         );
       }
     }

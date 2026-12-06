@@ -144,17 +144,21 @@ export const TRAINER_MALE_BONE_LENGTHS: AvatarBoneLengths = {
  * Falls back cleanly to `fallbackPole` when the limb is nearly straight.
  */
 export function computeLimbPoleDir(root: Vec3, mid: Vec3, end: Vec3, fallbackPole: Vec3): Vec3 {
+  const fb = normalize3(fallbackPole, v3(0, 0, 1));
   const toEnd = sub3(end, root);
   const toMid = sub3(mid, root);
   const endLenSq = dot3(toEnd, toEnd);
-  if (endLenSq < 1e-6) return normalize3(fallbackPole, v3(0, 0, 1));
+  if (endLenSq < 1e-6) return fb;
   const proj = dot3(toMid, toEnd) / endLenSq;
   const closest = add3(root, scale3(toEnd, proj));
   const perp = sub3(mid, closest);
-  if (len3(perp) < 0.012) {
-    return normalize3(fallbackPole, v3(0, 0, 1));
-  }
-  return normalize3(perp, fallbackPole);
+  const perpLen = len3(perp);
+  if (perpLen <= 0.006) return fb;
+  const geo = normalize3(perp, fb);
+  if (perpLen >= 0.048) return geo;
+  const u = (perpLen - 0.006) / (0.048 - 0.006);
+  const w = u * u * (3 - 2 * u);
+  return normalize3(add3(scale3(fb, 1 - w), scale3(geo, w)), geo);
 }
 
 export interface SolvedLimbIK {

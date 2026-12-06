@@ -26,16 +26,19 @@ import {
 } from '../../engine/kinematics3d';
 import type { MannequinVectors } from './mannequinRig';
 import {
-  alignThighKneecap,
   applyContactGrounding,
+  clampAvatarAboveFloor,
+  solveMatClampedLegDirs,
+} from './skinnedAvatarGrounding';
+import {
+  alignThighKneecap,
+  alignUpperArmElbow,
   applyFingerPose,
   applyForearmTwist,
-  clampAvatarAboveFloor,
   clampBoneLocalRom,
   flattenFootToMat,
   resolveContactFootSpec,
-  solveMatClampedLegDirs,
-} from './skinnedAvatarGrounding';
+} from './skinnedAvatarLimbs';
 import {
   basisToQuat,
   bindAvatarSkeleton,
@@ -173,6 +176,7 @@ export function createAvatarPoseApplier(
             z: fkLower.z + (solved.lowerDir.z - fkLower.z) * w,
           };
     alignBoneToWorldDir(upperBone, upperDir);
+    alignUpperArmElbow(upperBone, restMap.get(upperBone)?.restWorldQuat, upperDir, poleDir);
     alignBoneToWorldDir(lowerBone, lowerDir);
   };
 
@@ -291,6 +295,12 @@ export function createAvatarPoseApplier(
         solvePlantedArmIK(upper, lower, target, len1, len2, pole, fkUpper, fkLower, weight);
       } else if (!postGroundOnly) {
         alignBoneToWorldDir(upper, fkUpper);
+        alignUpperArmElbow(
+          upper,
+          upper ? restMap.get(upper)?.restWorldQuat : undefined,
+          fkUpper,
+          pole,
+        );
         alignBoneToWorldDir(lower, fkLower);
         if (frame.handGrip === 'closed-grip') applyForearmTwist(lower, fkLower, dbAxis);
       }
