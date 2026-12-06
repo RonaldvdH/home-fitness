@@ -35,9 +35,7 @@ import {
   alignUpperArmElbow,
   applyFingerPose,
   applyForearmTwist,
-  clampBoneLocalRom,
-  flattenFootToMat,
-  resolveContactFootSpec,
+  poseAnkleForContact,
 } from './skinnedAvatarLimbs';
 import {
   basisToQuat,
@@ -342,18 +340,14 @@ export function createAvatarPoseApplier(
         );
         alignBoneToWorldDir(knee, clamped.shinDir);
       }
-      const foot = resolveContactFootSpec(
+      poseAnkleForContact(
+        ankle,
+        toe,
+        ankle ? restMap.get(ankle) : undefined,
         frame.contactMode,
         clamped ? clamped.shinDir : shinDir,
         footDir,
-        footPlanted || Boolean(clamped?.nearMat),
-      );
-      if (foot.flattenDir) flattenFootToMat(ankle, toe, foot.flattenDir);
-      else alignBoneToWorldDir(ankle, foot.dir, foot.weight);
-      clampBoneLocalRom(
-        ankle,
-        ankle ? restMap.get(ankle)?.restLocalQuat : undefined,
-        foot.maxRomRad,
+        footPlanted,
       );
     };
     poseLegSide(true);

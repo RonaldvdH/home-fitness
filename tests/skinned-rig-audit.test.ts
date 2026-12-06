@@ -126,12 +126,16 @@ describe('Real Three.js Skinned Trainer Rig Audit (trainer-male.glb × 45 animat
       { name: 'rightShoulder', bone: skel.rightShoulder },
       { name: 'leftArm', bone: skel.leftArm },
       { name: 'leftForeArm', bone: skel.leftForeArm },
+      { name: 'leftHand', bone: skel.leftHand },
       { name: 'rightArm', bone: skel.rightArm },
       { name: 'rightForeArm', bone: skel.rightForeArm },
+      { name: 'rightHand', bone: skel.rightHand },
       { name: 'leftUpLeg', bone: skel.leftUpLeg },
       { name: 'leftKnee', bone: skel.leftKnee },
+      { name: 'leftAnkle', bone: skel.leftAnkle },
       { name: 'rightUpLeg', bone: skel.rightUpLeg },
       { name: 'rightKnee', bone: skel.rightKnee },
+      { name: 'rightAnkle', bone: skel.rightAnkle },
     ];
 
     const issues: string[] = [];

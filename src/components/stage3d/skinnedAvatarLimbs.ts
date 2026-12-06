@@ -142,7 +142,10 @@ export function resolveContactFootSpec(
     };
   }
   const isSupineSeatedPlanted =
-    footPlanted && (contactMode === 'supine-back' || contactMode === 'seated-mat');
+    footPlanted &&
+    shinDir.y < -0.2 &&
+    Math.abs(fallbackFoot.y) < 0.45 &&
+    (contactMode === 'supine-back' || contactMode === 'seated-mat');
   if (isSupineSeatedPlanted) {
     return {
       dir: { x: fallbackFoot.x, y: 0, z: fallbackFoot.z },
@@ -192,6 +195,80 @@ export function flattenFootToMat(ankle: Bone | null, toe: Bone | null, shinDir: 
     ankle.quaternion.copy(twistDesiredQ);
   }
   ankle.updateMatrixWorld(true);
+}
+
+const ankleRestFwd = new Vector3();
+const ankleShinV = new Vector3();
+const ankleHingeV = new Vector3();
+const ankleTargetV = new Vector3();
+const ankleCrossV = new Vector3();
+
+/**
+ * Orient an ankle strictly as a 1-DOF sagittal hinge around `cross(shinDir, restFootDir)`,
+ * clamped to anatomical dorsiflexion (+38deg) and plantarflexion (-maxPlantarRad).
+ * Mathematically eliminates 180deg antiparallel foot flips and sideways ankle twists.
+ */
+export function alignAnkleHinge(
+  ankle: Bone | null,
+  rest: BoneRestData | undefined,
+  shinDir: Vec3,
+  targetDir: Vec3,
+  weight = 0.9,
+  maxPlantarRad = (72 * Math.PI) / 180,
+): void {
+  if (!ankle || !rest) return;
+  if (ankle.parent) {
+    ankle.parent.updateWorldMatrix(true, false);
+    ankle.parent.getWorldQuaternion(twistParentQ);
+  } else {
+    twistParentQ.identity();
+  }
+  twistCurQ.copy(twistParentQ).multiply(rest.restLocalQuat);
+  twistBindDeltaQ.copy(rest.restWorldQuat).invert().premultiply(twistCurQ);
+  ankleRestFwd.copy(rest.restWorldDir).applyQuaternion(twistBindDeltaQ).normalize();
+
+  ankleShinV.set(shinDir.x, shinDir.y, shinDir.z).normalize();
+  ankleHingeV.crossVectors(ankleShinV, ankleRestFwd);
+  if (ankleHingeV.lengthSq() < 1e-4) return;
+  ankleHingeV.normalize();
+
+  ankleTargetV.set(targetDir.x, targetDir.y, targetDir.z);
+  ankleTargetV.addScaledVector(ankleHingeV, -ankleTargetV.dot(ankleHingeV));
+  if (ankleTargetV.lengthSq() < 1e-4) return;
+  ankleTargetV.normalize();
+
+  const cosA = Math.max(-1, Math.min(1, ankleRestFwd.dot(ankleTargetV)));
+  const sinA = ankleCrossV.crossVectors(ankleRestFwd, ankleTargetV).dot(ankleHingeV);
+  let angle = Math.atan2(sinA, cosA);
+  // Treat targets behind the heel (> +105deg) as deep plantarflexion rather than flipping to dorsiflexion.
+  if (angle > (105 * Math.PI) / 180) angle -= Math.PI * 2;
+  const maxDorsiRad = (38 * Math.PI) / 180;
+  const clampedAngle = Math.max(-maxPlantarRad, Math.min(maxDorsiRad, angle)) * weight;
+
+  twistDeltaQ.setFromAxisAngle(ankleHingeV, clampedAngle);
+  twistDesiredQ.copy(twistDeltaQ).multiply(twistCurQ);
+  twistParentInvQ.copy(twistParentQ).invert();
+  ankle.quaternion.copy(twistParentInvQ).multiply(twistDesiredQ);
+  ankle.updateMatrixWorld(true);
+}
+
+/** Pose an ankle cleanly for the active ContactMode (mat-flat on planted kneeling/supine, 1-DOF hinge otherwise). */
+export function poseAnkleForContact(
+  ankle: Bone | null,
+  toe: Bone | null,
+  rest: BoneRestData | undefined,
+  contactMode: RetargetFrame3D['contactMode'],
+  shinDir: Vec3,
+  footDir: Vec3,
+  footPlanted: boolean,
+): void {
+  const foot = resolveContactFootSpec(contactMode, shinDir, footDir, footPlanted);
+  if (foot.flattenDir) {
+    flattenFootToMat(ankle, toe, foot.flattenDir);
+    clampBoneLocalRom(ankle, rest?.restLocalQuat, foot.maxRomRad);
+  } else {
+    alignAnkleHinge(ankle, rest, shinDir, foot.dir, foot.weight, foot.maxRomRad);
+  }
 }
 
 const FINGER_CURL_RAD = 1.05;
