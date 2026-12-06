@@ -27,6 +27,7 @@ import { createResourceTracker } from '../src/components/stage3d/stageHelpers';
 import {
   ALL_3D_ANIMATION_IDS,
   ANIMATION_CONTACT_MODES,
+  CAMERA_PRESETS,
   computeAnimation3DFrame,
 } from '../src/engine/kinematics3d';
 
@@ -516,6 +517,23 @@ describe('Real Three.js Skinned Trainer Rig Audit (trainer-male.glb × 45 animat
             record(
               `${tag}: wall-push hands floating off wall (maxHandWallDist=${maxHandWallDist.toFixed(3)}m)`,
               maxHandWallDist - 0.08,
+            );
+          }
+
+          // Structural sightline & sunlight check: wall must never sit between initial camera/sun and trainer
+          const camPos = CAMERA_PRESETS[pose.cameraPreset].position;
+          const camSide = new Vector3(camPos.x, camPos.y, camPos.z).sub(c).dot(n);
+          if (camSide <= 0.3) {
+            record(
+              `${tag}: wall blocks initial ${pose.cameraPreset} camera (camSide=${camSide.toFixed(2)}m)`,
+              0.3 - camSide,
+            );
+          }
+          const sunSide = new Vector3(2.4, 4.4, 3.2).normalize().dot(n);
+          if (sunSide <= 0) {
+            record(
+              `${tag}: wall blocks key sun light (sunSide=${sunSide.toFixed(2)})`,
+              -sunSide + 0.01,
             );
           }
         }

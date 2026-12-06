@@ -221,7 +221,7 @@ export function createPropsRig(
     }),
   );
   const wallPanel = new Mesh(wallPanelGeo, wallPanelMat);
-  wallPanel.castShadow = true;
+  wallPanel.castShadow = false;
   wallPanel.receiveShadow = true;
   wallGroup.add(wallPanel);
 
@@ -234,7 +234,7 @@ export function createPropsRig(
   );
   const wallCap = new Mesh(trackGeo(new BoxGeometry(1.96, 0.055, 0.095)), wallCapMat);
   wallCap.position.y = 1.04;
-  wallCap.castShadow = true;
+  wallCap.castShadow = false;
   wallCap.receiveShadow = true;
   wallGroup.add(wallCap);
 

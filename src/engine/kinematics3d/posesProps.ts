@@ -175,44 +175,51 @@ export const PROPS_3D_ANIMATIONS: Partial<Record<AnimationId, Animation3DDefinit
     id: 'wall-pushup',
     cameraPreset: 'three-quarter',
     computePose: (p) => {
-      const wallX = 0.42;
+      const wallX = -0.42;
       const lean = lerp(0.22, 0.39, p);
-      const footX = -0.25;
+      const footX = 0.25;
       const pelvis = v3(
-        footX + Math.sin(lean) * 0.82,
+        footX - Math.sin(lean) * 0.82,
         RIG_DIMENSIONS.footSoleY + Math.cos(lean) * 0.82,
         0,
       );
       const chest = v3(
-        pelvis.x + Math.sin(lean) * RIG_DIMENSIONS.torsoLength,
+        pelvis.x - Math.sin(lean) * RIG_DIMENSIONS.torsoLength,
         pelvis.y + Math.cos(lean) * RIG_DIMENSIONS.torsoLength,
         0,
       );
       const head = v3(
-        chest.x + Math.sin(lean) * RIG_DIMENSIONS.neckHeadOffset,
+        chest.x - Math.sin(lean) * RIG_DIMENSIONS.neckHeadOffset,
         chest.y + Math.cos(lean) * RIG_DIMENSIONS.neckHeadOffset,
         0,
       );
-      const f = buildSideFrame(pelvis, chest, head, v3(1, -0.1, 0));
+      const f = buildAnatomicalFrame({
+        pelvis,
+        chest,
+        head,
+        pelvisForward: v3(-1, 0, 0),
+        chestForward: v3(-1, 0, 0),
+        headForward: v3(-1, -0.1, 0),
+      });
 
       return {
         ...f,
-        leftArm: makeArm(f.lShoulder, v3(wallX - 0.03, 1.22, -0.22), v3(-0.4, -0.5, -0.8)),
-        rightArm: makeArm(f.rShoulder, v3(wallX - 0.03, 1.22, 0.22), v3(-0.4, -0.5, 0.8)),
+        leftArm: makeArm(f.lShoulder, v3(wallX + 0.03, 1.22, 0.22), v3(0.4, -0.5, 0.8)),
+        rightArm: makeArm(f.rShoulder, v3(wallX + 0.03, 1.22, -0.22), v3(0.4, -0.5, -0.8)),
         leftLeg: makeLeg(
           f.lHip,
-          v3(footX, RIG_DIMENSIONS.footSoleY, -0.14),
-          v3(1, 0, 0),
-          v3(1, 0, 0),
+          v3(footX, RIG_DIMENSIONS.footSoleY, 0.14),
+          v3(-1, 0, 0),
+          v3(-1, 0, 0),
         ),
         rightLeg: makeLeg(
           f.rHip,
-          v3(footX, RIG_DIMENSIONS.footSoleY, 0.14),
-          v3(1, 0, 0),
-          v3(1, 0, 0),
+          v3(footX, RIG_DIMENSIONS.footSoleY, -0.14),
+          v3(-1, 0, 0),
+          v3(-1, 0, 0),
         ),
         cameraPreset: 'three-quarter',
-        prop: { kind: 'wall', center: v3(wallX, 0.95, 0), normal: v3(-1, 0, 0) },
+        prop: { kind: 'wall', center: v3(wallX, 0.95, 0), normal: v3(1, 0, 0) },
       };
     },
   },
