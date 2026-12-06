@@ -175,13 +175,12 @@ test('Galaxy Z Flip core workout flow: New Workout -> Shuffle -> Start -> Pause 
   expect(sidebarHeaderBox).not.toBeNull();
   expect(sidebarHeaderBox!.height).toBeLessThanOrEqual(52);
 
-  // Enter routine Edit mode, open Add Exercise modal, and dismiss with Escape
+  // Enter routine Edit mode, verify Reorder & Disable controls (curated-only: no Add/Edit/Delete)
   await editToggle.click();
-  const addExBtn = page.getByRole('button', { name: 'Add Exercise' });
-  await addExBtn.click();
-  await expect(page.getByRole('dialog')).toBeVisible();
-  await expectZeroHorizontalOverflow(page, '360x800 Add Exercise modal');
-  await dismissDialogWithEscape(page);
+  await expect(page.getByRole('button', { name: 'Add Exercise' })).toHaveCount(0);
+  await expect(page.locator('button[aria-label^="Disable "]').first()).toBeVisible();
+  await expectZeroHorizontalOverflow(page, '360x800 Routine Edit mode');
+  await editToggle.click();
 });
 
 test('Galaxy Z Flip Flex / Floor Mode (360x780): top half display, bottom half controls, zero overflow', async ({
@@ -607,14 +606,7 @@ test('Phase 7 v1.0 Stability & PWA Polish (360x800): reload recovery, Delete/Res
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByTestId('step-counter')).toContainText('4/');
 
-  // 3. Delete Exercise Undo restores removed exercise
-  await page.getByTestId('routine-edit-toggle').click();
-  await page.getByLabel('Delete Bent-Over Dumbbell Rows').click();
-  await expect(page.locator('aside')).not.toContainText('Bent-Over Dumbbell Rows');
-  await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(page.locator('aside')).toContainText('Bent-Over Dumbbell Rows');
-
-  // 4. Live Offline Mode status pill updates cleanly with zero overflow
+  // 3. Live Offline Mode status pill updates cleanly with zero overflow
   const statusPill = page.getByTestId('network-status-pill');
   await expect(statusPill).toHaveAttribute('data-online', 'true');
   try {

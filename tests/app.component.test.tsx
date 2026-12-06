@@ -91,27 +91,24 @@ describe('<App /> integration flows', () => {
     store.destroy();
   });
 
-  it('edits an exercise while preserving equipment metadata and closes modals on Escape', async () => {
+  it('supports reordering and disabling curated exercises without manual CRUD and closes modals on Escape', async () => {
     const store = createWorkoutStore({ storage: createMemoryAdapter() });
     render(<App store={store} />);
 
     fireEvent.click(screen.getByTestId('routine-edit-toggle'));
-    fireEvent.click(screen.getByLabelText('Edit Dumbbell Floor Chest Press'));
-    const nameInput = (await screen.findByLabelText(
-      'Exercise Name *',
-      {},
-      { timeout: 5000 },
-    )) as HTMLInputElement;
-    const equipInput = screen.getByLabelText('Equipment & Weight') as HTMLInputElement;
+    expect(screen.queryByRole('button', { name: 'Add Exercise' })).toBeNull();
+    expect(screen.queryByLabelText('Edit Dumbbell Floor Chest Press')).toBeNull();
+    expect(screen.queryByLabelText('Delete Bent-Over Dumbbell Rows')).toBeNull();
 
-    expect(equipInput.value).toBe('2x 5kg Dumbbells • Floor / Mat');
+    // Disable and reorder exercises cleanly
+    const firstBefore = store.getState().activeRoutine.exercises[0]!;
+    const secondBefore = store.getState().activeRoutine.exercises[1]!;
+    fireEvent.click(screen.getByLabelText(`Move ${secondBefore.name} up`));
+    expect(store.getState().activeRoutine.exercises[0]?.id).toBe(secondBefore.id);
+    expect(store.getState().activeRoutine.exercises[1]?.id).toBe(firstBefore.id);
 
-    fireEvent.input(nameInput, { target: { value: 'Floor Press (Pause)' } });
-    fireEvent.submit(nameInput.closest('form')!);
-
-    const updated = store.getState().activeRoutine.exercises.find((e) => e.id === 'ex-floor-press');
-    expect(updated?.name).toBe('Floor Press (Pause)');
-    expect(updated?.equipment.label).toBe('2x 5kg Dumbbells • Floor / Mat');
+    fireEvent.click(screen.getByLabelText(`Disable ${secondBefore.name}`));
+    expect(store.getState().activeRoutine.exercises[0]?.active).toBe(false);
 
     // Open history modal, log manual workout, then close with Escape
     fireEvent.click(screen.getByText('History'));
@@ -271,55 +268,30 @@ describe('<App /> integration flows', () => {
     store.destroy();
   });
 
-  it('flags equipment/animation prop mismatches inside Add Exercise modal and clears when aligned', async () => {
-    const store = createWorkoutStore({ storage: createMemoryAdapter() });
-    render(<App store={store} />);
-
-    fireEvent.click(screen.getByTestId('routine-edit-toggle'));
-    fireEvent.click(screen.getByRole('button', { name: 'Add Exercise' }));
-    const animSelect = (await screen.findByLabelText(
-      '60 FPS Animation Template',
-      {},
-      { timeout: 5000 },
-    )) as HTMLSelectElement;
-
-    // Default Overhead Press + Dumbbells has no prop mismatch warning
-    expect(screen.queryByTestId('exercise-equipment-warning')).toBeNull();
-
-    // Selecting Foam Roller equipment while Overhead Press is chosen surfaces a clear warning
-    fireEvent.click(screen.getByRole('button', { name: 'Foam Roller' }));
-    expect(screen.getByTestId('exercise-equipment-warning').textContent).toContain('Foam Roller');
-
-    // Switching animation template to Foam Roller Core March resolves the mismatch
-    fireEvent.change(animSelect, { target: { value: 'roller-core-march' } });
-    expect(screen.queryByTestId('exercise-equipment-warning')).toBeNull();
-
-    store.destroy();
-  });
-
   it('keeps main page decluttered by default, auto-collapses routine edit controls on Start, and persists Display settings', async () => {
     const store = createWorkoutStore({ storage: createMemoryAdapter() });
     render(<App store={store} />);
 
-    // Default view hides per-row editing buttons, Add Exercise, and stage 3D/2D & Pace controls
-    expect(screen.queryByRole('button', { name: 'Add Exercise' })).toBeNull();
-    expect(screen.queryByLabelText('Delete Bent-Over Dumbbell Rows')).toBeNull();
+    // Default view hides per-row reorder/disable buttons and stage 3D/2D & Pace controls
+    expect(screen.queryByLabelText('Disable Bent-Over Dumbbell Rows')).toBeNull();
+    expect(screen.queryByLabelText('Move Bent-Over Dumbbell Rows up')).toBeNull();
     expect(screen.queryByLabelText('Demo animation pace')).toBeNull();
     expect(screen.queryByTestId('demonstrator-mode-3d')).toBeNull();
     // Network status pill is passive (span, not a duplicate History button)
     expect(screen.getByTestId('network-status-pill').tagName).toBe('SPAN');
 
-    // Toggling Edit reveals row actions and Add Exercise
+    // Toggling Edit reveals reorder and disable controls (without manual CRUD buttons)
     fireEvent.click(screen.getByTestId('routine-edit-toggle'));
-    expect(screen.getByRole('button', { name: 'Add Exercise' })).toBeTruthy();
-    expect(screen.getByLabelText('Delete Bent-Over Dumbbell Rows')).toBeTruthy();
+    expect(screen.getByLabelText('Disable Bent-Over Dumbbell Rows')).toBeTruthy();
+    expect(screen.getByLabelText('Move Bent-Over Dumbbell Rows up')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Add Exercise' })).toBeNull();
 
     // Pressing Start automatically exits routine Edit mode
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     await waitFor(() => {
-      expect(screen.queryByRole('button', { name: 'Add Exercise' })).toBeNull();
+      expect(screen.queryByLabelText('Disable Bent-Over Dumbbell Rows')).toBeNull();
     });
-    expect(screen.queryByLabelText('Delete Bent-Over Dumbbell Rows')).toBeNull();
+    expect(screen.queryByLabelText('Move Bent-Over Dumbbell Rows up')).toBeNull();
 
     // Demo Pace & 3D/2D demonstrator mode live in Settings -> Timer & Audio and persist
     fireEvent.click(screen.getByLabelText('Open settings'));

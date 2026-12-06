@@ -180,7 +180,7 @@ export function ExerciseLibraryModal({
             data-testid="library-preview-card"
             class="grid grid-cols-1 sm:grid-cols-12 gap-3 p-3 rounded-2xl bg-slate-950 border border-slate-800"
           >
-            <div class="sm:col-span-5 stage-spotlight relative h-48 sm:h-52 rounded-xl border border-slate-800/80 overflow-hidden flex items-center justify-center px-2 pt-2 pb-9">
+            <div class="sm:col-span-5 stage-spotlight relative h-52 sm:h-56 rounded-xl border border-slate-800/80 overflow-hidden bg-slate-950 flex items-center justify-center">
               <ExerciseDemonstrator
                 animationType={selectedExercise.animationType}
                 muscleGroup={selectedExercise.muscleGroup}

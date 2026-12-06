@@ -70,7 +70,6 @@ export interface SessionCheckpointController {
   clear: () => void;
   restoreOnBoot: (onStartFresh: () => void) => void;
   offerResetUndo: (prev: TimerSnapshot) => void;
-  offerDeleteUndo: (exerciseName: string, onUndo: () => void) => void;
   bindVisibility: (onResumeRunning: () => void) => () => void;
 }
 
@@ -120,12 +119,6 @@ export function createSessionCheckpointController(deps: {
             persist();
           },
         },
-      });
-    },
-    offerDeleteUndo(exerciseName, onUndo) {
-      toastQueue.push(`Removed "${exerciseName}".`, 'info', {
-        durationMs: UNDO_TOAST_DURATION_MS,
-        action: { label: 'Undo', onClick: onUndo },
       });
     },
     bindVisibility(onResumeRunning) {

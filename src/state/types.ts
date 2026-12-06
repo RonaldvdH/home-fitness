@@ -20,7 +20,7 @@ import type { AudioCoach } from '../services/audio';
 import type { VoiceCoach } from '../services/speech';
 import type { StorageAdapter } from '../services/storage';
 import type { WakeLockController } from '../services/wakeLock';
-import type { ExerciseFormInput, IdGenerator, SpaceFormInput } from './mutations';
+import type { IdGenerator, SpaceFormInput } from './mutations';
 import type { ToastItem, ToastOptions, ToastVariant } from './toastQueue';
 
 export interface WorkoutStoreState {
@@ -63,10 +63,8 @@ export interface WorkoutStore {
   previewCatalogExercise: (exercise: Exercise) => void;
   clearPreview: () => void;
   addCatalogExercise: (exercise: Exercise) => void;
-  saveExercise: (input: ExerciseFormInput) => void;
   moveExercise: (index: number, delta: -1 | 1) => void;
   toggleExerciseActive: (exerciseId: string) => void;
-  deleteExercise: (exerciseId: string) => void;
   restoreDefaultExercises: () => void;
   applyWorkoutPreset: (preset: GeneratedWorkoutPreset, options?: { autoStart?: boolean }) => void;
   selectSpace: (spaceId: string) => void;

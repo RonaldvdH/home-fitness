@@ -31,8 +31,27 @@ describe('ExerciseDemonstrator seam', () => {
     expect(screen.queryByTestId('demonstrator-mode-3d')).toBeNull();
   });
 
-  it('keeps compact variant on lightweight 2D SVG without creating a WebGL context', async () => {
-    const getContextSpy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext');
+  it('renders compact variant in 3D when WebGL is available and falls back to 2D SVG otherwise', async () => {
+    resetWebGLSupportCache();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      getExtension: () => null,
+    } as unknown as RenderingContext);
+
+    const { unmount } = render(
+      <ExerciseDemonstrator
+        animationType="wall-sit"
+        speedMultiplier={1}
+        weightLabel={null}
+        variant="compact"
+      />,
+    );
+
+    expect(screen.getByTestId('exercise-demonstrator').getAttribute('data-mode')).toBe('3d');
+    expect(screen.queryByTestId('live-rep-cue')).toBeNull();
+    unmount();
+
+    resetWebGLSupportCache();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
     render(
       <ExerciseDemonstrator
         animationType="wall-sit"
@@ -45,7 +64,6 @@ describe('ExerciseDemonstrator seam', () => {
     expect(
       await screen.findByRole('img', { name: 'Animated exercise form demonstrator' }),
     ).toBeTruthy();
-    expect(getContextSpy).not.toHaveBeenCalled();
   });
 
   it('honors controlled preferredMode when WebGL is available and supports optional inline 3D/2D toggle', async () => {

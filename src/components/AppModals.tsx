@@ -1,5 +1,4 @@
 import { lazy, Suspense } from 'preact/compat';
-import type { Exercise } from '../domain/schema';
 import { downloadJsonBackup, readBackupFile } from '../services/backup';
 import { downloadWeeklyPlanIcs } from '../services/calendarExport';
 import type { UpdateCheckResult } from '../services/pwa';
@@ -9,9 +8,6 @@ import type { SettingsTab } from './modals/SettingsModal';
 
 const ExerciseLibraryModal = lazy(() =>
   import('./modals/ExerciseLibraryModal').then((m) => ({ default: m.ExerciseLibraryModal })),
-);
-const ExerciseModal = lazy(() =>
-  import('./modals/ExerciseModal').then((m) => ({ default: m.ExerciseModal })),
 );
 const HistoryModal = lazy(() =>
   import('./modals/HistoryModal').then((m) => ({ default: m.HistoryModal })),
@@ -27,7 +23,6 @@ export type ActiveModal =
   | { kind: 'none' }
   | { kind: 'new-workout' }
   | { kind: 'library' }
-  | { kind: 'exercise'; editing: Exercise | null }
   | { kind: 'settings'; tab: SettingsTab; returnToNewWorkout?: boolean }
   | { kind: 'history' };
 
@@ -113,15 +108,6 @@ export function AppModals({
           onClose={closeModal}
           onPreviewOnStage={(exercise) => store.previewCatalogExercise(exercise)}
           onAddToRoutine={(exercise) => store.addCatalogExercise(exercise)}
-        />
-      )}
-
-      {modal.kind === 'exercise' && (
-        <ExerciseModal
-          open
-          editingExercise={modal.editing}
-          onClose={closeModal}
-          onSave={(input) => store.saveExercise(input)}
         />
       )}
 

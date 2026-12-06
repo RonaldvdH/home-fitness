@@ -184,15 +184,7 @@ function ConnectedWorkoutStage({
   );
 }
 
-function ConnectedRoutineSidebar({
-  onAddExercise,
-  onOpenLibrary,
-  onEditExercise,
-}: {
-  onAddExercise: () => void;
-  onOpenLibrary: () => void;
-  onEditExercise: (exercise: Exercise) => void;
-}) {
+function ConnectedRoutineSidebar({ onOpenLibrary }: { onOpenLibrary: () => void }) {
   const store = useWorkoutStore();
   const slice = useStoreSelector((s) => {
     const currentStep = s.timeline[s.timer.currentIndex] ?? s.timeline[0]!;
@@ -211,14 +203,11 @@ function ConnectedRoutineSidebar({
       timeline={slice.timeline}
       highlightedExerciseId={slice.highlightedExerciseId}
       isRunning={slice.isRunning}
-      onAddExercise={onAddExercise}
       onOpenLibrary={onOpenLibrary}
       onPreviewExercise={(id) => store.previewExercise(id)}
       onPreviewPhaseExercise={(ex) => store.previewCatalogExercise(ex)}
       onMoveExercise={(index, delta) => store.moveExercise(index, delta)}
       onToggleExercise={(id) => store.toggleExerciseActive(id)}
-      onEditExercise={onEditExercise}
-      onDeleteExercise={(id) => store.deleteExercise(id)}
     />
   );
 }
@@ -470,11 +459,7 @@ export function App({
               onOpenNewWorkout={() => setModal({ kind: 'new-workout' })}
             />
 
-            <ConnectedRoutineSidebar
-              onAddExercise={() => setModal({ kind: 'exercise', editing: null })}
-              onOpenLibrary={() => setModal({ kind: 'library' })}
-              onEditExercise={(exercise) => setModal({ kind: 'exercise', editing: exercise })}
-            />
+            <ConnectedRoutineSidebar onOpenLibrary={() => setModal({ kind: 'library' })} />
           </main>
         </>
       )}

@@ -135,15 +135,12 @@ describe('store decomposition, injectable clock/IDs & selector render isolation'
     expect(session.id).toBe('sess-det-1');
     expect(session.completedAt).toBe('2026-11-28T12:00:00.000Z');
 
-    store.saveExercise({
-      name: 'Deterministic Press',
-      muscleGroup: 'Shoulders',
-      animationType: 'overhead-press',
-      steps: ['Press overhead cleanly.'],
-      tip: 'Brace core.',
+    const addedSpace = store.saveSpace({
+      name: 'Deterministic Studio',
+      availableEquipment: ['dumbbells', 'floor'],
+      dumbbellWeightKg: 8,
     });
-    const added = store.getState().activeRoutine.exercises.at(-1)!;
-    expect(added.id).toBe('ex-det-2');
+    expect(addedSpace?.id).toBe('space-det-2');
 
     store.destroy();
   });

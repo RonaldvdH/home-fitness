@@ -7,14 +7,11 @@ export interface RoutineSidebarProps {
   timeline?: readonly TimelineStep[];
   highlightedExerciseId: string | null;
   isRunning?: boolean;
-  onAddExercise: () => void;
   onOpenLibrary: () => void;
   onPreviewExercise: (id: string) => void;
   onPreviewPhaseExercise?: (exercise: Exercise) => void;
   onMoveExercise: (index: number, delta: -1 | 1) => void;
   onToggleExercise: (id: string) => void;
-  onEditExercise: (exercise: Exercise) => void;
-  onDeleteExercise: (id: string) => void;
 }
 
 function PhasePreviewBar({
@@ -109,14 +106,11 @@ export function RoutineSidebar({
   timeline = [],
   highlightedExerciseId,
   isRunning = false,
-  onAddExercise,
   onOpenLibrary,
   onPreviewExercise,
   onPreviewPhaseExercise,
   onMoveExercise,
   onToggleExercise,
-  onEditExercise,
-  onDeleteExercise,
 }: RoutineSidebarProps) {
   const [isEditing, setIsEditing] = useState(false);
 
@@ -142,26 +136,6 @@ export function RoutineSidebar({
             </p>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            {isEditing && (
-              <button
-                type="button"
-                onClick={onAddExercise}
-                class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-semibold text-xs flex items-center gap-1 transition active:scale-95 shrink-0"
-              >
-                <svg
-                  class="w-3.5 h-3.5 text-emerald-400"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2.5"
-                  aria-hidden="true"
-                >
-                  <line x1="12" y1="5" x2="12" y2="19" />
-                  <line x1="5" y1="12" x2="19" y2="12" />
-                </svg>
-                <span>Add Exercise</span>
-              </button>
-            )}
             <button
               type="button"
               data-testid="routine-edit-toggle"
@@ -285,44 +259,6 @@ export function RoutineSidebar({
                           aria-hidden="true"
                         >
                           <polyline points="20 6 9 17 4 12" />
-                        </svg>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onEditExercise(ex)}
-                        aria-label={`Edit ${ex.name}`}
-                        title="Edit"
-                        class="p-1.5 rounded-lg text-slate-400 hover:text-sky-400 hover:bg-slate-800 transition"
-                      >
-                        <svg
-                          class="w-3.5 h-3.5"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          aria-hidden="true"
-                        >
-                          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                        </svg>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onDeleteExercise(ex.id)}
-                        aria-label={`Delete ${ex.name}`}
-                        title="Delete"
-                        class="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition"
-                      >
-                        <svg
-                          class="w-3.5 h-3.5"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          aria-hidden="true"
-                        >
-                          <polyline points="3 6 5 6 21 6" />
-                          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
                         </svg>
                       </button>
                     </div>
