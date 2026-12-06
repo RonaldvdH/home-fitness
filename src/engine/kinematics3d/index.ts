@@ -4,7 +4,8 @@
  */
 
 import { ANIMATION_IDS, type AnimationId } from '../../domain/schema';
-import { ANIMATION_REGISTRY, getCueIndex, getSmoothCycle } from '../animations';
+import { getAnimationCues } from '../animations/cues';
+import { getCueIndex, getSmoothCycle } from '../math';
 import { buildMotionGuidePaths3D } from './motionGuides';
 import { FLOOR_CORE_3D_ANIMATIONS } from './posesFloorCore';
 import { PILATES_MOBILITY_3D_ANIMATIONS } from './posesPilatesMobility';
@@ -86,16 +87,17 @@ export const ANIMATION_3D_REGISTRY: Record<AnimationId, Animation3DDefinition> =
 
 /**
  * Evaluate a single 3D animation frame for normalized cycle time rawT in [0, 1).
- * Shares getSmoothCycle and cue strings with src/engine/animations so 2D & 3D stay in sync.
+ * Shares getSmoothCycle and cue strings via lightweight engine/math & animations/cues
+ * so the 3D Stage3D bundle never pulls in the 2D SVG pose evaluators.
  */
 export function computeAnimation3DFrame(animationId: AnimationId, rawT: number): Animation3DFrame {
   const clampedT = ((rawT % 1) + 1) % 1;
   const def3d = ANIMATION_3D_REGISTRY[animationId] ?? ANIMATION_3D_REGISTRY['overhead-press'];
-  const def2d = ANIMATION_REGISTRY[animationId] ?? ANIMATION_REGISTRY['overhead-press'];
+  const cues = getAnimationCues(animationId);
   const progress = getSmoothCycle(clampedT);
   const pose = def3d.computePose(progress, clampedT);
   const cueIndex = getCueIndex(clampedT);
-  const cue = def2d.cues[cueIndex];
+  const cue = cues[cueIndex];
 
   return { pose, cue, cueIndex, progress };
 }

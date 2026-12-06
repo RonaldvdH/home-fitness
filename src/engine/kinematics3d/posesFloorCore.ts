@@ -3,7 +3,7 @@
  */
 
 import type { AnimationId } from '../../domain/schema';
-import { lerp } from '../animations/math';
+import { lerp } from '../math';
 import {
   add3,
   buildAnatomicalFrame,

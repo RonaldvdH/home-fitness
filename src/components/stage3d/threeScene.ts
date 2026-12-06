@@ -30,7 +30,7 @@ import { resolveMuscleHighlights, type MuscleHighlightMap } from '../../engine/m
 import { createMannequinRig } from './mannequinRig';
 import { createOrbitController } from './orbitController';
 import { createPropsRig } from './propsRig';
-import { createSkinnedAvatarRig } from './skinnedAvatarRig';
+import { createSkinnedAvatarRig, type SkinnedAvatarRig } from './skinnedAvatarRig';
 import { createStageEnvironments } from './stageEnvironments';
 import { createResourceTracker } from './stageHelpers';
 
@@ -226,27 +226,36 @@ export function createStage3DController(options: Stage3DControllerOptions): Stag
   const orbit = createOrbitController(canvas, camera, options.onOrbitChange);
 
   let disposed = false;
+  let skinnedAvatar: SkinnedAvatarRig | null = null;
+
+  const ensureSkinnedAvatar = (): SkinnedAvatarRig => {
+    if (!skinnedAvatar) {
+      skinnedAvatar = createSkinnedAvatarRig(scene, {
+        initialVisible: avatarStyle === 'trainer',
+        onReady: () => {
+          if (disposed) return;
+          syncAvatarVisibility();
+          renderCurrentFrame();
+        },
+        onError: () => {
+          if (disposed) return;
+          syncAvatarVisibility();
+          renderCurrentFrame();
+        },
+      });
+    }
+    return skinnedAvatar;
+  };
 
   const syncAvatarVisibility = (): void => {
-    const showSkinned = avatarStyle === 'trainer' && skinnedAvatar.isReady();
-    skinnedAvatar.setVisible(showSkinned);
+    if (avatarStyle === 'trainer') {
+      ensureSkinnedAvatar();
+    }
+    const showSkinned = avatarStyle === 'trainer' && Boolean(skinnedAvatar?.isReady());
+    skinnedAvatar?.setVisible(showSkinned);
     mannequin.setVisible(!showSkinned);
     propsRig.setAvatarStyle(showSkinned ? 'trainer' : 'mannequin');
   };
-
-  const skinnedAvatar = createSkinnedAvatarRig(scene, {
-    initialVisible: avatarStyle === 'trainer',
-    onReady: () => {
-      if (disposed) return;
-      syncAvatarVisibility();
-      renderCurrentFrame();
-    },
-    onError: () => {
-      if (disposed) return;
-      syncAvatarVisibility();
-      renderCurrentFrame();
-    },
-  });
 
   const handleContextLost = (event: Event): void => {
     event.preventDefault();
@@ -281,7 +290,7 @@ export function createStage3DController(options: Stage3DControllerOptions): Stag
       orbit.syncPreset(pose.cameraPreset, false);
     }
 
-    if (avatarStyle === 'trainer' && skinnedAvatar.isReady()) {
+    if (avatarStyle === 'trainer' && skinnedAvatar?.isReady()) {
       skinnedAvatar.applyPose(pose, animationType);
       propsRig.applyProps(pose, weightLabel, skinnedAvatar.vectors);
     } else {
@@ -415,7 +424,7 @@ export function createStage3DController(options: Stage3DControllerOptions): Stag
       resizeObserver?.disconnect();
       orbit.dispose();
       canvas.removeEventListener('webglcontextlost', handleContextLost);
-      skinnedAvatar.dispose();
+      skinnedAvatar?.dispose();
       propsRig.dispose();
       environments.dispose();
       tracker.disposeAll();

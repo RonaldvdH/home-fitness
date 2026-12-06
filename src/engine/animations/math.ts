@@ -47,20 +47,7 @@ export interface AnimationDefinition {
   computePose: (progress: number) => AthletePose;
 }
 
-/**
- * Linear interpolation between a and b.
- */
-export function lerp(a: number, b: number, p: number): number {
-  return a + (b - a) * p;
-}
-
-/**
- * Smooth Hermite interpolation clamped to [0, 1] over [edge0, edge1].
- */
-export function smoothstep(edge0: number, edge1: number, x: number): number {
-  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
-  return t * t * (3 - 2 * t);
-}
+export { getCueIndex, getSmoothCycle, lerp, smoothstep } from '../math';
 
 /**
  * Evaluate a 2D quadratic Bezier curve matching SVG `M p0 Q ctrl p1`.
@@ -71,27 +58,6 @@ export function quadBezier(p0: Point2D, ctrl: Point2D, p1: Point2D, t: number): 
     x: inv * inv * p0.x + 2 * inv * t * ctrl.x + t * t * p1.x,
     y: inv * inv * p0.y + 2 * inv * t * ctrl.y + t * t * p1.y,
   };
-}
-
-/**
- * Smooth cubic ease-in-out wave [0 -> 1 -> 0] with brief peak and bottom pauses.
- * @param t Normalized cycle time in [0, 1)
- */
-export function getSmoothCycle(t: number): number {
-  const clamped = ((t % 1) + 1) % 1;
-  if (clamped < 0.45) {
-    const u = clamped / 0.45;
-    return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
-  }
-  if (clamped < 0.55) {
-    return 1;
-  }
-  if (clamped < 0.95) {
-    const u = (clamped - 0.55) / 0.4;
-    const ease = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
-    return 1 - ease;
-  }
-  return 0;
 }
 
 export const STANDING_BASE = {
@@ -127,11 +93,3 @@ export const DEFAULT_CUES = [
   'Controlled Lower',
   'Reset Position',
 ] as const;
-
-export function getCueIndex(t: number): 0 | 1 | 2 | 3 {
-  const clamped = ((t % 1) + 1) % 1;
-  if (clamped < 0.45) return 0;
-  if (clamped < 0.55) return 1;
-  if (clamped < 0.95) return 2;
-  return 3;
-}

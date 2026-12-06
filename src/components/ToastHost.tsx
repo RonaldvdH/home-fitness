@@ -1,4 +1,4 @@
-import type { ToastItem } from '../state/workoutStore';
+import type { ToastItem } from '../state/toastQueue';
 import { CloseIcon } from './icons';
 
 export interface ToastHostProps {

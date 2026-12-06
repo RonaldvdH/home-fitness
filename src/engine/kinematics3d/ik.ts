@@ -3,7 +3,7 @@
  * Zero DOM, WebGL, or Three.js dependencies.
  */
 
-import { lerp } from '../animations/math';
+import { lerp } from '../math';
 import {
   RIG_DIMENSIONS,
   type ArmPose3D,

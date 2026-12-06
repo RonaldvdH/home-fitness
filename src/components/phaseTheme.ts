@@ -66,7 +66,7 @@ const COMPLETED_PHASE_STYLE: PhaseStyle = {
   label: 'DONE!',
 };
 
-export const STAGE_SPOTLIGHT_MAP: Record<TimelinePhase, string> = {
+const STAGE_SPOTLIGHT_MAP: Record<TimelinePhase, string> = {
   'WARM-UP': 'stage-spotlight-warmup',
   WORK: 'stage-spotlight',
   REST: 'stage-spotlight-rest',
