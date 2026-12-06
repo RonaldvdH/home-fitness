@@ -96,7 +96,6 @@ export function ConnectedWorkoutStage({
       isCompleted: s.timer.status === 'completed',
       isRunning: s.timer.status === 'running',
       demoSpeed: s.activeRoutine.settings.demoSpeed,
-      demonstratorMode: s.activeRoutine.settings.demonstratorMode ?? '3d',
       avatarStyle: s.activeRoutine.settings.avatarStyle ?? 'trainer',
       stageTheme: s.activeRoutine.settings.stageTheme ?? 'terrace',
       todaysPlan: progress && !progress.isTodayCompleted ? progress.todaysPlan : null,
@@ -112,7 +111,6 @@ export function ConnectedWorkoutStage({
       isCompleted={slice.isCompleted}
       isRunning={slice.isRunning}
       demoSpeed={slice.demoSpeed}
-      demonstratorMode={slice.demonstratorMode}
       avatarStyle={slice.avatarStyle}
       stageTheme={slice.stageTheme}
       stagePaused={stagePaused}
@@ -173,7 +171,6 @@ export function ConnectedFlexView({
       timer: s.timer,
       previewExercise: selectPreviewExercise(s),
       demoSpeed: s.activeRoutine.settings.demoSpeed,
-      demonstratorMode: s.activeRoutine.settings.demonstratorMode ?? '3d',
       avatarStyle: s.activeRoutine.settings.avatarStyle ?? 'trainer',
       stageTheme: s.activeRoutine.settings.stageTheme ?? 'terrace',
       soundEnabled: s.activeRoutine.settings.soundEnabled,
@@ -193,7 +190,6 @@ export function ConnectedFlexView({
         timer={slice.timer}
         previewExercise={slice.previewExercise}
         demoSpeed={slice.demoSpeed}
-        demonstratorMode={slice.demonstratorMode}
         avatarStyle={slice.avatarStyle}
         stageTheme={slice.stageTheme}
         stagePaused={stagePaused}

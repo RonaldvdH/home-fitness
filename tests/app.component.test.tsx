@@ -23,15 +23,13 @@ afterEach(() => {
 });
 
 describe('<App /> integration flows', () => {
-  it('hides dumbbells during bodyweight warm-up and shows dynamic weight label on work step', async () => {
+  it('transitions from bodyweight warm-up through prep rest into weighted dumbbell work step', () => {
     const store = createWorkoutStore({ storage: createMemoryAdapter() });
     render(<App store={store} />);
 
     expect(screen.getByTestId('phase-badge').textContent).toBe('WARM-UP');
     expect(screen.getByTestId('active-exercise-title').textContent).toBe('Warm-Up: Arm Circles');
-    await waitFor(() => {
-      expect(screen.getByTestId('dumbbell-right').style.display).toBe('none');
-    });
+    expect(screen.getByText(/Bodyweight/i)).toBeTruthy();
 
     fireEvent.click(screen.getByLabelText('Next step'));
     expect(screen.getByTestId('phase-badge').textContent).toBe('WARM-UP');
@@ -57,8 +55,7 @@ describe('<App /> integration flows', () => {
     expect(screen.getByTestId('active-exercise-title').textContent).toBe(
       'Dumbbell Overhead Shoulder Press',
     );
-    expect(screen.getByTestId('dumbbell-right').style.display).toBe('inline');
-    expect(screen.getByTestId('dumbbell-right').textContent).toContain('5kg');
+    expect(screen.getAllByText(/5kg Dumbbells/i).length).toBeGreaterThan(0);
 
     store.destroy();
   });
@@ -293,15 +290,15 @@ describe('<App /> integration flows', () => {
     });
     expect(screen.queryByLabelText('Move Bent-Over Dumbbell Rows up')).toBeNull();
 
-    // Demo Pace & 3D/2D demonstrator mode live in Settings -> Timer & Audio and persist
+    // Demo Pace & 3D Avatar Style live in Settings -> Timer & Audio and persist
     fireEvent.click(screen.getByLabelText('Open settings'));
     const slowBtn = await screen.findByTestId('settings-demo-pace-slow', {}, { timeout: 5000 });
     fireEvent.click(slowBtn);
-    fireEvent.click(screen.getByTestId('demonstrator-mode-2d'));
+    fireEvent.click(screen.getByTestId('avatar-style-mannequin'));
     fireEvent.click(screen.getByRole('button', { name: 'Save & Apply' }));
 
     expect(store.getState().activeRoutine.settings.demoSpeed).toBe(0.65);
-    expect(store.getState().activeRoutine.settings.demonstratorMode).toBe('2d');
+    expect(store.getState().activeRoutine.settings.avatarStyle).toBe('mannequin');
 
     store.destroy();
   });

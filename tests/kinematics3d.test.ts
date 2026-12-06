@@ -275,4 +275,32 @@ describe('pure 3D kinematics engine', () => {
       }
     }
   });
+
+  it('provides valid 4-phase rep cues and monotonic cycle math for every AnimationId', async () => {
+    const { getCueIndex, getSmoothCycle, lerp, smoothstep } = await import('../src/engine/math');
+    const { getAnimationBreathCues, getAnimationCues } = await import('../src/engine/cues');
+
+    expect(lerp(10, 20, 0.5)).toBe(15);
+    expect(smoothstep(0, 1, 0)).toBe(0);
+    expect(smoothstep(0, 1, 1)).toBe(1);
+    expect(smoothstep(0, 1, 0.5)).toBe(0.5);
+    expect(getSmoothCycle(0)).toBe(0);
+    expect(getSmoothCycle(0.5)).toBe(1);
+    expect(getSmoothCycle(1)).toBe(0);
+    expect([getCueIndex(0.2), getCueIndex(0.5), getCueIndex(0.75), getCueIndex(0.97)]).toEqual([
+      0, 1, 2, 3,
+    ]);
+
+    for (const id of ANIMATION_IDS) {
+      const cues = getAnimationCues(id);
+      expect(cues).toHaveLength(4);
+      for (const cue of cues) {
+        expect(cue.trim().length).toBeGreaterThan(2);
+      }
+      const breath = getAnimationBreathCues(id);
+      if (breath) {
+        expect(breath).toHaveLength(4);
+      }
+    }
+  });
 });

@@ -1,5 +1,5 @@
 /**
- * Pure shared animation timing and interpolation math used by both 2D and 3D engines.
+ * Pure animation timing and interpolation math for the 3D kinematics engine.
  * Zero DOM, WebGL, Three.js, or Preact dependencies.
  */
 

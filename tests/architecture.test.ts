@@ -307,26 +307,4 @@ describe('architecture & repo-rule guardrails', () => {
 
     expect(cycles).toEqual([]);
   });
-
-  it('keeps src/engine/kinematics3d/ decoupled from 2D SVG pose evaluators under src/engine/animations/', () => {
-    const files = collectFiles(
-      join(SRC_DIR, 'engine/kinematics3d'),
-      (p) => p.endsWith('.ts') || p.endsWith('.tsx'),
-    );
-    const violations: string[] = [];
-
-    for (const file of files) {
-      const rel = normalizeRelPath(file);
-      const code = stripComments(readFileSync(file, 'utf8'));
-      for (const spec of extractImports(code)) {
-        if (/animations(?:\/(?:index|math|poses[^'"]*))?$/.test(spec)) {
-          violations.push(
-            `${rel}: must not import 2D animations module "${spec}" (use ../math or ../animations/cues instead)`,
-          );
-        }
-      }
-    }
-
-    expect(violations).toEqual([]);
-  });
 });

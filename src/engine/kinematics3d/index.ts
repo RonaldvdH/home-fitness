@@ -4,7 +4,7 @@
  */
 
 import { ANIMATION_IDS, type AnimationId } from '../../domain/schema';
-import { getAnimationCues } from '../animations/cues';
+import { getAnimationCues } from '../cues';
 import { getCueIndex, getSmoothCycle } from '../math';
 import { buildMotionGuidePaths3D } from './motionGuides';
 import { FLOOR_CORE_3D_ANIMATIONS } from './posesFloorCore';

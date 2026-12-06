@@ -1,11 +1,15 @@
 /**
- * Lightweight cue & breath-cue metadata table for all animations.
- * Kept separate from 2D SVG pose evaluators so the initial entry bundle can render
- * live cue strips without eagerly loading all 51 2D SVG pose definitions.
+ * Lightweight 4-phase rep cue & breath-cue metadata table for all animations.
  */
 
-import type { AnimationId } from '../../domain/schema';
-import { DEFAULT_CUES } from './math';
+import type { AnimationId } from '../domain/schema';
+
+export const DEFAULT_CUES = [
+  'Lift / Drive',
+  'Peak Squeeze',
+  'Controlled Lower',
+  'Reset Position',
+] as const;
 
 export interface AnimationCueMetadata {
   readonly cues: readonly [string, string, string, string];
