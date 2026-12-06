@@ -185,15 +185,15 @@ export const FLOOR_CORE_3D_ANIMATIONS: Partial<Record<AnimationId, Animation3DDe
         headForward: normalize3(v3(Math.sin(twist * 0.6), -0.1, Math.cos(twist * 0.6))),
       });
 
-      // Both hands carry a single dumbbell clearly in front of chest, swinging cleanly side to side.
-      const dbCenter = v3(Math.sin(twist) * 0.39, 0.33, 0.02 + Math.cos(twist) * 0.13);
+      // Both hands hold a single dumbbell close to the chest with bent elbows, clear of the thighs/knees.
+      const dbCenter = v3(Math.sin(twist) * 0.32, 0.44, -0.09 + Math.cos(twist) * 0.08);
       const lHand = add3(dbCenter, v3(0.06, 0.01, 0));
       const rHand = add3(dbCenter, v3(-0.06, -0.01, 0));
 
       return {
         ...f,
-        leftArm: makeArm(f.lShoulder, lHand, v3(0.45, -0.55, 0.7), v3(0, 1, 0)),
-        rightArm: makeArm(f.rShoulder, rHand, v3(-0.45, -0.55, 0.7), v3(0, 1, 0)),
+        leftArm: makeArm(f.lShoulder, lHand, v3(0.55, -0.75, -0.35), v3(0, 1, 0)),
+        rightArm: makeArm(f.rShoulder, rHand, v3(-0.55, -0.75, -0.35), v3(0, 1, 0)),
         leftLeg: makeLeg(
           f.lHip,
           v3(0.14, RIG_DIMENSIONS.footSoleY, 0.56),
@@ -245,7 +245,7 @@ export const FLOOR_CORE_3D_ANIMATIONS: Partial<Record<AnimationId, Animation3DDe
   'plank-tap': {
     id: 'plank-tap',
     cameraPreset: 'floor-three-quarter',
-    computePose: (p) => {
+    computePose: (_p, rawT) => {
       const chest = v3(-0.32, 0.54, 0);
       const pelvis = v3(0.12, 0.44, 0);
       const head = v3(-0.52, 0.6, 0);
@@ -257,17 +257,23 @@ export const FLOOR_CORE_3D_ANIMATIONS: Partial<Record<AnimationId, Animation3DDe
         headForward: v3(-0.4, -0.9, 0),
       });
 
-      // Prone with head at -X places left side on +Z (camera side) and right side on -Z.
-      // Left hand lifts cleanly off the floor to tap right shoulder while right arm holds solid plank.
-      const lHand = lerp3(v3(-0.32, RIG_DIMENSIONS.handFloorY, 0.19), v3(-0.33, 0.5, -0.16), p);
+      // Alternate smoothly: left hand taps right shoulder on [0, 0.5), right hand taps left shoulder on [0.5, 1).
+      const leftTap = rawT < 0.5 ? 0.5 - 0.5 * Math.cos(rawT * 4 * Math.PI) : 0;
+      const rightTap = rawT >= 0.5 ? 0.5 - 0.5 * Math.cos((rawT - 0.5) * 4 * Math.PI) : 0;
+      const lHand = lerp3(
+        v3(-0.32, RIG_DIMENSIONS.handFloorY, 0.19),
+        v3(-0.34, 0.46, -0.11),
+        leftTap,
+      );
+      const rHand = lerp3(
+        v3(-0.32, RIG_DIMENSIONS.handFloorY, -0.19),
+        v3(-0.34, 0.46, 0.11),
+        rightTap,
+      );
       return {
         ...f,
-        leftArm: makeArm(f.lShoulder, lHand, v3(0.4, -0.6, 0.7)),
-        rightArm: makeArm(
-          f.rShoulder,
-          v3(-0.32, RIG_DIMENSIONS.handFloorY, -0.18),
-          v3(0.5, 0, -0.8),
-        ),
+        leftArm: makeArm(f.lShoulder, lHand, v3(0.45, -0.82, 0.35)),
+        rightArm: makeArm(f.rShoulder, rHand, v3(0.45, -0.82, -0.35)),
         leftLeg: makeLeg(f.lHip, v3(0.86, 0.08, 0.16), v3(0, -0.5, 0.2), v3(-0.2, -0.98, 0)),
         rightLeg: makeLeg(f.rHip, v3(0.86, 0.08, -0.16), v3(0, -0.5, -0.2), v3(-0.2, -0.98, 0)),
         cameraPreset: 'floor-three-quarter',

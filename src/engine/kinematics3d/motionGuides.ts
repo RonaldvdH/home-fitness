@@ -34,7 +34,7 @@ const MOTION_GUIDE_JOINTS: Record<AnimationId, readonly MotionGuideJoint[]> = {
   'leg-raise': ['leftAnkle', 'rightAnkle'],
   'russian-twist': ['midHand'],
   'dead-bug': ['rightHand', 'leftAnkle'],
-  'plank-tap': ['leftHand'],
+  'plank-tap': ['leftHand', 'rightHand'],
   'push-up': ['chest'],
   'bird-dog': ['rightHand', 'leftAnkle'],
   superman: ['rightHand', 'rightAnkle'],

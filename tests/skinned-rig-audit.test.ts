@@ -466,6 +466,35 @@ describe('Real Three.js Skinned Trainer Rig Audit (trainer-male.glb × 45 animat
             }
           }
         }
+        // Universal planted-foot check on supine/seated mat poses (e.g. glute-bridge, crunch, floor-press)
+        if ((mode === 'supine-back' || mode === 'seated-mat') && !isFoamRoller) {
+          if (
+            pose.leftLeg.ankle.y <= 0.1 &&
+            Math.abs(pose.leftLeg.toe.y - pose.leftLeg.ankle.y) < 0.08
+          ) {
+            const lSoleY =
+              Math.min(boneY(skel.leftAnkle), boneY(skel.leftToe)) - skel.restSoleOffsetY;
+            if (lSoleY > 0.055) {
+              record(
+                `${tag}: planted left foot floating off mat (lSoleY=${lSoleY.toFixed(3)}m)`,
+                lSoleY - 0.055,
+              );
+            }
+          }
+          if (
+            pose.rightLeg.ankle.y <= 0.1 &&
+            Math.abs(pose.rightLeg.toe.y - pose.rightLeg.ankle.y) < 0.08
+          ) {
+            const rSoleY =
+              Math.min(boneY(skel.rightAnkle), boneY(skel.rightToe)) - skel.restSoleOffsetY;
+            if (rSoleY > 0.055) {
+              record(
+                `${tag}: planted right foot floating off mat (rSoleY=${rSoleY.toFixed(3)}m)`,
+                rSoleY - 0.055,
+              );
+            }
+          }
+        }
         // Universal wall-plane contact check for every animation with `pose.prop.kind === 'wall'`
         if (pose.prop.kind === 'wall') {
           const wallHalfThick = 0.03;

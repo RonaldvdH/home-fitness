@@ -226,11 +226,13 @@ const legHipPos = new Vector3();
 const legKneePos = new Vector3();
 const legAnklePos = new Vector3();
 const legPelvisPos = new Vector3();
+const legSpinePos = new Vector3();
 
 /**
- * On mat-resting modes (supine, seated, prone, side-lying), if a pure-FK leg's ankle
- * or knee dips below the mat plane under the hips, solve 2-bone Leg IK with the ankle
- * clamped onto the mat plane so the leg rests on the mat instead of lifting the hips.
+ * On mat-resting modes (supine, seated, prone, side-lying), keep legs resting cleanly on
+ * the mat plane (defined by the lowest torso contact: hips, or min(hips, spine2) on bridged
+ * supine poses). Clamps any dipping leg up onto the mat and locks planted supine/seated feet
+ * (e.g. glute-bridge, crunch, floor-press) flush to the mat via 2-bone Leg IK.
  */
 export function solveMatClampedLegDirs(
   skel: BoundSkeleton,
@@ -240,6 +242,7 @@ export function solveMatClampedLegDirs(
   thighDir: Vec3,
   shinDir: Vec3,
   pole: Vec3,
+  footPlanted = false,
 ): { thighDir: Vec3; shinDir: Vec3; nearMat: boolean } | null {
   if (
     isFoamRoller ||
@@ -261,17 +264,31 @@ export function solveMatClampedLegDirs(
   knee.getWorldPosition(legKneePos);
   ankle.getWorldPosition(legAnklePos);
 
-  const matPlaneY = legPelvisPos.y - 0.075;
+  let matPlaneY = legPelvisPos.y - 0.075;
+  if (contactMode === 'supine-back') {
+    if (skel.spine2) {
+      skel.spine2.getWorldPosition(legSpinePos);
+      matPlaneY = Math.min(matPlaneY, legSpinePos.y - 0.075);
+    }
+    if (skel.head) {
+      skel.head.getWorldPosition(legSpinePos);
+      matPlaneY = Math.min(matPlaneY, legSpinePos.y - 0.085);
+    }
+  }
   const minAnkleY = matPlaneY + skel.restSoleOffsetY + 0.015;
   const minKneeY = matPlaneY + 0.05;
   const nearMat = legAnklePos.y <= minAnkleY + 0.08;
+  const lockPlantedFoot =
+    footPlanted &&
+    shinDir.y < -0.2 &&
+    (contactMode === 'supine-back' || contactMode === 'seated-mat');
   const kneeLift = Math.max(0, minKneeY - legKneePos.y);
 
-  if (kneeLift === 0 && legAnklePos.y >= minAnkleY - 0.002) {
+  if (!lockPlantedFoot && kneeLift === 0 && legAnklePos.y >= minAnkleY - 0.002) {
     return { thighDir, shinDir, nearMat };
   }
 
-  if (kneeLift > 0) {
+  if (!lockPlantedFoot && kneeLift > 0) {
     // Smoothly tilt thigh & shin upward in their existing plane (zero pole-flip discontinuity).
     const kx = legKneePos.x - legHipPos.x;
     const ky = legKneePos.y + kneeLift - legHipPos.y;
@@ -279,18 +296,11 @@ export function solveMatClampedLegDirs(
     const kLen = Math.hypot(kx, ky, kz) || 1;
     const newThighDir = { x: kx / kLen, y: ky / kLen, z: kz / kLen };
 
-    const newKneeY =
-      legHipPos.y +
-      newThighDir.y * (isLeft ? skel.boneLengths.leftThigh : skel.boneLengths.rightThigh);
-    const sx =
-      legAnklePos.x -
-      (legHipPos.x +
-        newThighDir.x * (isLeft ? skel.boneLengths.leftThigh : skel.boneLengths.rightThigh));
+    const thighLen = isLeft ? skel.boneLengths.leftThigh : skel.boneLengths.rightThigh;
+    const newKneeY = legHipPos.y + newThighDir.y * thighLen;
+    const sx = legAnklePos.x - (legHipPos.x + newThighDir.x * thighLen);
     const sy = Math.max(legAnklePos.y + kneeLift, minAnkleY) - newKneeY;
-    const sz =
-      legAnklePos.z -
-      (legHipPos.z +
-        newThighDir.z * (isLeft ? skel.boneLengths.leftThigh : skel.boneLengths.rightThigh));
+    const sz = legAnklePos.z - (legHipPos.z + newThighDir.z * thighLen);
     const sLen = Math.hypot(sx, sy, sz) || 1;
     return {
       thighDir: newThighDir,
@@ -301,7 +311,7 @@ export function solveMatClampedLegDirs(
 
   const len1 = isLeft ? skel.boneLengths.leftThigh : skel.boneLengths.rightThigh;
   const len2 = isLeft ? skel.boneLengths.leftShin : skel.boneLengths.rightShin;
-  const targetY = Math.max(legAnklePos.y, minAnkleY);
+  const targetY = lockPlantedFoot ? minAnkleY : Math.max(legAnklePos.y, minAnkleY);
   const solved = solveAvatarLimbIK(
     { x: legHipPos.x, y: legHipPos.y, z: legHipPos.z },
     { x: legAnklePos.x, y: targetY, z: legAnklePos.z },

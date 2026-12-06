@@ -329,6 +329,7 @@ export function createAvatarPoseApplier(
         thighDir,
         shinDir,
         pole,
+        footPlanted,
       );
       if (clamped && (clamped.thighDir !== thighDir || clamped.shinDir !== shinDir)) {
         alignBoneToWorldDir(up, clamped.thighDir);
@@ -353,12 +354,15 @@ export function createAvatarPoseApplier(
     poseLegSide(true);
     poseLegSide(false);
 
-    // 6. 2-pose hand grip + smoothly blended flat-palm contact on floor-supported hands
+    // 6. 2-pose hand grip + smoothly blended flat-palm contact on floor or vertical wall
     applyFingerPose(skel, restMap, frame.handGrip);
-    const floorFwd = { x: frame.chestBasis.up.x, y: 0, z: frame.chestBasis.up.z };
+    const palmFwd =
+      pose.prop.kind === 'wall'
+        ? { x: 0, y: 1, z: 0 }
+        : { x: frame.chestBasis.up.x, y: 0, z: frame.chestBasis.up.z };
     const applyWrist = (hand: Bone | null, w: number) => {
       if (!hand) return;
-      if (w > 0.01) alignBoneToWorldDir(hand, floorFwd, 0.85 * w);
+      if (w > 0.01) alignBoneToWorldDir(hand, palmFwd, 0.85 * w);
       else {
         const rest = restMap.get(hand);
         if (rest) hand.quaternion.copy(rest.restLocalQuat);

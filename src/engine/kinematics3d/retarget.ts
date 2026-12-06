@@ -173,9 +173,9 @@ function clampScale(val: number): number {
 }
 
 function smoothPlantWeight(y: number): number {
-  if (y <= 0.055) return 1;
+  if (y <= 0.04) return 1;
   if (y >= 0.14) return 0;
-  const t = (0.14 - y) / (0.14 - 0.055);
+  const t = (0.14 - y) / (0.14 - 0.04);
   return t * t * (3 - 2 * t);
 }
 
