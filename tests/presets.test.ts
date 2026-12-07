@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_SPACES } from '../src/domain/defaults';
 import {
   generateWorkoutPreset,
+  orderExercisesForRecovery,
   TARGET_MUSCLE_GROUP_OPTIONS,
   WORKOUT_DURATIONS,
 } from '../src/domain/presets';
@@ -18,6 +19,27 @@ function createSeededRandom(seed = 42): () => number {
   return () => {
     state = (state * 1664525 + 1013904223) % 4294967296;
     return state / 4294967296;
+  };
+}
+
+function makeStubExercise(
+  id: string,
+  muscleGroup: string,
+  muscleGroups: Exercise['muscleGroups'],
+): Exercise {
+  return {
+    id,
+    name: id,
+    muscleGroup,
+    muscleGroups,
+    durations: [10, 15, 20],
+    requiredEquipment: [],
+    styles: ['strength'],
+    equipment: { kind: 'bodyweight', label: 'Bodyweight' },
+    animationType: 'squat',
+    active: true,
+    steps: ['Step 1', 'Step 2', 'Step 3'],
+    tip: 'Keep form controlled.',
   };
 }
 
@@ -305,5 +327,81 @@ describe('tag-driven & space-aware workout preset generator', () => {
     expect(autoSingle.formatMode).toBe('single-round');
     expect(autoSingle.settings.rounds).toBe(1);
     expect(autoSingle.exercises.length).toBeGreaterThanOrEqual(6);
+  });
+
+  it('alternates primary muscle groups without consecutive repeats in 20 min single-round Full Body workouts', () => {
+    for (const space of DEFAULT_SPACES) {
+      for (const seed of [1, 7, 19, 42, 99]) {
+        const preset = generateWorkoutPreset({
+          durationMin: 20,
+          target: 'full',
+          style: 'strength',
+          formatMode: 'single-round',
+          currentSettings: DEFAULT_SETTINGS,
+          space,
+          random: createSeededRandom(seed),
+        });
+
+        expect(preset.exercises.length).toBeGreaterThanOrEqual(8);
+
+        const counts = new Map<string, number>();
+        for (const ex of preset.exercises) {
+          const primary = ex.muscleGroups[0]!;
+          counts.set(primary, (counts.get(primary) ?? 0) + 1);
+        }
+        const maxBucket = Math.max(...counts.values());
+        const canAvoidAllRepeats = maxBucket <= Math.ceil(preset.exercises.length / 2);
+
+        if (canAvoidAllRepeats) {
+          for (let i = 1; i < preset.exercises.length; i++) {
+            expect(
+              preset.exercises[i]!.muscleGroups[0],
+              `${space.name} seed=${seed} repeated ${preset.exercises[i]!.muscleGroups[0]} at index ${i}`,
+            ).not.toBe(preset.exercises[i - 1]!.muscleGroups[0]);
+          }
+        }
+      }
+    }
+  });
+
+  it('alternates muscle groups including round wrap-around for multi-round Full Body circuits and uneven pools', () => {
+    const circuit = generateWorkoutPreset({
+      durationMin: 20,
+      target: 'full',
+      style: 'strength',
+      formatMode: 'circuit',
+      currentSettings: DEFAULT_SETTINGS,
+      random: createSeededRandom(123),
+    });
+
+    expect(circuit.exercises.length).toBe(6);
+    for (let i = 1; i < circuit.exercises.length; i++) {
+      expect(circuit.exercises[i]!.muscleGroups[0]).not.toBe(
+        circuit.exercises[i - 1]!.muscleGroups[0],
+      );
+    }
+    // Last exercise of Round 1 should not match first exercise of Round 2
+    expect(circuit.exercises[circuit.exercises.length - 1]!.muscleGroups[0]).not.toBe(
+      circuit.exercises[0]!.muscleGroups[0],
+    );
+
+    // Uneven pool (5 upper, 2 lower, 2 abs including dual-tagged moves): maxBucket = 5 <= ceil(9/2) = 5
+    const uneven = [
+      makeStubExercise('u1', 'Chest • Triceps', ['upper']),
+      makeStubExercise('u2', 'Back • Biceps', ['upper']),
+      makeStubExercise('u3', 'Shoulders • Delts', ['upper']),
+      makeStubExercise('u4', 'Triceps • Arms', ['upper']),
+      makeStubExercise('u5', 'Lower Back • Upper', ['upper', 'abs']),
+      makeStubExercise('l1', 'Quadriceps • Glutes', ['lower']),
+      makeStubExercise('l2', 'Glutes • Core', ['lower', 'abs']),
+      makeStubExercise('a1', 'Upper Abs • Core', ['abs']),
+      makeStubExercise('a2', 'Obliques • Core', ['abs']),
+    ];
+
+    const ordered = orderExercisesForRecovery(uneven, false);
+    expect(ordered).toHaveLength(uneven.length);
+    for (let i = 1; i < ordered.length; i++) {
+      expect(ordered[i]!.muscleGroups[0]).not.toBe(ordered[i - 1]!.muscleGroups[0]);
+    }
   });
 });

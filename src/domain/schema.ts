@@ -70,14 +70,7 @@ export type MuscleGroupTag = (typeof MUSCLE_GROUP_TAGS)[number];
 
 export type TargetMuscleGroup = MuscleGroupTag | 'full';
 
-export const EQUIPMENT_TAGS = [
-  'dumbbells',
-  'bands',
-  'wall',
-  'floor',
-  'foam-roller',
-  'kettlebell',
-] as const;
+export const EQUIPMENT_TAGS = ['dumbbells', 'bands', 'wall', 'floor', 'foam-roller'] as const;
 
 export type EquipmentTag = (typeof EQUIPMENT_TAGS)[number];
 
@@ -87,7 +80,6 @@ export const EQUIPMENT_TAG_LABELS: Record<EquipmentTag, string> = {
   wall: 'Wall',
   floor: 'Floor / Mat',
   'foam-roller': 'Foam Roller',
-  kettlebell: 'Kettlebell',
 };
 
 export const WORKOUT_STYLES = ['strength', 'pilates', 'mobility'] as const;
@@ -105,7 +97,7 @@ export function isWorkoutStyle(value: unknown): value is WorkoutStyle {
   return typeof value === 'string' && WORKOUT_STYLE_SET.has(value);
 }
 
-export type EquipmentKind = 'dumbbells' | 'bodyweight' | 'kettlebell' | 'bands' | 'foam-roller';
+export type EquipmentKind = 'dumbbells' | 'bodyweight' | 'bands' | 'foam-roller';
 
 export interface EquipmentSpec {
   kind: EquipmentKind;
