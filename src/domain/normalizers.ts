@@ -36,7 +36,6 @@ import {
 const EQUIPMENT_KINDS: ReadonlySet<string> = new Set<EquipmentKind>([
   'dumbbells',
   'bodyweight',
-  'kettlebell',
   'bands',
   'foam-roller',
 ]);
@@ -88,11 +87,9 @@ export function normalizeEquipment(raw: unknown): EquipmentSpec {
         ? 'Bodyweight'
         : kind === 'dumbbells'
           ? `${count ?? 2}x ${rawWeight ?? 5}kg Dumbbells`
-          : kind === 'kettlebell'
-            ? `${rawWeight ?? 8}kg Kettlebell`
-            : kind === 'foam-roller'
-              ? 'Foam Roller • Floor / Mat'
-              : 'Resistance Bands';
+          : kind === 'foam-roller'
+            ? 'Foam Roller • Floor / Mat'
+            : 'Resistance Bands';
     const label = parseNonEmptyString(raw.label, defaultLabel);
     return {
       kind,
@@ -119,15 +116,6 @@ export function normalizeEquipment(raw: unknown): EquipmentSpec {
       lower.includes('wall')
     ) {
       return { kind: 'bodyweight', label };
-    }
-    if (lower.includes('kettlebell')) {
-      const weightMatch = /(\d+(?:\.\d+)?)\s*kg/i.exec(label);
-      return {
-        kind: 'kettlebell',
-        weightKg: weightMatch ? Number(weightMatch[1]) : 8,
-        count: 1,
-        label,
-      };
     }
     if (lower.includes('band')) {
       return { kind: 'bands', label };

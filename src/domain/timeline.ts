@@ -31,8 +31,7 @@ function buildRestStep(
   id: string,
   prefix: 'Get Ready' | 'Rest & Prep',
 ): TimelineStep {
-  const isWeighted =
-    nextEx.equipment.kind === 'dumbbells' || nextEx.equipment.kind === 'kettlebell';
+  const isWeighted = nextEx.equipment.kind === 'dumbbells';
   return {
     phase: 'REST',
     duration: settings.restSec,
