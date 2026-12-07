@@ -79,40 +79,140 @@ function pickWithVariation(
   return [...fresh, ...repeated].slice(0, count);
 }
 
+function getPrimaryMuscleTag(exercise: Exercise): MuscleGroupTag {
+  return exercise.muscleGroups[0] ?? 'upper';
+}
+
+function getPrimarySubMuscle(exercise: Exercise): string {
+  const first = exercise.muscleGroup.split('•')[0] ?? exercise.muscleGroup;
+  return first.trim().toLowerCase();
+}
+
+function hasMuscleTagOverlap(a: Exercise, b: Exercise): boolean {
+  return a.muscleGroups.some((tag) => b.muscleGroups.includes(tag));
+}
+
+/**
+ * Reorder selected exercises to maximize recovery between sets by alternating
+ * primary muscle groups (`lower` / `upper` / `abs`) and fine-grained sub-muscles
+ * (e.g. `Shoulders`, `Chest`, `Back`, `Glutes`).
+ *
+ * Uses largest-remaining-bucket selection (provably zero adjacent primary-tag
+ * repeats whenever maxBucket <= ceil(N / 2)) with least-recently-used tie-breaking
+ * for smooth rotation and wrap-around avoidance in multi-round circuits.
+ */
+export function orderExercisesForRecovery(
+  exercises: readonly Exercise[],
+  isMultiRound = false,
+): Exercise[] {
+  if (exercises.length <= 2) return [...exercises];
+
+  const remaining = [...exercises];
+  const remainingByTag = new Map<MuscleGroupTag, number>();
+  for (const ex of remaining) {
+    const tag = getPrimaryMuscleTag(ex);
+    remainingByTag.set(tag, (remainingByTag.get(tag) ?? 0) + 1);
+  }
+
+  const lastUsedTagAt = new Map<MuscleGroupTag, number>();
+  const lastUsedSubAt = new Map<string, number>();
+  const ordered: Exercise[] = [];
+  const total = remaining.length;
+
+  for (let slot = 0; slot < total; slot++) {
+    const prev = slot > 0 ? ordered[slot - 1]! : null;
+    const prevTag = prev ? getPrimaryMuscleTag(prev) : null;
+    const prevSub = prev ? getPrimarySubMuscle(prev) : null;
+    const avoidWrapTag =
+      isMultiRound && slot === total - 1 && ordered.length > 1
+        ? getPrimaryMuscleTag(ordered[0]!)
+        : null;
+
+    let bestIdx = 0;
+    let bestScore = -Infinity;
+
+    for (let i = 0; i < remaining.length; i++) {
+      const candidate = remaining[i]!;
+      const tag = getPrimaryMuscleTag(candidate);
+      const sub = getPrimarySubMuscle(candidate);
+      const tagRemaining = remainingByTag.get(tag) ?? 0;
+      const lastTagIdx = lastUsedTagAt.get(tag) ?? -100;
+      const lastSubIdx = lastUsedSubAt.get(sub) ?? -100;
+
+      // Lexicographic priority weights:
+      // 1. Different primary muscle group from previous exercise (hardest priority)
+      // 2. Critical-bucket guard: when one tag holds > half of remaining slots, pick it now
+      //    to mathematically guarantee zero adjacent primary-tag repeats
+      // 3. Zero secondary muscle-tag overlap with previous exercise
+      // 4. Different fine-grained sub-muscle from previous exercise
+      // 5. For multi-round circuits, final slot avoids matching round-start primary group
+      // 6. Largest remaining primary-tag bucket + least-recently-used primary tag & sub-muscle
+      let score = 0;
+      if (prevTag === null || tag !== prevTag) score += 10_000_000;
+      if (tagRemaining * 2 > remaining.length) score += 1_000_000;
+      if (prev === null || !hasMuscleTagOverlap(candidate, prev)) score += 100_000;
+      if (prevSub === null || sub !== prevSub) score += 10_000;
+      if (avoidWrapTag !== null && tag !== avoidWrapTag) score += 5_000;
+      score += tagRemaining * 500;
+      score += (slot - lastTagIdx) * 10;
+      score += slot - lastSubIdx;
+
+      if (score > bestScore) {
+        bestScore = score;
+        bestIdx = i;
+      }
+    }
+
+    const [picked] = remaining.splice(bestIdx, 1);
+    if (!picked) break;
+    const pickedTag = getPrimaryMuscleTag(picked);
+    const pickedSub = getPrimarySubMuscle(picked);
+    remainingByTag.set(pickedTag, Math.max(0, (remainingByTag.get(pickedTag) ?? 1) - 1));
+    lastUsedTagAt.set(pickedTag, slot);
+    lastUsedSubAt.set(pickedSub, slot);
+    ordered.push(picked);
+  }
+
+  return ordered;
+}
+
 function selectFullBodyExercises(
   durationCandidates: readonly Exercise[],
   count: number,
   previousIds: ReadonlySet<string>,
   random: () => number,
 ): Exercise[] {
+  const tagOrder = shuffleArray<MuscleGroupTag>(['lower', 'upper', 'abs'], random);
+  const buckets = new Map<MuscleGroupTag, Exercise[]>();
+  for (const tag of tagOrder) {
+    const pool = durationCandidates.filter((ex) => getPrimaryMuscleTag(ex) === tag);
+    buckets.set(tag, pickWithVariation(pool, pool.length, previousIds, random));
+  }
+
   const chosen: Exercise[] = [];
   const chosenIds = new Set<string>();
 
-  const pickOneForTag = (tag: MuscleGroupTag): void => {
-    const pool = durationCandidates.filter(
-      (ex) => !chosenIds.has(ex.id) && ex.muscleGroups.includes(tag),
-    );
-    const picked = pickWithVariation(pool, 1, previousIds, random)[0];
-    if (picked) {
-      chosen.push(picked);
-      chosenIds.add(picked.id);
+  // Balanced round-robin across lower, upper, and abs so no single muscle group dominates.
+  let progress = true;
+  while (chosen.length < count && progress) {
+    progress = false;
+    for (const tag of tagOrder) {
+      if (chosen.length >= count) break;
+      const bucket = buckets.get(tag);
+      if (!bucket) continue;
+      while (bucket.length > 0) {
+        const next = bucket.shift()!;
+        if (!chosenIds.has(next.id)) {
+          chosen.push(next);
+          chosenIds.add(next.id);
+          progress = true;
+          break;
+        }
+      }
     }
-  };
+  }
 
-  // Guarantee balanced Full Body coverage: at least one lower, upper, and abs move.
-  pickOneForTag('lower');
-  pickOneForTag('upper');
-  pickOneForTag('abs');
-
-  // Fill remaining slots with varied picks across all muscle groups.
-  const remainingPool = durationCandidates.filter((ex) => !chosenIds.has(ex.id));
-  const extras = pickWithVariation(
-    remainingPool,
-    Math.max(0, count - chosen.length),
-    previousIds,
-    random,
-  );
-  return [...chosen, ...extras];
+  return chosen;
 }
 
 function computeStyleTiming(
@@ -259,9 +359,11 @@ export function generateWorkoutPreset(options: GenerateWorkoutOptions): Generate
     rawSelected = pickWithVariation(fallbackPool, desiredCount, previousSet, random);
   }
 
+  const orderedSelected = orderExercisesForRecovery(rawSelected, formatMode === 'circuit');
+
   const selected = space
-    ? rawSelected.map((ex) => applySpaceToExercise(ex, space))
-    : (structuredClone(rawSelected) as Exercise[]);
+    ? orderedSelected.map((ex) => applySpaceToExercise(ex, space))
+    : (structuredClone(orderedSelected) as Exercise[]);
 
   let timing: Pick<WorkoutSettings, 'workSec' | 'restSec' | 'rounds'> & { demoSpeed?: number };
   if (singleRoundPlan) {
