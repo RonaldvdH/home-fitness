@@ -6,6 +6,7 @@
 export { buildExercisePool, getExerciseCatalog } from './catalog';
 export {
   generateWorkoutPreset,
+  orderExercisesForRecovery,
   TARGET_MUSCLE_GROUP_OPTIONS,
   type GeneratedWorkoutPreset,
   type GenerateWorkoutOptions,
