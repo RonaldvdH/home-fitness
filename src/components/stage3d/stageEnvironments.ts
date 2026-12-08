@@ -301,7 +301,7 @@ export function createStageEnvironments(
       trackMat(
         new MeshStandardMaterial({
           ...(plasterTex ? { map: plasterTex } : {}),
-          color: plasterTex ? new Color(0xffffff) : new Color(0xb0a99f),
+          color: plasterTex ? new Color(0xffffff) : new Color(0xdce2e8),
           roughness: 0.9,
           metalness: 0.02,
         }),
@@ -311,26 +311,29 @@ export function createStageEnvironments(
     zenWall.receiveShadow = true;
     wg.add(zenWall);
 
-    const oakMat = trackMat(
-      new MeshStandardMaterial({ color: new Color(0x8a5c36), roughness: 0.66, metalness: 0.05 }),
+    const walnutTrimMat = trackMat(
+      new MeshStandardMaterial({ color: new Color(0x3b2a20), roughness: 0.68, metalness: 0.05 }),
     );
-    const baseboard = new Mesh(trackGeo(new BoxGeometry(8.5, 0.1, 0.04)), oakMat);
+    const baseboard = new Mesh(trackGeo(new BoxGeometry(8.5, 0.1, 0.04)), walnutTrimMat);
     baseboard.position.set(0, 0.034, -1.93);
     wg.add(baseboard);
 
-    const slatCount = 16;
+    // Keep wooden slat accent on the far-left framing edge (x in [-3.9, -2.8]) so
+    // the trainer silhouette always sits against clean, high-contrast plaster across
+    // all default camera presets (front, side, three-quarter, floor).
+    const slatCount = 12;
     const slatBack = new Mesh(
-      trackGeo(new BoxGeometry(1.48, 3.8, 0.025)),
-      trackMat(new MeshStandardMaterial({ color: new Color(0x261d17), roughness: 0.95 })),
+      trackGeo(new BoxGeometry(1.12, 3.8, 0.025)),
+      trackMat(new MeshStandardMaterial({ color: new Color(0x181513), roughness: 0.95 })),
     );
-    slatBack.position.set(-1.82, 1.88, -1.935);
+    slatBack.position.set(-3.35, 1.88, -1.935);
     wg.add(slatBack);
 
     const slatGeo = trackGeo(new BoxGeometry(0.045, 3.8, 0.038));
-    const slats = new InstancedMesh(slatGeo, oakMat, slatCount);
+    const slats = new InstancedMesh(slatGeo, walnutTrimMat, slatCount);
     const m = new Matrix4();
     for (let i = 0; i < slatCount; i += 1) {
-      m.makeTranslation(-2.5 + i * 0.09, 1.88, -1.915);
+      m.makeTranslation(-3.84 + i * 0.09, 1.88, -1.915);
       slats.setMatrixAt(i, m);
     }
     slats.instanceMatrix.needsUpdate = true;
@@ -387,18 +390,18 @@ export function createStageEnvironments(
       lights.rim.color.setHex(0xfef08a);
       lights.rim.intensity = 0.65;
     } else if (activeTheme === 'zen-loft') {
-      scene.background = new Color(0x2a2520);
-      lights.hemi.color.setHex(0xf5f0e6);
-      lights.hemi.groundColor.setHex(0x44362a);
-      lights.hemi.intensity = 1.05;
-      lights.ambient.color.setHex(0xe7e0d6);
-      lights.ambient.intensity = 0.34;
-      lights.key.color.setHex(0xfff4e0);
-      lights.key.intensity = 1.9;
-      lights.fill.color.setHex(0xe2e8f0);
-      lights.fill.intensity = 0.5;
-      lights.rim.color.setHex(0xfde68a);
-      lights.rim.intensity = 0.55;
+      scene.background = new Color(0x23262a);
+      lights.hemi.color.setHex(0xf4f7fa);
+      lights.hemi.groundColor.setHex(0x3a322c);
+      lights.hemi.intensity = 1.1;
+      lights.ambient.color.setHex(0xe2e8f0);
+      lights.ambient.intensity = 0.32;
+      lights.key.color.setHex(0xfff7eb);
+      lights.key.intensity = 2.05;
+      lights.fill.color.setHex(0xdbeafe);
+      lights.fill.intensity = 0.55;
+      lights.rim.color.setHex(0xe0f2fe);
+      lights.rim.intensity = 0.9;
     } else {
       scene.background = null;
       lights.hemi.color.setHex(0xe2e8f0);
