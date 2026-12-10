@@ -3,6 +3,8 @@
  * Ensures every built-in exercise and (Space x Duration x Muscle Group) combination satisfies data quality invariants.
  */
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   COOLDOWN_ITEMS,
@@ -148,5 +150,105 @@ describe('catalog & tag contracts', () => {
         }
       }
     }
+  });
+
+  it('keeps docs/EXERCISE_CATALOG_ROADMAP.md in sync with getExerciseCatalog()', () => {
+    const catalog = getExerciseCatalog();
+    const byId = new Map(catalog.map((ex) => [ex.id, ex]));
+    const roadmapPath = resolve(process.cwd(), 'docs/EXERCISE_CATALOG_ROADMAP.md');
+    const lines = readFileSync(roadmapPath, 'utf8').split('\n');
+    const implementedRows = lines.filter((line) => /^\|\s*`implemented`\s*\|/.test(line));
+
+    const seenIds = new Set<string>();
+    const mismatches: string[] = [];
+
+    for (const row of implementedRows) {
+      const cols = row
+        .split('|')
+        .map((c) => c.trim())
+        .slice(1, -1);
+      const [
+        ,
+        name,
+        appIdRaw = '',
+        mgRaw = '',
+        ,
+        eqRaw = '',
+        stylesRaw = '',
+        durRaw = '',
+        animRaw = '',
+      ] = cols;
+      const appId = appIdRaw.replace(/`/g, '');
+      if (seenIds.has(appId)) {
+        mismatches.push(`Duplicate implemented row for ${appId}`);
+        continue;
+      }
+      seenIds.add(appId);
+
+      const ex = byId.get(appId);
+      if (!ex) {
+        mismatches.push(
+          `Roadmap lists "${appId}" (${name}) as implemented, but it is not in catalog`,
+        );
+        continue;
+      }
+
+      const docMg = mgRaw
+        .replace(/`/g, '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const docEq = eqRaw
+        .replace(/`/g, '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter((s) => Boolean(s) && s !== 'none');
+      const docStyles = stylesRaw
+        .replace(/`/g, '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const docDur = durRaw
+        .replace(/`/g, '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .map(Number);
+      const docAnim = animRaw.replace(/`/g, '');
+
+      if (JSON.stringify(docMg) !== JSON.stringify(ex.muscleGroups)) {
+        mismatches.push(
+          `${appId}: muscleGroups doc=${JSON.stringify(docMg)} code=${JSON.stringify(ex.muscleGroups)}`,
+        );
+      }
+      if (JSON.stringify(docEq) !== JSON.stringify(ex.requiredEquipment)) {
+        mismatches.push(
+          `${appId}: requiredEquipment doc=${JSON.stringify(docEq)} code=${JSON.stringify(ex.requiredEquipment)}`,
+        );
+      }
+      if (JSON.stringify(docStyles) !== JSON.stringify(ex.styles)) {
+        mismatches.push(
+          `${appId}: styles doc=${JSON.stringify(docStyles)} code=${JSON.stringify(ex.styles)}`,
+        );
+      }
+      if (JSON.stringify(docDur) !== JSON.stringify(ex.durations)) {
+        mismatches.push(
+          `${appId}: durations doc=${JSON.stringify(docDur)} code=${JSON.stringify(ex.durations)}`,
+        );
+      }
+      if (docAnim !== ex.animationType) {
+        mismatches.push(`${appId}: animationType doc=${docAnim} code=${ex.animationType}`);
+      }
+    }
+
+    for (const ex of catalog) {
+      if (!seenIds.has(ex.id)) {
+        mismatches.push(
+          `Catalog exercise "${ex.id}" (${ex.name}) is missing from docs/EXERCISE_CATALOG_ROADMAP.md`,
+        );
+      }
+    }
+
+    expect(mismatches).toEqual([]);
   });
 });
