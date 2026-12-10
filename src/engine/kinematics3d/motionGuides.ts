@@ -70,6 +70,10 @@ const MOTION_GUIDE_JOINTS: Record<AnimationId, readonly MotionGuideJoint[]> = {
   'hamstring-fold': ['leftHand', 'rightHand'],
   'cobra-stretch': ['chest'],
   'tricep-stretch': ['leftHand', 'rightHand'],
+  'lunge-and-reach': ['leftHand', 'rightHand'],
+  'table-twist': ['rightHand', 'pelvis'],
+  'glute-stretch': ['leftKnee', 'rightAnkle'],
+  'leg-swings': ['rightAnkle'],
 };
 
 function readMotionGuidePoint(pose: RigPose3D, joint: MotionGuideJoint): Vec3 {

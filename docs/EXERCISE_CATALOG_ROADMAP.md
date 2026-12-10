@@ -26,8 +26,8 @@ A structured, machine-readable master database of **Freeletics-style single exer
 | **Elastic / Resistance Bands**           |           5 |              13 |      18 |
 | **Wall**                                 |           3 |               5 |       8 |
 | **Foam Roller**                          |           5 |               5 |      10 |
-| **Pilates & Mobility (Built-In Extras)** |          10 |               4 |      14 |
-| **Total**                                |      **47** |          **82** | **129** |
+| **Pilates & Mobility (Built-In Extras)** |          14 |               0 |      14 |
+| **Total**                                |      **51** |          **78** | **129** |
 
 ---
 
@@ -183,22 +183,22 @@ A structured, machine-readable master database of **Freeletics-style single exer
 
 ## 6. Pilates & Mobility / Recovery Catalog
 
-| Status            | Exercise Name                         | App ID                       | Muscle Groups       | Primary Focus                           | Required Equipment | Styles              | Durations    | Animation ID              |
-| ----------------- | ------------------------------------- | ---------------------------- | ------------------- | --------------------------------------- | ------------------ | ------------------- | ------------ | ------------------------- |
-| `implemented`     | The Hundred                           | `ex-pilates-hundred`         | `abs`               | Deep Core • Breath Control              | `floor`            | `pilates`           | `10, 15, 20` | `pilates-hundred`         |
-| `implemented`     | Single-Leg Stretch                    | `ex-single-leg-stretch`      | `abs, lower`        | Core Endurance • Hip Control            | `floor`            | `pilates`           | `10, 15, 20` | `single-leg-stretch`      |
-| `implemented`     | Pilates Shoulder Bridge               | `ex-pilates-shoulder-bridge` | `lower, abs`        | Glutes • Spinal Articulation            | `floor`            | `pilates, mobility` | `10, 15, 20` | `glute-bridge`            |
-| `implemented`     | Swan Prep                             | `ex-swan-prep`               | `upper, abs`        | Upper Back • Thoracic Extension         | `floor`            | `pilates, mobility` | `10, 15, 20` | `swan-prep`               |
-| `implemented`     | Side-Lying Leg Lifts                  | `ex-side-leg-lift`           | `lower, abs`        | Outer Hips • Obliques                   | `floor`            | `pilates`           | `10, 15, 20` | `side-leg-lift`           |
-| `implemented`     | Seated Spine Twist                    | `ex-spine-twist`             | `abs, upper`        | Obliques • Thoracic Rotation            | `floor`            | `pilates, mobility` | `10, 15, 20` | `spine-twist`             |
-| `implemented`     | Pilates Swimming                      | `ex-pilates-swimming`        | `upper, lower, abs` | Posterior Chain • Coordination          | `floor`            | `pilates`           | `10, 15, 20` | `swimming`                |
-| `implemented`     | Cat-Cow Spinal Flow                   | `ex-cat-cow`                 | `upper, abs`        | Spine Mobility • Breath                 | `floor`            | `mobility, pilates` | `10, 15, 20` | `cat-cow`                 |
-| `implemented`     | World's Greatest Stretch              | `ex-worlds-greatest-stretch` | `lower, upper`      | Hips • Thoracic Spine • Hamstrings      | `floor`            | `mobility`          | `10, 15, 20` | `worlds-greatest-stretch` |
-| `implemented`     | Child's Pose                          | `ex-childs-pose`             | `upper, abs`        | Back Release • Shoulder Decompression   | `floor`            | `mobility, pilates` | `10, 15, 20` | `childs-pose`             |
-| `not-implemented` | Lunge and Reach                       | `—`                          | `lower, upper`      | Hip Flexors • Thoracic Extension        | `none`             | `mobility`          | `10, 15, 20` | `new: lunge-and-reach`    |
-| `not-implemented` | Table Twists (Reverse Tabletop Reach) | `—`                          | `upper, lower, abs` | Shoulders • Glutes • Full-Body Mobility | `floor`            | `mobility`          | `10, 15, 20` | `new: table-twist`        |
-| `not-implemented` | Glutes Stretch (Figure-4 / Pigeon)    | `—`                          | `lower`             | Glutes • External Hip Rotation          | `floor`            | `mobility`          | `10, 15, 20` | `new: glute-stretch`      |
-| `not-implemented` | Standing Leg Swings                   | `—`                          | `lower`             | Dynamic Hamstrings • Hip Flexors        | `none`             | `mobility`          | `10, 15, 20` | `new: leg-swings`         |
+| Status        | Exercise Name                         | App ID                       | Muscle Groups       | Primary Focus                           | Required Equipment | Styles              | Durations    | Animation ID              |
+| ------------- | ------------------------------------- | ---------------------------- | ------------------- | --------------------------------------- | ------------------ | ------------------- | ------------ | ------------------------- |
+| `implemented` | The Hundred                           | `ex-pilates-hundred`         | `abs`               | Deep Core • Breath Control              | `floor`            | `pilates`           | `10, 15, 20` | `pilates-hundred`         |
+| `implemented` | Single-Leg Stretch                    | `ex-single-leg-stretch`      | `abs, lower`        | Core Endurance • Hip Control            | `floor`            | `pilates`           | `10, 15, 20` | `single-leg-stretch`      |
+| `implemented` | Pilates Shoulder Bridge               | `ex-pilates-shoulder-bridge` | `lower, abs`        | Glutes • Spinal Articulation            | `floor`            | `pilates, mobility` | `10, 15, 20` | `glute-bridge`            |
+| `implemented` | Swan Prep                             | `ex-swan-prep`               | `upper, abs`        | Upper Back • Thoracic Extension         | `floor`            | `pilates, mobility` | `10, 15, 20` | `swan-prep`               |
+| `implemented` | Side-Lying Leg Lifts                  | `ex-side-leg-lift`           | `lower, abs`        | Outer Hips • Obliques                   | `floor`            | `pilates`           | `10, 15, 20` | `side-leg-lift`           |
+| `implemented` | Seated Spine Twist                    | `ex-spine-twist`             | `abs, upper`        | Obliques • Thoracic Rotation            | `floor`            | `pilates, mobility` | `10, 15, 20` | `spine-twist`             |
+| `implemented` | Pilates Swimming                      | `ex-pilates-swimming`        | `upper, lower, abs` | Posterior Chain • Coordination          | `floor`            | `pilates`           | `10, 15, 20` | `swimming`                |
+| `implemented` | Cat-Cow Spinal Flow                   | `ex-cat-cow`                 | `upper, abs`        | Spine Mobility • Breath                 | `floor`            | `mobility, pilates` | `10, 15, 20` | `cat-cow`                 |
+| `implemented` | World's Greatest Stretch              | `ex-worlds-greatest-stretch` | `lower, upper`      | Hips • Thoracic Spine • Hamstrings      | `floor`            | `mobility`          | `10, 15, 20` | `worlds-greatest-stretch` |
+| `implemented` | Child's Pose                          | `ex-childs-pose`             | `upper, abs`        | Back Release • Shoulder Decompression   | `floor`            | `mobility, pilates` | `10, 15, 20` | `childs-pose`             |
+| `implemented` | Lunge and Reach                       | `ex-lunge-and-reach`         | `lower, upper`      | Hip Flexors • Thoracic Extension        | `none`             | `mobility`          | `10, 15, 20` | `lunge-and-reach`         |
+| `implemented` | Table Twists (Reverse Tabletop Reach) | `ex-table-twist`             | `upper, lower, abs` | Shoulders • Glutes • Full-Body Mobility | `floor`            | `mobility`          | `10, 15, 20` | `table-twist`             |
+| `implemented` | Glutes Stretch (Figure-4)             | `ex-glute-stretch`           | `lower`             | Glutes • External Hip Rotation          | `floor`            | `mobility`          | `10, 15, 20` | `glute-stretch`           |
+| `implemented` | Standing Leg Swings                   | `ex-leg-swings`              | `lower`             | Dynamic Hamstrings • Hip Flexors        | `none`             | `mobility`          | `10, 15, 20` | `leg-swings`              |
 
 ---
 

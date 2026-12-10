@@ -89,6 +89,12 @@ export const ANIMATION_CONTACT_MODES: Record<AnimationId, ContactMode> = {
 
   // Low lunge with front foot, back toe, and support hand on floor
   'worlds-greatest-stretch': 'lunge-floor',
+
+  // Expanded Mobility batch
+  'lunge-and-reach': 'feet-planted',
+  'table-twist': 'feet-planted',
+  'glute-stretch': 'supine-back',
+  'leg-swings': 'feet-planted',
 };
 
 export function getContactMode(animationId?: AnimationId): ContactMode {
