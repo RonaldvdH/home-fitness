@@ -252,7 +252,8 @@ export function createSkyDomeTexture(): CanvasTexture | null {
 }
 
 /**
- * Procedural 512×512 warm-gray Venetian plaster wall texture for Zen Loft.
+ * Procedural 512×512 bright cool-stone Venetian plaster wall texture for Zen Loft.
+ * Provides crisp figure-ground contrast against both warm skin tones and dark workout gear.
  */
 export function createPlasterWallTexture(): CanvasTexture | null {
   const size = 512;
@@ -261,9 +262,9 @@ export function createPlasterWallTexture(): CanvasTexture | null {
   if (!canvas || !ctx) return null;
 
   const grad = ctx.createLinearGradient(0, 0, 0, size);
-  grad.addColorStop(0, '#aba49c');
-  grad.addColorStop(0.55, '#c2bbb2');
-  grad.addColorStop(1, '#989087');
+  grad.addColorStop(0, '#d8dfe6');
+  grad.addColorStop(0.55, '#e6ebf0');
+  grad.addColorStop(1, '#cbd4dd');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
 
@@ -272,7 +273,7 @@ export function createPlasterWallTexture(): CanvasTexture | null {
     const x = rand() * size;
     const y = rand() * size;
     const rad = 4 + rand() * 24;
-    ctx.fillStyle = rand() > 0.5 ? 'rgba(255, 250, 244, 0.032)' : 'rgba(42, 36, 30, 0.032)';
+    ctx.fillStyle = rand() > 0.5 ? 'rgba(255, 255, 255, 0.03)' : 'rgba(30, 41, 59, 0.025)';
     ctx.beginPath();
     ctx.arc(x, y, rad, 0, Math.PI * 2);
     ctx.fill();

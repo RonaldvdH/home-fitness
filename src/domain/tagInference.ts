@@ -85,9 +85,6 @@ export function inferRequiredEquipment(
   ) {
     tags.add('bands');
   }
-  if (equipment.kind === 'kettlebell' || lowerLabel.includes('kettlebell')) {
-    tags.add('kettlebell');
-  }
   if (
     equipment.kind === 'foam-roller' ||
     ROLLER_ANIMATIONS.has(animationType) ||
