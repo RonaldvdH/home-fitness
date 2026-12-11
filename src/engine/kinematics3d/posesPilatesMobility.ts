@@ -122,14 +122,15 @@ export const PILATES_MOBILITY_3D_ANIMATIONS: Partial<Record<AnimationId, Animati
       const leftLeg = makeLeg(f.lHip, lAnkle, v3(-0.5, 0.86, 0), v3(0.95, 0.3, 0));
       const rightLeg = makeLeg(f.rHip, rAnkle, v3(-0.5, 0.86, 0), v3(0.95, 0.3, 0));
 
-      // Both hands glide to hug the tucked knee/shin: left leg at p=0, right leg at p=1.
-      const lHugOuter = add3(lerp3(leftLeg.knee, leftLeg.ankle, 0.35), v3(0, 0.02, -0.04));
-      const lHugInner = add3(lerp3(leftLeg.knee, leftLeg.ankle, 0.1), v3(0, 0.03, 0.04));
-      const rHugInner = add3(lerp3(rightLeg.knee, rightLeg.ankle, 0.1), v3(0, 0.03, -0.04));
-      const rHugOuter = add3(lerp3(rightLeg.knee, rightLeg.ankle, 0.35), v3(0, 0.02, 0.04));
+      // Both hands glide cleanly outside/above the tucked knee/shin without slicing through the thigh.
+      const lHugOuter = add3(lerp3(leftLeg.knee, leftLeg.ankle, 0.35), v3(0, 0.09, -0.09));
+      const lHugInner = add3(lerp3(leftLeg.knee, leftLeg.ankle, 0.12), v3(0, 0.11, 0.08));
+      const rHugInner = add3(lerp3(rightLeg.knee, rightLeg.ankle, 0.12), v3(0, 0.11, -0.08));
+      const rHugOuter = add3(lerp3(rightLeg.knee, rightLeg.ankle, 0.35), v3(0, 0.09, 0.09));
+      const switchArc = v3(0, Math.sin(p * Math.PI) * 0.1, 0);
 
-      const lHand = lerp3(lHugOuter, rHugInner, p);
-      const rHand = lerp3(lHugInner, rHugOuter, p);
+      const lHand = add3(lerp3(lHugOuter, rHugInner, p), switchArc);
+      const rHand = add3(lerp3(lHugInner, rHugOuter, p), switchArc);
 
       return {
         ...f,
@@ -261,7 +262,7 @@ export const PILATES_MOBILITY_3D_ANIMATIONS: Partial<Record<AnimationId, Animati
         // Heels stay stacked together behind knees; top (left) knee opens upward against the knee band.
         leftLeg: makeLeg(
           f.lHip,
-          v3(0.32, 0.13, -0.04),
+          v3(0.34, 0.305, -0.04),
           topKneePole,
           v3(0.2, Math.sin(openAngle), Math.cos(openAngle)),
         ),
@@ -358,17 +359,17 @@ export const PILATES_MOBILITY_3D_ANIMATIONS: Partial<Record<AnimationId, Animati
     id: 'worlds-greatest-stretch',
     cameraPreset: 'floor-three-quarter',
     computePose: (p) => {
-      const pelvis = v3(-0.08, 0.29, 0);
+      const pelvis = v3(-0.08, 0.29, -0.02);
       const torsoAngle = lerp(0.14, 0.24, p);
       const chest = v3(
         pelvis.x + Math.cos(torsoAngle) * RIG_DIMENSIONS.torsoLength,
         pelvis.y + Math.sin(torsoAngle) * RIG_DIMENSIONS.torsoLength,
-        0,
+        -0.02,
       );
       const head = v3(
         chest.x + Math.cos(torsoAngle) * RIG_DIMENSIONS.neckHeadOffset,
         chest.y + Math.sin(torsoAngle) * RIG_DIMENSIONS.neckHeadOffset,
-        0,
+        -0.02,
       );
 
       // True thoracic rotation around the spine axis: hips stay square while chest opens 60° toward camera (+Z).
@@ -390,24 +391,24 @@ export const PILATES_MOBILITY_3D_ANIMATIONS: Partial<Record<AnimationId, Animati
       const sweepAngle = lerp(-1.25, 1.48, p);
       const reachHand = v3(
         f.rShoulder.x + lerp(0.02, -0.04, p),
-        Math.max(0.14, f.rShoulder.y + Math.sin(sweepAngle) * 0.48),
+        Math.max(0.16, f.rShoulder.y + Math.sin(sweepAngle) * 0.48),
         f.rShoulder.z + Math.cos(sweepAngle) * 0.46,
       );
       return {
         ...f,
         leftArm: makeArm(
           f.lShoulder,
-          v3(0.3, RIG_DIMENSIONS.handFloorY, -0.13),
+          v3(0.3, RIG_DIMENSIONS.handFloorY, -0.16),
           v3(-0.4, 0.2, -0.85),
         ),
         rightArm: makeArm(f.rShoulder, reachHand, v3(-0.92, -0.25, -0.25)),
-        // Back (left) leg stays long and active; front (right) leg stacks knee cleanly over ankle.
-        leftLeg: makeLeg(f.lHip, v3(-0.82, 0.06, -0.12), v3(0.3, -0.95, 0), v3(0.2, -0.98, 0)),
+        // Back (left) leg stays long and active; front (right) foot steps wide outside the torso/hand line.
+        leftLeg: makeLeg(f.lHip, v3(-0.82, 0.06, -0.14), v3(0.3, -0.95, 0), v3(0.2, -0.98, 0)),
         rightLeg: makeLeg(
           f.rHip,
-          v3(0.33, RIG_DIMENSIONS.footSoleY, 0.12),
-          v3(0.65, 0.76, 0.04),
-          v3(0.98, -0.15, 0.04),
+          v3(0.34, RIG_DIMENSIONS.footSoleY, 0.27),
+          v3(0.62, 0.72, 0.32),
+          v3(0.96, -0.15, 0.2),
         ),
         cameraPreset: 'floor-three-quarter',
         prop: { kind: 'none' },

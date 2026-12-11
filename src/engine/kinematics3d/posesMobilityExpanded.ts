@@ -140,9 +140,9 @@ export const EXPANDED_MOBILITY_3D_ANIMATIONS: Record<string, Animation3DDefiniti
       });
 
       // Left (base) leg draws knee and shin smoothly toward the torso.
-      const leftAnkle = v3(lerp(0.46, 0.32, p), lerp(0.14, 0.44, p), -0.12);
-      // Right ankle rests cleanly across the left thigh with right knee opened laterally (+Z).
-      const rightAnkle = v3(lerp(0.24, 0.1, p), lerp(0.38, 0.5, p), -0.05);
+      const leftAnkle = v3(lerp(0.52, 0.38, p), lerp(0.14, 0.42, p), -0.14);
+      // Right ankle rests cleanly across the distal left thigh without slicing into the left shin.
+      const rightAnkle = v3(lerp(0.18, 0.06, p), lerp(0.46, 0.56, p), -0.08);
 
       const leftHand = v3(lerp(-0.02, -0.08, p), lerp(0.24, 0.36, p), -0.2);
       const rightHand = v3(lerp(-0.02, -0.08, p), lerp(0.24, 0.36, p), 0.08);
