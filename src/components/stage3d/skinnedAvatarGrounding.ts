@@ -265,17 +265,12 @@ export function solveMatClampedLegDirs(
   ankle.getWorldPosition(legAnklePos);
 
   let matPlaneY = legPelvisPos.y - 0.075;
-  if (contactMode === 'supine-back') {
-    if (skel.spine2) {
-      skel.spine2.getWorldPosition(legSpinePos);
-      matPlaneY = Math.min(matPlaneY, legSpinePos.y - 0.075);
-    }
-    if (skel.head) {
-      skel.head.getWorldPosition(legSpinePos);
-      matPlaneY = Math.min(matPlaneY, legSpinePos.y - 0.085);
-    }
+  if (contactMode === 'supine-back' && skel.spine2) {
+    skel.spine2.getWorldPosition(legSpinePos);
+    matPlaneY = Math.min(matPlaneY, legSpinePos.y - 0.075);
   }
   const minAnkleY = matPlaneY + skel.restSoleOffsetY + 0.015;
+  const plantedAnkleY = matPlaneY + skel.restAnkleOffsetY;
   const minKneeY = matPlaneY + 0.05;
   const nearMat = legAnklePos.y <= minAnkleY + 0.08;
   const lockPlantedFoot =
@@ -311,7 +306,7 @@ export function solveMatClampedLegDirs(
 
   const len1 = isLeft ? skel.boneLengths.leftThigh : skel.boneLengths.rightThigh;
   const len2 = isLeft ? skel.boneLengths.leftShin : skel.boneLengths.rightShin;
-  const targetY = lockPlantedFoot ? minAnkleY : Math.max(legAnklePos.y, minAnkleY);
+  const targetY = lockPlantedFoot ? plantedAnkleY : Math.max(legAnklePos.y, minAnkleY);
   const solved = solveAvatarLimbIK(
     { x: legHipPos.x, y: legHipPos.y, z: legHipPos.z },
     { x: legAnklePos.x, y: targetY, z: legAnklePos.z },

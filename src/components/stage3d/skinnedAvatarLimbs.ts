@@ -207,7 +207,7 @@ function resolveContactFootSpec(
       dir: { x: fallbackFoot.x, y: 0, z: fallbackFoot.z },
       weight: 1,
       maxRomRad: (78 * Math.PI) / 180,
-      flattenDir: { x: fallbackFoot.x, y: 0, z: fallbackFoot.z },
+      flattenDir: null,
     };
   }
   return {

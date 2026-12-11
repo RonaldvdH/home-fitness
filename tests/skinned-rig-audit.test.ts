@@ -467,6 +467,19 @@ describe('Real Three.js Skinned Trainer Rig Audit (trainer-male.glb × 45 animat
           }
         }
         // Universal planted-foot check on supine/seated mat poses (e.g. glute-bridge, crunch, floor-press)
+        const curSoleQ = new Quaternion();
+        const invRestSoleQ = new Quaternion();
+        const soleFwdV = new Vector3();
+        const solePitchDeg = (ankle: Bone | null): number => {
+          if (!ankle) return 0;
+          const rest = restMap.get(ankle);
+          if (!rest) return 0;
+          ankle.getWorldQuaternion(curSoleQ);
+          invRestSoleQ.copy(rest.restWorldQuat).invert();
+          soleFwdV.copy(rest.restWorldDir).applyQuaternion(curSoleQ.multiply(invRestSoleQ));
+          return (Math.asin(Math.max(-1, Math.min(1, soleFwdV.normalize().y))) * 180) / Math.PI;
+        };
+
         if ((mode === 'supine-back' || mode === 'seated-mat') && !isFoamRoller) {
           if (
             pose.leftLeg.ankle.y <= 0.1 &&
@@ -480,6 +493,15 @@ describe('Real Three.js Skinned Trainer Rig Audit (trainer-male.glb × 45 animat
                 lSoleY - 0.055,
               );
             }
+            if (pose.leftLeg.ankle.y - pose.leftLeg.knee.y < -0.08) {
+              const lPitch = solePitchDeg(skel.leftAnkle);
+              if (Math.abs(lPitch) > 10) {
+                record(
+                  `${tag}: planted left shoe sole not flat on mat (solePitch=${lPitch.toFixed(1)}°)`,
+                  (Math.abs(lPitch) - 10) * 0.01,
+                );
+              }
+            }
           }
           if (
             pose.rightLeg.ankle.y <= 0.1 &&
@@ -491,6 +513,41 @@ describe('Real Three.js Skinned Trainer Rig Audit (trainer-male.glb × 45 animat
               record(
                 `${tag}: planted right foot floating off mat (rSoleY=${rSoleY.toFixed(3)}m)`,
                 rSoleY - 0.055,
+              );
+            }
+            if (pose.rightLeg.ankle.y - pose.rightLeg.knee.y < -0.08) {
+              const rPitch = solePitchDeg(skel.rightAnkle);
+              if (Math.abs(rPitch) > 10) {
+                record(
+                  `${tag}: planted right shoe sole not flat on mat (solePitch=${rPitch.toFixed(1)}°)`,
+                  (Math.abs(rPitch) - 10) * 0.01,
+                );
+              }
+            }
+          }
+        }
+        if (mode === 'feet-planted') {
+          if (
+            pose.leftLeg.ankle.y <= 0.055 &&
+            Math.abs(pose.leftLeg.toe.y - pose.leftLeg.ankle.y) < 0.025
+          ) {
+            const lPitch = solePitchDeg(skel.leftAnkle);
+            if (Math.abs(lPitch) > 10) {
+              record(
+                `${tag}: standing left shoe sole not flat (solePitch=${lPitch.toFixed(1)}°)`,
+                (Math.abs(lPitch) - 10) * 0.01,
+              );
+            }
+          }
+          if (
+            pose.rightLeg.ankle.y <= 0.055 &&
+            Math.abs(pose.rightLeg.toe.y - pose.rightLeg.ankle.y) < 0.025
+          ) {
+            const rPitch = solePitchDeg(skel.rightAnkle);
+            if (Math.abs(rPitch) > 10) {
+              record(
+                `${tag}: standing right shoe sole not flat (solePitch=${rPitch.toFixed(1)}°)`,
+                (Math.abs(rPitch) - 10) * 0.01,
               );
             }
           }
