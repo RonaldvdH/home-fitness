@@ -409,10 +409,10 @@ describe('Real Three.js Skinned Trainer Rig Audit (trainer-male.glb × 45 animat
               `${tag}: supine hips floating (hipsSurfY=${hipsSurfY.toFixed(3)}m)`,
               hipsSurfY - 0.045,
             );
-          } else if (isBridged && spine2SurfY > 0.025) {
+          } else if (isBridged && spine2SurfY > 0.01) {
             record(
               `${tag}: bridged supine upper-back floating (spine2SurfY=${spine2SurfY.toFixed(3)}m)`,
-              spine2SurfY - 0.025,
+              spine2SurfY - 0.01,
             );
           }
         } else if (mode === 'seated-mat' && !isFoamRoller) {
@@ -487,10 +487,10 @@ describe('Real Three.js Skinned Trainer Rig Audit (trainer-male.glb × 45 animat
           ) {
             const lSoleY =
               Math.min(boneY(skel.leftAnkle), boneY(skel.leftToe)) - skel.restSoleOffsetY;
-            if (lSoleY > 0.025) {
+            if (lSoleY > 0.012) {
               record(
                 `${tag}: planted left foot floating off mat (lSoleY=${lSoleY.toFixed(3)}m)`,
-                lSoleY - 0.025,
+                lSoleY - 0.012,
               );
             }
             if (pose.leftLeg.ankle.y - pose.leftLeg.knee.y < -0.08) {
@@ -509,10 +509,10 @@ describe('Real Three.js Skinned Trainer Rig Audit (trainer-male.glb × 45 animat
           ) {
             const rSoleY =
               Math.min(boneY(skel.rightAnkle), boneY(skel.rightToe)) - skel.restSoleOffsetY;
-            if (rSoleY > 0.025) {
+            if (rSoleY > 0.012) {
               record(
                 `${tag}: planted right foot floating off mat (rSoleY=${rSoleY.toFixed(3)}m)`,
-                rSoleY - 0.025,
+                rSoleY - 0.012,
               );
             }
             if (pose.rightLeg.ankle.y - pose.rightLeg.knee.y < -0.08) {
@@ -523,6 +523,36 @@ describe('Real Three.js Skinned Trainer Rig Audit (trainer-male.glb × 45 animat
                   (Math.abs(rPitch) - 10) * 0.01,
                 );
               }
+            }
+          }
+        }
+        // Universal prop-vs-body penetration audit: a single 2-hand dumbbell sits at the midpoint
+        // between leftHand and rightHand and must never be buried inside the pelvis or torso.
+        if (
+          pose.prop.kind === 'dumbbells' &&
+          pose.prop.count === 1 &&
+          skel.leftHand &&
+          skel.rightHand
+        ) {
+          const dbMid = new Vector3();
+          const bodyPt = new Vector3();
+          skel.leftHand.getWorldPosition(tmp);
+          skel.rightHand.getWorldPosition(dbMid);
+          dbMid.add(tmp).multiplyScalar(0.5);
+          const torsoChecks: Array<[string, Bone | null, number]> = [
+            ['hips', skel.hips, 0.115],
+            ['spine1', skel.spine1, 0.11],
+            ['spine2', skel.spine2, 0.115],
+          ];
+          for (const [bName, b, minDist] of torsoChecks) {
+            if (!b) continue;
+            b.getWorldPosition(bodyPt);
+            const dist = dbMid.distanceTo(bodyPt);
+            if (dist < minDist) {
+              record(
+                `${tag}: single dumbbell penetrates ${bName} (dist=${dist.toFixed(3)}m < ${minDist.toFixed(3)}m)`,
+                minDist - dist,
+              );
             }
           }
         }
