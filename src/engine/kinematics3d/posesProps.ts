@@ -24,10 +24,10 @@ export const PROPS_3D_ANIMATIONS: Partial<Record<AnimationId, Animation3DDefinit
       const spreadX = lerp(0.18, 0.64, p);
       const handZ = lerp(0.49, 0.22, p);
       return buildStandingFrontPose({
-        leftHand: v3(spreadX, 1.28, handZ),
-        rightHand: v3(-spreadX, 1.28, handZ),
-        leftPole: v3(0.4, -0.35, -0.85),
-        rightPole: v3(-0.4, -0.35, -0.85),
+        leftHand: v3(spreadX, 1.36, handZ),
+        rightHand: v3(-spreadX, 1.36, handZ),
+        leftPole: v3(0.32, -0.08, -0.94),
+        rightPole: v3(-0.32, -0.08, -0.94),
         cameraPreset: 'front',
         prop: { kind: 'band', mode: 'hands' },
       });

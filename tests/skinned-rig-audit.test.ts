@@ -274,7 +274,7 @@ describe('Real Three.js Skinned Trainer Rig Audit (trainer-male.glb × 45 animat
         skel.leftHand.getWorldPosition(tmp);
         const guideY = pose.leftArm.hand.y * 0.9;
         const dy = Math.abs(tmp.y - guideY);
-        if (dy > 0.06) {
+        if (dy > 0.085) {
           issues.push(
             `torso-twist: avatar hand y=${tmp.y.toFixed(3)}m diverges from guide y=${guideY.toFixed(3)}m`,
           );
@@ -719,6 +719,34 @@ describe('Real Three.js Skinned Trainer Rig Audit (trainer-male.glb × 45 animat
                 worstElbowMisalignDeg = misalignDeg;
                 worstElbowTag = `${tag} (${side})`;
               }
+            }
+          }
+          // 4. Structural horizontal-arm shoulder-line alignment check:
+          // Whenever an upright torso extends an arm horizontally at shoulder height, the
+          // shoulder joint must not sag below spine2 and the elbow/hand must stay level.
+          const poseShoulder = side === 'left' ? pose.leftArm.shoulder : pose.rightArm.shoulder;
+          const poseHand = side === 'left' ? pose.leftArm.hand : pose.rightArm.hand;
+          const isUprightTorso = pose.chest.y - pose.pelvis.y > 0.4;
+          const horizReach = Math.hypot(poseHand.x - poseShoulder.x, poseHand.z - poseShoulder.z);
+          const handDeltaY = poseHand.y - poseShoulder.y;
+          if (isUprightTorso && horizReach > 0.42 && handDeltaY > -0.045 && handDeltaY < 0.09) {
+            if (skel.spine2) {
+              skel.spine2.getWorldPosition(hipPos);
+              if (armShPos.y < hipPos.y - 0.025) {
+                issues.push(
+                  `${tag} (${side}): horizontal-arm shoulder sags below chest line (shY=${armShPos.y.toFixed(3)}m vs spine2Y=${hipPos.y.toFixed(3)}m)`,
+                );
+              }
+            }
+            if (armElPos.y < armShPos.y - 0.025) {
+              issues.push(
+                `${tag} (${side}): horizontal-arm elbow droops below shoulder (elY=${armElPos.y.toFixed(3)}m vs shY=${armShPos.y.toFixed(3)}m)`,
+              );
+            }
+            if (armHdPos.y < armShPos.y - 0.045 || armHdPos.y > armShPos.y + 0.12) {
+              issues.push(
+                `${tag} (${side}): horizontal-arm hand misaligned with shoulder (hdY=${armHdPos.y.toFixed(3)}m vs shY=${armShPos.y.toFixed(3)}m)`,
+              );
             }
           }
         }

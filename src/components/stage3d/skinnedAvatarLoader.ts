@@ -25,6 +25,7 @@ import type { MannequinVectors } from './mannequinRig';
 
 export interface BoneRestData {
   bone: Bone;
+  restLocalPos: Vector3;
   restLocalQuat: Quaternion;
   restWorldQuat: Quaternion;
   restWorldDir: Vector3;
@@ -38,6 +39,7 @@ export function captureBoneRest(
   overrideRestDir?: Vec3,
 ): BoneRestData | null {
   if (!bone) return null;
+  const restLocalPos = bone.position.clone();
   const restLocalQuat = bone.quaternion.clone();
   const restWorldQuat = new Quaternion();
   bone.getWorldQuaternion(restWorldQuat);
@@ -54,7 +56,7 @@ export function captureBoneRest(
       restWorldDir.copy(childW).sub(headW).normalize();
     }
   }
-  const data: BoneRestData = { bone, restLocalQuat, restWorldQuat, restWorldDir };
+  const data: BoneRestData = { bone, restLocalPos, restLocalQuat, restWorldQuat, restWorldDir };
   restMap.set(bone, data);
   return data;
 }

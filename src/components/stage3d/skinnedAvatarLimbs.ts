@@ -100,6 +100,62 @@ export function alignUpperArmElbow(
   alignLimbAxialTwist(upperArm, restWorldQuat, upperDir, elbowPole, -1, Math.PI);
 }
 
+const clavIdentityQ = new Quaternion();
+const clavCurDir = new Vector3();
+const clavTargetDir = new Vector3();
+
+/**
+ * Share ~28% of UPWARD upper-arm elevation with the clavicle (`LeftShoulder`/`RightShoulder`)
+ * plus a smooth +3.0 cm upward offset along Spine2 local up to compensate for the low Meshy
+ * A-pose shoulder socket when arms are raised. Never depress clavicles downward when arms hang.
+ */
+export function alignClavicleForArm(
+  clavicle: Bone | null,
+  upperArm: Bone | null,
+  restMap: Map<Bone, BoneRestData>,
+  targetArmDir: Vec3,
+  chestUp: Vec3,
+): void {
+  if (!clavicle || !upperArm) return;
+  const armRest = restMap.get(upperArm);
+  const clavRest = restMap.get(clavicle);
+  if (!armRest || !clavRest) return;
+
+  const elevation =
+    targetArmDir.x * chestUp.x + targetArmDir.y * chestUp.y + targetArmDir.z * chestUp.z;
+  const liftT = elevation <= -0.45 ? 0 : elevation >= 0.05 ? 1 : (elevation + 0.45) / 0.5;
+  clavicle.position.copy(clavRest.restLocalPos);
+  if (liftT > 0.001) {
+    clavicle.position.y += 0.03 * 0.97 * liftT;
+    clavicle.position.z -= 0.03 * 0.24 * liftT;
+  }
+  const clavWeight =
+    elevation <= -0.4 ? 0 : elevation >= 0 ? 0.28 : 0.28 * ((elevation + 0.4) / 0.4);
+  if (clavWeight <= 0.001) {
+    clavicle.quaternion.copy(clavRest.restLocalQuat);
+    clavicle.updateMatrixWorld(true);
+    return;
+  }
+
+  if (clavicle.parent) {
+    clavicle.parent.updateWorldMatrix(true, false);
+    clavicle.parent.getWorldQuaternion(twistParentQ);
+  } else {
+    twistParentQ.identity();
+  }
+  twistCurQ.copy(twistParentQ).multiply(clavRest.restLocalQuat);
+  twistBindDeltaQ.copy(clavRest.restWorldQuat).invert().premultiply(twistCurQ);
+  clavCurDir.copy(armRest.restWorldDir).applyQuaternion(twistBindDeltaQ).normalize();
+  clavTargetDir.set(targetArmDir.x, targetArmDir.y, targetArmDir.z).normalize();
+
+  twistDeltaQ.setFromUnitVectors(clavCurDir, clavTargetDir);
+  twistDeltaQ.slerp(clavIdentityQ, 1 - clavWeight);
+  twistDesiredQ.copy(twistDeltaQ).multiply(twistCurQ);
+  twistParentInvQ.copy(twistParentQ).invert();
+  clavicle.quaternion.copy(twistParentInvQ).multiply(twistDesiredQ);
+  clavicle.updateMatrixWorld(true);
+}
+
 /** Apply a clamped axial supination/pronation twist around a forearm's world axis. */
 export function applyForearmTwist(foreArm: Bone | null, forearmDir: Vec3, targetAxis: Vec3): void {
   if (!foreArm) return;

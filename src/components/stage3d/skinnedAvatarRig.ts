@@ -31,6 +31,7 @@ import {
   solveMatClampedLegDirs,
 } from './skinnedAvatarGrounding';
 import {
+  alignClavicleForArm,
   alignThighKneecap,
   alignUpperArmElbow,
   applyFingerPose,
@@ -174,52 +175,14 @@ export function createAvatarPoseApplier(
             z: fkLower.z + (solved.lowerDir.z - fkLower.z) * w,
           };
     alignBoneToWorldDir(upperBone, upperDir);
-    alignUpperArmElbow(upperBone, restMap.get(upperBone)?.restWorldQuat, upperDir, poleDir);
+    const dotUL = upperDir.x * lowerDir.x + upperDir.y * lowerDir.y + upperDir.z * lowerDir.z;
+    const bx = upperDir.x * dotUL - lowerDir.x;
+    const by = upperDir.y * dotUL - lowerDir.y;
+    const bz = upperDir.z * dotUL - lowerDir.z;
+    const bLen = Math.hypot(bx, by, bz);
+    const elbowTarget = bLen > 0.12 ? { x: bx / bLen, y: by / bLen, z: bz / bLen } : poleDir;
+    alignUpperArmElbow(upperBone, restMap.get(upperBone)?.restWorldQuat, upperDir, elbowTarget);
     alignBoneToWorldDir(lowerBone, lowerDir);
-  };
-
-  /**
-   * Share ~28% of UPWARD upper-arm elevation with the clavicle (`LeftShoulder`/`RightShoulder`).
-   * Never depress clavicles downward when arms hang at rest (prevents arms clipping into hips/torso).
-   */
-  const alignClavicleForArm = (
-    clavicle: Bone | null,
-    upperArm: Bone | null,
-    targetArmDir: Vec3,
-    chestUp: Vec3,
-  ): void => {
-    if (!clavicle || !upperArm) return;
-    const armRest = restMap.get(upperArm);
-    const clavRest = restMap.get(clavicle);
-    if (!armRest || !clavRest) return;
-
-    const elevation =
-      targetArmDir.x * chestUp.x + targetArmDir.y * chestUp.y + targetArmDir.z * chestUp.z;
-    const clavWeight =
-      elevation <= -0.4 ? 0 : elevation >= 0.2 ? 0.28 : 0.28 * ((elevation + 0.4) / 0.6);
-    if (clavWeight <= 0.001) {
-      clavicle.quaternion.copy(clavRest.restLocalQuat);
-      clavicle.updateMatrixWorld(true);
-      return;
-    }
-
-    if (clavicle.parent) {
-      clavicle.parent.updateWorldMatrix(true, false);
-      clavicle.parent.getWorldQuaternion(tmpParentWorldQ);
-    } else {
-      tmpParentWorldQ.identity();
-    }
-    tmpCurrentWorldQ.copy(tmpParentWorldQ).multiply(clavRest.restLocalQuat);
-    tmpBindDeltaQ.copy(clavRest.restWorldQuat).invert().premultiply(tmpCurrentWorldQ);
-    tmpCurDir.copy(armRest.restWorldDir).applyQuaternion(tmpBindDeltaQ).normalize();
-    tmpDir.set(targetArmDir.x, targetArmDir.y, targetArmDir.z).normalize();
-
-    tmpDeltaWorldQ.setFromUnitVectors(tmpCurDir, tmpDir);
-    tmpDeltaWorldQ.slerp(tmpIdentityQ, 1 - clavWeight);
-    tmpDesiredWorldQ.copy(tmpDeltaWorldQ).multiply(tmpCurrentWorldQ);
-    tmpParentWorldInvQ.copy(tmpParentWorldQ).invert();
-    clavicle.quaternion.copy(tmpParentWorldInvQ).multiply(tmpDesiredWorldQ);
-    clavicle.updateMatrixWorld(true);
   };
 
   return function applyPose(pose: RigPose3D, animationType: AnimationId): void {
@@ -288,7 +251,7 @@ export function createAvatarPoseApplier(
       const pole = isLeft ? frame.limbPoles.leftArm : frame.limbPoles.rightArm;
       const dbAxis = isLeft ? frame.leftDumbbellAxis : frame.rightDumbbellAxis;
 
-      if (!postGroundOnly) alignClavicleForArm(clav, upper, fkUpper, frame.chestBasis.up);
+      if (!postGroundOnly) alignClavicleForArm(clav, upper, restMap, fkUpper, frame.chestBasis.up);
       if (planted) {
         solvePlantedArmIK(upper, lower, target, len1, len2, pole, fkUpper, fkLower, weight);
       } else if (!postGroundOnly) {
