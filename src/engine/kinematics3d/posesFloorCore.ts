@@ -57,7 +57,7 @@ export const FLOOR_CORE_3D_ANIMATIONS: Partial<Record<AnimationId, Animation3DDe
     computePose: (p) => {
       const chest = v3(-0.4, 0.095, 0);
       const pelvis = v3(lerp(0.06, 0.04, p), lerp(0.09, 0.36, p), 0);
-      const head = v3(-0.6, 0.108, 0);
+      const head = v3(lerp(-0.6, -0.56, p), lerp(0.108, 0.24, p), 0);
       const f = buildSideFrame(pelvis, chest, head, v3(0.2, 0.98, 0));
 
       return {

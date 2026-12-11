@@ -409,10 +409,10 @@ describe('Real Three.js Skinned Trainer Rig Audit (trainer-male.glb × 45 animat
               `${tag}: supine hips floating (hipsSurfY=${hipsSurfY.toFixed(3)}m)`,
               hipsSurfY - 0.045,
             );
-          } else if (isBridged && spine2SurfY > 0.045) {
+          } else if (isBridged && spine2SurfY > 0.025) {
             record(
               `${tag}: bridged supine upper-back floating (spine2SurfY=${spine2SurfY.toFixed(3)}m)`,
-              spine2SurfY - 0.045,
+              spine2SurfY - 0.025,
             );
           }
         } else if (mode === 'seated-mat' && !isFoamRoller) {
@@ -487,10 +487,10 @@ describe('Real Three.js Skinned Trainer Rig Audit (trainer-male.glb × 45 animat
           ) {
             const lSoleY =
               Math.min(boneY(skel.leftAnkle), boneY(skel.leftToe)) - skel.restSoleOffsetY;
-            if (lSoleY > 0.055) {
+            if (lSoleY > 0.025) {
               record(
                 `${tag}: planted left foot floating off mat (lSoleY=${lSoleY.toFixed(3)}m)`,
-                lSoleY - 0.055,
+                lSoleY - 0.025,
               );
             }
             if (pose.leftLeg.ankle.y - pose.leftLeg.knee.y < -0.08) {
@@ -509,10 +509,10 @@ describe('Real Three.js Skinned Trainer Rig Audit (trainer-male.glb × 45 animat
           ) {
             const rSoleY =
               Math.min(boneY(skel.rightAnkle), boneY(skel.rightToe)) - skel.restSoleOffsetY;
-            if (rSoleY > 0.055) {
+            if (rSoleY > 0.025) {
               record(
                 `${tag}: planted right foot floating off mat (rSoleY=${rSoleY.toFixed(3)}m)`,
-                rSoleY - 0.055,
+                rSoleY - 0.025,
               );
             }
             if (pose.rightLeg.ankle.y - pose.rightLeg.knee.y < -0.08) {
