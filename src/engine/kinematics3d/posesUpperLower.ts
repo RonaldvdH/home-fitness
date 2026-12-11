@@ -132,16 +132,16 @@ export const UPPER_LOWER_3D_ANIMATIONS: Partial<Record<AnimationId, Animation3DD
     id: 'lateral-raise',
     cameraPreset: 'front',
     computePose: (p) => {
-      const raiseAngle = lerp(0.16, 1.57, p);
+      const raiseAngle = lerp(0.16, 1.66, p);
       const reach = 0.51;
       const lHand = v3(
         0.19 + Math.sin(raiseAngle) * reach,
-        1.31 - Math.cos(raiseAngle) * reach,
+        1.32 - Math.cos(raiseAngle) * reach,
         lerp(0.05, 0.14, p),
       );
       const rHand = v3(
         -0.19 - Math.sin(raiseAngle) * reach,
-        1.31 - Math.cos(raiseAngle) * reach,
+        1.32 - Math.cos(raiseAngle) * reach,
         lerp(0.05, 0.14, p),
       );
       return buildStandingFrontPose({
@@ -166,7 +166,7 @@ export const UPPER_LOWER_3D_ANIMATIONS: Partial<Record<AnimationId, Animation3DD
       const head = v3(-0.01, 1.52, 0);
       const f = buildSideFrame(pelvis, chest, head, v3(1, 0, 0));
 
-      const angle = lerp(0.18, 1.57, p);
+      const angle = lerp(0.18, 1.66, p);
       const reach = 0.535;
       const handX = chest.x + Math.sin(angle) * reach;
       const handY = chest.y - Math.cos(angle) * reach;

@@ -25,7 +25,7 @@ export const WARMUP_3D_ANIMATIONS: Partial<Record<AnimationId, Animation3DDefini
     computePose: (p) => {
       // p: 0 -> 1 traces a full 360° forward circle; p: 1 -> 0 reverses cleanly into a backward circle.
       const theta = p * Math.PI * 2;
-      const shoulderY = 1.31;
+      const shoulderY = 1.36;
       const circleRadius = 0.27;
       const armOutX = RIG_DIMENSIONS.shoulderHalfWidth + 0.42;
       const handY = shoulderY + Math.sin(theta) * circleRadius;

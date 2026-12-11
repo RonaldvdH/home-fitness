@@ -232,8 +232,8 @@ export const PILATES_MOBILITY_3D_ANIMATIONS: Partial<Record<AnimationId, Animati
       });
 
       const shLeft = v3(Math.cos(angle), 0, -Math.sin(angle));
-      const lHand = add3(f.lShoulder, add3(scale3(shLeft, 0.525), v3(0, 0.01, 0)));
-      const rHand = add3(f.rShoulder, add3(scale3(shLeft, -0.525), v3(0, 0.01, 0)));
+      const lHand = add3(f.lShoulder, add3(scale3(shLeft, 0.525), v3(0, 0.08, 0)));
+      const rHand = add3(f.rShoulder, add3(scale3(shLeft, -0.525), v3(0, 0.08, 0)));
       const elbowPole = v3(-Math.sin(angle) * 0.96, -0.08, -Math.cos(angle) * 0.96);
 
       return {

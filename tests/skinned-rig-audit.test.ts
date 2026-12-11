@@ -728,11 +728,8 @@ describe('Real Three.js Skinned Trainer Rig Audit (trainer-male.glb × 45 animat
           const poseHand = side === 'left' ? pose.leftArm.hand : pose.rightArm.hand;
           const isUprightTorso = pose.chest.y - pose.pelvis.y > 0.4;
           const horizReach = Math.hypot(poseHand.x - poseShoulder.x, poseHand.z - poseShoulder.z);
-          if (
-            isUprightTorso &&
-            horizReach > 0.42 &&
-            Math.abs(poseHand.y - poseShoulder.y) < 0.045
-          ) {
+          const handDeltaY = poseHand.y - poseShoulder.y;
+          if (isUprightTorso && horizReach > 0.42 && handDeltaY > -0.045 && handDeltaY < 0.09) {
             if (skel.spine2) {
               skel.spine2.getWorldPosition(hipPos);
               if (armShPos.y < hipPos.y - 0.025) {
@@ -746,7 +743,7 @@ describe('Real Three.js Skinned Trainer Rig Audit (trainer-male.glb × 45 animat
                 `${tag} (${side}): horizontal-arm elbow droops below shoulder (elY=${armElPos.y.toFixed(3)}m vs shY=${armShPos.y.toFixed(3)}m)`,
               );
             }
-            if (Math.abs(armHdPos.y - armShPos.y) > 0.055) {
+            if (armHdPos.y < armShPos.y - 0.045 || armHdPos.y > armShPos.y + 0.12) {
               issues.push(
                 `${tag} (${side}): horizontal-arm hand misaligned with shoulder (hdY=${armHdPos.y.toFixed(3)}m vs shY=${armShPos.y.toFixed(3)}m)`,
               );

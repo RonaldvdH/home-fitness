@@ -24,8 +24,8 @@ export const PROPS_3D_ANIMATIONS: Partial<Record<AnimationId, Animation3DDefinit
       const spreadX = lerp(0.18, 0.64, p);
       const handZ = lerp(0.49, 0.22, p);
       return buildStandingFrontPose({
-        leftHand: v3(spreadX, 1.31, handZ),
-        rightHand: v3(-spreadX, 1.31, handZ),
+        leftHand: v3(spreadX, 1.36, handZ),
+        rightHand: v3(-spreadX, 1.36, handZ),
         leftPole: v3(0.32, -0.08, -0.94),
         rightPole: v3(-0.32, -0.08, -0.94),
         cameraPreset: 'front',
