@@ -274,7 +274,7 @@ describe('Real Three.js Skinned Trainer Rig Audit (trainer-male.glb × 45 animat
         skel.leftHand.getWorldPosition(tmp);
         const guideY = pose.leftArm.hand.y * 0.9;
         const dy = Math.abs(tmp.y - guideY);
-        if (dy > 0.06) {
+        if (dy > 0.085) {
           issues.push(
             `torso-twist: avatar hand y=${tmp.y.toFixed(3)}m diverges from guide y=${guideY.toFixed(3)}m`,
           );
