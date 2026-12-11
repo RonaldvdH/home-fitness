@@ -132,23 +132,23 @@ export const UPPER_LOWER_3D_ANIMATIONS: Partial<Record<AnimationId, Animation3DD
     id: 'lateral-raise',
     cameraPreset: 'front',
     computePose: (p) => {
-      const raiseAngle = lerp(0.16, 1.5, p);
+      const raiseAngle = lerp(0.16, 1.57, p);
       const reach = 0.51;
       const lHand = v3(
         0.19 + Math.sin(raiseAngle) * reach,
-        1.28 - Math.cos(raiseAngle) * reach,
+        1.31 - Math.cos(raiseAngle) * reach,
         lerp(0.05, 0.14, p),
       );
       const rHand = v3(
         -0.19 - Math.sin(raiseAngle) * reach,
-        1.28 - Math.cos(raiseAngle) * reach,
+        1.31 - Math.cos(raiseAngle) * reach,
         lerp(0.05, 0.14, p),
       );
       return buildStandingFrontPose({
         leftHand: lHand,
         rightHand: rHand,
-        leftPole: v3(0.2, -0.35, -0.9),
-        rightPole: v3(-0.2, -0.35, -0.9),
+        leftPole: v3(0.2, -0.08, -0.96),
+        rightPole: v3(-0.2, -0.08, -0.96),
         leftDumbbellAxis: v3(0, 0, 1),
         rightDumbbellAxis: v3(0, 0, 1),
         cameraPreset: 'front',
@@ -166,14 +166,14 @@ export const UPPER_LOWER_3D_ANIMATIONS: Partial<Record<AnimationId, Animation3DD
       const head = v3(-0.01, 1.52, 0);
       const f = buildSideFrame(pelvis, chest, head, v3(1, 0, 0));
 
-      const angle = lerp(0.18, 1.52, p);
-      const reach = 0.51;
+      const angle = lerp(0.18, 1.57, p);
+      const reach = 0.535;
       const handX = chest.x + Math.sin(angle) * reach;
       const handY = chest.y - Math.cos(angle) * reach;
       return {
         ...f,
-        leftArm: makeArm(f.lShoulder, v3(handX, handY, -0.18), v3(0, -1, -0.25), v3(0, 0, 1)),
-        rightArm: makeArm(f.rShoulder, v3(handX, handY, 0.18), v3(0, -1, 0.25), v3(0, 0, 1)),
+        leftArm: makeArm(f.lShoulder, v3(handX, handY, -0.18), v3(0, -0.18, -0.96), v3(0, 0, 1)),
+        rightArm: makeArm(f.rShoulder, v3(handX, handY, 0.18), v3(0, -0.18, 0.96), v3(0, 0, 1)),
         leftLeg: makeLeg(
           f.lHip,
           v3(-0.02, RIG_DIMENSIONS.footSoleY, -0.14),

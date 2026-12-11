@@ -179,7 +179,8 @@ export function createAvatarPoseApplier(
   };
 
   /**
-   * Share ~28% of UPWARD upper-arm elevation with the clavicle (`LeftShoulder`/`RightShoulder`).
+   * Share ~28% of UPWARD upper-arm elevation with the clavicle (`LeftShoulder`/`RightShoulder`)
+   * reaching full lift by horizontal (T-pose) so outstretched arms align cleanly with the shoulder line.
    * Never depress clavicles downward when arms hang at rest (prevents arms clipping into hips/torso).
    */
   const alignClavicleForArm = (
@@ -196,7 +197,7 @@ export function createAvatarPoseApplier(
     const elevation =
       targetArmDir.x * chestUp.x + targetArmDir.y * chestUp.y + targetArmDir.z * chestUp.z;
     const clavWeight =
-      elevation <= -0.4 ? 0 : elevation >= 0.2 ? 0.28 : 0.28 * ((elevation + 0.4) / 0.6);
+      elevation <= -0.4 ? 0 : elevation >= 0 ? 0.28 : 0.28 * ((elevation + 0.4) / 0.4);
     if (clavWeight <= 0.001) {
       clavicle.quaternion.copy(clavRest.restLocalQuat);
       clavicle.updateMatrixWorld(true);
