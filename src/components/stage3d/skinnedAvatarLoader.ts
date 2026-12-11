@@ -140,6 +140,7 @@ export interface BoundSkeleton {
   leftFingers: Bone[];
   rightFingers: Bone[];
   restSoleOffsetY: number;
+  restAnkleOffsetY: number;
   boneLengths: AvatarBoneLengths;
 }
 
@@ -187,15 +188,21 @@ export function bindAvatarSkeleton(
   const rightToe = findBone(model, 'RightToeBase');
 
   let restSoleOffsetY = 0.032;
+  let restAnkleOffsetY = 0.115;
   if (hips && leftToe) {
     const hipW = new Vector3();
     const toeW = new Vector3();
+    const ankleW = new Vector3();
     hips.getWorldPosition(hipW);
     const rawHipHeight = Math.max(0.5, hipW.y);
     model.scale.setScalar(0.88 / rawHipHeight);
     rootGroup.updateMatrixWorld(true);
     leftToe.getWorldPosition(toeW);
     restSoleOffsetY = Math.max(0.015, toeW.y);
+    if (leftAnkle) {
+      leftAnkle.getWorldPosition(ankleW);
+      restAnkleOffsetY = Math.max(restSoleOffsetY + 0.04, ankleW.y);
+    }
   }
 
   const boneLengths: AvatarBoneLengths = {
@@ -289,6 +296,7 @@ export function bindAvatarSkeleton(
     leftFingers,
     rightFingers,
     restSoleOffsetY,
+    restAnkleOffsetY,
     boneLengths,
   };
 }

@@ -55,23 +55,23 @@ export const FLOOR_CORE_3D_ANIMATIONS: Partial<Record<AnimationId, Animation3DDe
     id: 'glute-bridge',
     cameraPreset: 'floor-low',
     computePose: (p) => {
-      const chest = v3(-0.4, 0.095, 0);
-      const pelvis = v3(lerp(0.06, 0.04, p), lerp(0.09, 0.36, p), 0);
-      const head = v3(-0.6, 0.108, 0);
+      const chest = v3(-0.4, 0.1, 0);
+      const pelvis = v3(lerp(0.06, 0.04, p), lerp(0.09, 0.33, p), 0);
+      const head = v3(lerp(-0.6, -0.57, p), lerp(0.108, 0.26, p), 0);
       const f = buildSideFrame(pelvis, chest, head, v3(0.2, 0.98, 0));
 
       return {
         ...f,
         leftArm: makeArm(
           f.lShoulder,
-          v3(pelvis.x + 0.02, pelvis.y + 0.08, -0.14),
-          v3(0.2, -0.9, -0.4),
+          v3(pelvis.x - 0.04, pelvis.y + 0.22, -0.14),
+          v3(0.05, -0.9, -0.4),
           v3(0, 0, 1),
         ),
         rightArm: makeArm(
           f.rShoulder,
-          v3(pelvis.x + 0.02, pelvis.y + 0.08, 0.14),
-          v3(0.2, -0.9, 0.4),
+          v3(pelvis.x - 0.04, pelvis.y + 0.22, 0.14),
+          v3(0.05, -0.9, 0.4),
           v3(0, 0, 1),
         ),
         leftLeg: makeLeg(
