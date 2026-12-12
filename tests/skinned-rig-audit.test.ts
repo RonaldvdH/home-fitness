@@ -857,6 +857,229 @@ describe('Real Three.js Skinned Trainer Rig Audit (trainer-male.glb × 45 animat
     expect(issues, issues.join('\n')).toEqual([]);
   });
 
+  it('audits 3D capsule-to-capsule body-vs-limb self-clipping across all animations', () => {
+    const rootGroup = new Group();
+    const model = loadRealTrainerSkeleton();
+    rootGroup.add(model);
+    rootGroup.updateMatrixWorld(true);
+
+    const restMap = new Map<Bone, BoneRestData>();
+    const skel = bindAvatarSkeleton(model, rootGroup, restMap);
+    const vectors: MannequinVectors = {
+      vLHd: new Vector3(),
+      vRHd: new Vector3(),
+      vLKn: new Vector3(),
+      vRKn: new Vector3(),
+      vLAn: new Vector3(),
+      vRAn: new Vector3(),
+      vLTo: new Vector3(),
+      vRTo: new Vector3(),
+    };
+    const applyPose = createAvatarPoseApplier(rootGroup, skel, restMap, vectors);
+
+    // Exact 3D closest distance between line segments P0-P1 and Q0-Q1
+    const u = new Vector3();
+    const v = new Vector3();
+    const w = new Vector3();
+    const c1 = new Vector3();
+    const c2 = new Vector3();
+    const segDist = (p0: Vector3, p1: Vector3, q0: Vector3, q1: Vector3): number => {
+      u.subVectors(p1, p0);
+      v.subVectors(q1, q0);
+      w.subVectors(p0, q0);
+      const a = u.dot(u);
+      const b = u.dot(v);
+      const c = v.dot(v);
+      const d = u.dot(w);
+      const e = v.dot(w);
+      const D = a * c - b * b;
+      let sN: number;
+      let sD = D;
+      let tN: number;
+      let tD = D;
+      if (D < 1e-8) {
+        sN = 0;
+        sD = 1;
+        tN = e;
+        tD = c;
+      } else {
+        sN = b * e - c * d;
+        tN = a * e - b * d;
+        if (sN < 0) {
+          sN = 0;
+          tN = e;
+          tD = c;
+        } else if (sN > sD) {
+          sN = sD;
+          tN = e + b;
+          tD = c;
+        }
+      }
+      if (tN < 0) {
+        tN = 0;
+        if (-d < 0) sN = 0;
+        else if (-d > a) sN = sD;
+        else {
+          sN = -d;
+          sD = a;
+        }
+      } else if (tN > tD) {
+        tN = tD;
+        if (-d + b < 0) sN = 0;
+        else if (-d + b > a) sN = sD;
+        else {
+          sN = -d + b;
+          sD = a;
+        }
+      }
+      const sc = Math.abs(sN) < 1e-8 ? 0 : sN / sD;
+      const tc = Math.abs(tN) < 1e-8 ? 0 : tN / tD;
+      c1.copy(p0).addScaledVector(u, sc);
+      c2.copy(q0).addScaledVector(v, tc);
+      return c1.distanceTo(c2);
+    };
+
+    const sp1 = new Vector3();
+    const sp2 = new Vector3();
+    const hd = new Vector3();
+    const lHip = new Vector3();
+    const rHip = new Vector3();
+    const lKnee = new Vector3();
+    const rKnee = new Vector3();
+    const lAnk = new Vector3();
+    const rAnk = new Vector3();
+    const lThigh0 = new Vector3();
+    const rThigh0 = new Vector3();
+    const lShin0 = new Vector3();
+    const rShin0 = new Vector3();
+    const lElb = new Vector3();
+    const rElb = new Vector3();
+    const lHand = new Vector3();
+    const rHand = new Vector3();
+
+    const issues: string[] = [];
+    const sampleSteps = 20;
+
+    for (const animationId of ALL_3D_ANIMATION_IDS) {
+      let worstMsg = '';
+      let worstExcess = 0;
+      const record = (msg: string, excess: number) => {
+        if (excess > worstExcess) {
+          worstExcess = excess;
+          worstMsg = msg;
+        }
+      };
+
+      for (let i = 0; i <= sampleSteps; i++) {
+        const rawT = (i % sampleSteps) / sampleSteps;
+        const { pose } = computeAnimation3DFrame(animationId, rawT);
+        applyPose(pose, animationId);
+        rootGroup.updateMatrixWorld(true);
+
+        if (
+          !skel.spine1 ||
+          !skel.spine2 ||
+          !skel.head ||
+          !skel.leftUpLeg ||
+          !skel.rightUpLeg ||
+          !skel.leftKnee ||
+          !skel.rightKnee ||
+          !skel.leftAnkle ||
+          !skel.rightAnkle ||
+          !skel.leftForeArm ||
+          !skel.rightForeArm ||
+          !skel.leftHand ||
+          !skel.rightHand
+        ) {
+          continue;
+        }
+
+        skel.spine1.getWorldPosition(sp1);
+        skel.spine2.getWorldPosition(sp2);
+        skel.head.getWorldPosition(hd);
+        skel.leftUpLeg.getWorldPosition(lHip);
+        skel.rightUpLeg.getWorldPosition(rHip);
+        skel.leftKnee.getWorldPosition(lKnee);
+        skel.rightKnee.getWorldPosition(rKnee);
+        skel.leftAnkle.getWorldPosition(lAnk);
+        skel.rightAnkle.getWorldPosition(rAnk);
+        skel.leftForeArm.getWorldPosition(lElb);
+        skel.rightForeArm.getWorldPosition(rElb);
+        skel.leftHand.getWorldPosition(lHand);
+        skel.rightHand.getWorldPosition(rHand);
+
+        // Start thigh capsule at 35% down from hip socket to avoid pelvis-hip junction false positives
+        lThigh0.lerpVectors(lHip, lKnee, 0.35);
+        rThigh0.lerpVectors(rHip, rKnee, 0.35);
+        lShin0.lerpVectors(lKnee, lAnk, 0.25);
+        rShin0.lerpVectors(rKnee, rAnk, 0.25);
+
+        const tag = `${animationId}@${rawT.toFixed(2)}`;
+
+        // 1. Torso (spine1 -> spine2) vs mid-to-distal thighs
+        const dTorsoL = segDist(sp1, sp2, lThigh0, lKnee);
+        if (dTorsoL < 0.115) {
+          record(
+            `${tag}: torso clips into left thigh (dist=${dTorsoL.toFixed(3)}m < 0.115m)`,
+            0.115 - dTorsoL,
+          );
+        }
+        const dTorsoR = segDist(sp1, sp2, rThigh0, rKnee);
+        if (dTorsoR < 0.115) {
+          record(
+            `${tag}: torso clips into right thigh (dist=${dTorsoR.toFixed(3)}m < 0.115m)`,
+            0.115 - dTorsoR,
+          );
+        }
+
+        // 2. Head vs mid-to-distal thighs
+        const dHeadL = segDist(hd, hd, lThigh0, lKnee);
+        if (dHeadL < 0.115) {
+          record(
+            `${tag}: head clips into left thigh (dist=${dHeadL.toFixed(3)}m < 0.115m)`,
+            0.115 - dHeadL,
+          );
+        }
+        const dHeadR = segDist(hd, hd, rThigh0, rKnee);
+        if (dHeadR < 0.115) {
+          record(
+            `${tag}: head clips into right thigh (dist=${dHeadR.toFixed(3)}m < 0.115m)`,
+            0.115 - dHeadR,
+          );
+        }
+
+        // 3. Lower legs crossing / clipping into each other
+        const dShins = segDist(lShin0, lAnk, rShin0, rAnk);
+        if (dShins < 0.065) {
+          record(
+            `${tag}: shins clip into each other (dist=${dShins.toFixed(3)}m < 0.065m)`,
+            0.065 - dShins,
+          );
+        }
+
+        // 4. Forearms slicing through thighs
+        const dArmLThighL = segDist(lElb, lHand, lThigh0, lKnee);
+        if (dArmLThighL < 0.06) {
+          record(
+            `${tag}: left forearm clips into left thigh (dist=${dArmLThighL.toFixed(3)}m < 0.060m)`,
+            0.06 - dArmLThighL,
+          );
+        }
+        const dArmRThighR = segDist(rElb, rHand, rThigh0, rKnee);
+        if (dArmRThighR < 0.06) {
+          record(
+            `${tag}: right forearm clips into right thigh (dist=${dArmRThighR.toFixed(3)}m < 0.060m)`,
+            0.06 - dArmRThighR,
+          );
+        }
+      }
+
+      if (worstMsg) issues.push(worstMsg);
+    }
+
+    expect(issues, issues.join('\n')).toEqual([]);
+  });
+
   it('builds low-poly Phase 10 stage environments (terrace, zen-loft, dark) within 60 FPS polygon budget', () => {
     const scene = new Scene();
     const tracker = createResourceTracker();

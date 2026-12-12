@@ -187,6 +187,10 @@ export const ANIMATION_MUSCLE_HIGHLIGHTS: Record<AnimationId, AnimationMuscleSpe
   'hamstring-fold': { primary: ['thighs', 'glutes'], secondary: ['calves', 'chestBack'] },
   'cobra-stretch': { primary: ['core'], secondary: ['chestBack', 'shoulders'] },
   'tricep-stretch': { primary: ['upperArms'], secondary: ['shoulders', 'chestBack'] },
+  'lunge-and-reach': { primary: ['thighs', 'glutes'], secondary: ['shoulders', 'core'] },
+  'table-twist': { primary: ['glutes', 'shoulders'], secondary: ['chestBack', 'core'] },
+  'glute-stretch': { primary: ['glutes'], secondary: ['thighs', 'core'] },
+  'leg-swings': { primary: ['thighs', 'glutes'], secondary: ['calves', 'core'] },
 };
 
 const KEYWORD_MATCHERS: readonly { pattern: RegExp; region: BodyRegion }[] = [

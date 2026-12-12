@@ -191,6 +191,47 @@ export const ANIMATION_CUES: Record<AnimationId, AnimationCueMetadata> = {
     ],
     breathCues: ['Inhale Tall Spine', 'Exhale Deepen Stretch', 'Inhale Soften', 'Exhale Release'],
   },
+  'lunge-and-reach': {
+    cues: [
+      'Step Back Smoothly',
+      'Reach Tall Overhead',
+      'Open Hip Flexor & Chest',
+      'Return to Standing',
+    ],
+    breathCues: ['Inhale Reach Up', 'Inhale Open Chest', 'Exhale Step Back', 'Exhale Reset Tall'],
+  },
+  'table-twist': {
+    cues: [
+      'Drive Hips Into Tabletop',
+      'Reach Arm Overhead',
+      'Open Chest & Shoulders',
+      'Lower Hips With Control',
+    ],
+    breathCues: ['Inhale Lift & Reach', 'Inhale Open Chest', 'Exhale Lower Down', 'Exhale Reset'],
+  },
+  'glute-stretch': {
+    cues: [
+      'Cross Ankle Over Thigh',
+      'Draw Knee Toward Chest',
+      'Keep Lower Back Grounded',
+      'Soften & Release Gently',
+    ],
+    breathCues: ['Inhale Prepare', 'Exhale Draw In', 'Inhale Soften Hip', 'Exhale Release'],
+  },
+  'leg-swings': {
+    cues: [
+      'Swing Leg Forward',
+      'Keep Standing Knee Soft',
+      'Sweep Leg Behind Glute',
+      'Keep Torso Tall & Steady',
+    ],
+    breathCues: [
+      'Exhale Swing Forward',
+      'Inhale Sweep Back',
+      'Exhale Swing Forward',
+      'Inhale Flow',
+    ],
+  },
 };
 
 export function getAnimationCues(type: AnimationId): readonly [string, string, string, string] {
