@@ -232,6 +232,15 @@ export const ANIMATION_CUES: Record<AnimationId, AnimationCueMetadata> = {
       'Inhale Flow',
     ],
   },
+  'bicycle-crunch': {
+    cues: [
+      'Press Lower Back to Mat',
+      'Twist Shoulder to Opposite Knee',
+      'Extend Free Leg Long',
+      'Pedal with Smooth Control',
+    ],
+    breathCues: ['Exhale Twist Left', 'Inhale Switch', 'Exhale Twist Right', 'Steady Core Breath'],
+  },
 };
 
 export function getAnimationCues(type: AnimationId): readonly [string, string, string, string] {
