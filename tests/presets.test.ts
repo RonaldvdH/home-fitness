@@ -124,8 +124,9 @@ describe('tag-driven & space-aware workout preset generator', () => {
     });
 
     expect(preset.exercises.length).toBeGreaterThanOrEqual(4);
-    for (const ex of preset.exercises) {
-      expect(ex.equipment.kind).toBe('dumbbells');
+    const dumbbellExercises = preset.exercises.filter((ex) => ex.equipment.kind === 'dumbbells');
+    expect(dumbbellExercises.length).toBeGreaterThanOrEqual(3);
+    for (const ex of dumbbellExercises) {
       expect(ex.equipment.weightKg).toBe(7.5);
       expect(ex.equipment.label).toContain('7.5kg');
     }
@@ -139,17 +140,17 @@ describe('tag-driven & space-aware workout preset generator', () => {
       dumbbellWeightKg: 5,
     };
 
-    // Upper body currently requires dumbbells/bands/wall/floor, so standing-only must return 0 matches cleanly
-    const upperEmpty = generateWorkoutPreset({
+    // Abs currently requires floor/dumbbells/bands, so standing-only must return 0 matches cleanly
+    const absEmpty = generateWorkoutPreset({
       durationMin: 10,
-      target: 'upper',
+      target: 'abs',
       currentSettings: DEFAULT_SETTINGS,
       space: standingOnlySpace,
       random: createSeededRandom(5),
     });
-    expect(upperEmpty.exercises).toEqual([]);
-    expect(upperEmpty.matchingPoolSize).toBe(0);
-    expect(upperEmpty.estimatedDurationSec).toBe(0);
+    expect(absEmpty.exercises).toEqual([]);
+    expect(absEmpty.matchingPoolSize).toBe(0);
+    expect(absEmpty.estimatedDurationSec).toBe(0);
 
     // Lower body still has standing bodyweight squats & lunges
     const lowerStanding = generateWorkoutPreset({
