@@ -232,6 +232,15 @@ export const ANIMATION_CUES: Record<AnimationId, AnimationCueMetadata> = {
       'Inhale Flow',
     ],
   },
+  'cossack-squat': {
+    cues: [
+      'Extra-Wide Mobility Stance',
+      'Sink Deep Over One Heel',
+      'Reach Forward for Balance',
+      'Drive Smoothly Back Up',
+    ],
+    breathCues: ['Inhale Sink Deep', 'Open Hips & Adductors', 'Exhale Press Up', 'Stay Tall'],
+  },
 };
 
 export function getAnimationCues(type: AnimationId): readonly [string, string, string, string] {
