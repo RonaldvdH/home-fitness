@@ -62,6 +62,7 @@ export const ANIMATION_IDS = [
   'table-twist',
   'glute-stretch',
   'leg-swings',
+  'squat-jump',
 ] as const;
 
 export type AnimationId = (typeof ANIMATION_IDS)[number];

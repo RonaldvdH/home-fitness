@@ -232,6 +232,15 @@ export const ANIMATION_CUES: Record<AnimationId, AnimationCueMetadata> = {
       'Inhale Flow',
     ],
   },
+  'squat-jump': {
+    cues: [
+      'Load Squat & Swing Arms Back',
+      'Explode Up Through Midfoot',
+      'Reach Overhead at Peak',
+      'Land Soft Into Next Squat',
+    ],
+    breathCues: ['Inhale Load Squat', 'Exhale Explode Up', 'Soft Quiet Landing', 'Reset Hips'],
+  },
 };
 
 export function getAnimationCues(type: AnimationId): readonly [string, string, string, string] {
