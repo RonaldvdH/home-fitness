@@ -232,6 +232,15 @@ export const ANIMATION_CUES: Record<AnimationId, AnimationCueMetadata> = {
       'Inhale Flow',
     ],
   },
+  'single-leg-bridge': {
+    cues: [
+      'Plant Support Heel Firmly',
+      'Lift Hips & Extend Free Leg',
+      'Keep Pelvis Level at Top',
+      'Lower with Slow Control',
+    ],
+    breathCues: ['Exhale Bridge & Lift', 'Squeeze Glute Top', 'Inhale Lower Slow', 'Reset Mat'],
+  },
 };
 
 export function getAnimationCues(type: AnimationId): readonly [string, string, string, string] {
