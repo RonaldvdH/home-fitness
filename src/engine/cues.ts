@@ -232,6 +232,15 @@ export const ANIMATION_CUES: Record<AnimationId, AnimationCueMetadata> = {
       'Inhale Flow',
     ],
   },
+  'archer-pushup': {
+    cues: [
+      'Wide High Plank',
+      'Shift & Lower One Side',
+      'Keep Assist Arm Straight',
+      'Press Back to Center',
+    ],
+    breathCues: ['Inhale Lower to Side', 'Pause at Bottom', 'Exhale Press Up', 'Reset Center'],
+  },
 };
 
 export function getAnimationCues(type: AnimationId): readonly [string, string, string, string] {
