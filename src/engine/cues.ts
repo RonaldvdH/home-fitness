@@ -232,6 +232,15 @@ export const ANIMATION_CUES: Record<AnimationId, AnimationCueMetadata> = {
       'Inhale Flow',
     ],
   },
+  'high-knees': {
+    cues: [
+      'Tall Athletic Posture',
+      'Drive Knee to Hip Height',
+      'Pump Opposite Arm',
+      'Light Quick Foot Strike',
+    ],
+    breathCues: ['Exhale Drive Knee', 'Stay Tall', 'Inhale Quick Switch', 'Steady Rhythm'],
+  },
 };
 
 export function getAnimationCues(type: AnimationId): readonly [string, string, string, string] {
