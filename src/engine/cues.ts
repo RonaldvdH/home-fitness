@@ -232,6 +232,15 @@ export const ANIMATION_CUES: Record<AnimationId, AnimationCueMetadata> = {
       'Inhale Flow',
     ],
   },
+  inchworm: {
+    cues: [
+      'Hinge & Place Hands',
+      'Walk Out to Plank',
+      'Controlled Push-Up Dip',
+      'Walk Hands Back to Pike',
+    ],
+    breathCues: ['Inhale Hinge Down', 'Exhale Walk Out', 'Inhale Lower Chest', 'Exhale Walk Back'],
+  },
 };
 
 export function getAnimationCues(type: AnimationId): readonly [string, string, string, string] {
