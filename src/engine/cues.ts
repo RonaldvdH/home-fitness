@@ -232,6 +232,15 @@ export const ANIMATION_CUES: Record<AnimationId, AnimationCueMetadata> = {
       'Inhale Flow',
     ],
   },
+  'pistol-squat': {
+    cues: [
+      'Balance Tall on One Foot',
+      'Extend Free Leg Forward',
+      'Lower with Full Control',
+      'Drive Up Through Midfoot',
+    ],
+    breathCues: ['Inhale Lower Slow', 'Hold Balance Low', 'Exhale Press Tall', 'Brace Core'],
+  },
 };
 
 export function getAnimationCues(type: AnimationId): readonly [string, string, string, string] {
