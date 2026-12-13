@@ -22,12 +22,12 @@ A structured, machine-readable master database of **Freeletics-style single exer
 | Category                                 | Implemented | Not Implemented |   Total |
 | ---------------------------------------- | ----------: | --------------: | ------: |
 | **Dumbbells**                            |          14 |              22 |      36 |
-| **Bodyweight & Floor / Mat**             |          10 |              33 |      43 |
+| **Bodyweight & Floor / Mat**             |          11 |              32 |      43 |
 | **Elastic / Resistance Bands**           |           5 |              13 |      18 |
 | **Wall**                                 |           3 |               5 |       8 |
 | **Foam Roller**                          |           5 |               5 |      10 |
 | **Pilates & Mobility (Built-In Extras)** |          14 |               0 |      14 |
-| **Total**                                |      **51** |          **78** | **129** |
+| **Total**                                |      **52** |          **77** | **129** |
 
 ---
 
@@ -94,7 +94,7 @@ A structured, machine-readable master database of **Freeletics-style single exer
 | `not-implemented` | Pike Pushups                    | `—`                   | `upper`             | Shoulders • Triceps                  | `floor`            | `strength`                    | `10, 15, 20` | `new: pike-pushup`       |
 | `not-implemented` | Archer Pushups                  | `—`                   | `upper`             | Unilateral Chest • Shoulders         | `floor`            | `strength`                    | `15, 20`     | `new: archer-pushup`     |
 | `not-implemented` | Spiderman Pushups               | `—`                   | `upper, abs`        | Chest • Obliques • Hip Mobility      | `floor`            | `strength`                    | `15, 20`     | `new: spiderman-pushup`  |
-| `not-implemented` | Sphinx Pushups                  | `—`                   | `upper`             | Triceps • Shoulders • Core           | `floor`            | `strength`                    | `15, 20`     | `new: sphinx-pushup`     |
+| `implemented`     | Sphinx Pushups                  | `ex-sphinx-pushup`    | `upper`             | Triceps • Shoulders • Core           | `floor`            | `strength`                    | `15, 20`     | `sphinx-pushup`          |
 | `not-implemented` | Inchworm Pushups                | `—`                   | `upper, abs`        | Chest • Core • Hamstring Mobility    | `floor`            | `strength, mobility`          | `10, 15, 20` | `new: inchworm`          |
 | `not-implemented` | Plank Switches (Commando Plank) | `—`                   | `upper, abs`        | Triceps • Shoulders • Core           | `floor`            | `strength`                    | `10, 15, 20` | `new: commando-plank`    |
 | `not-implemented` | Burpees                         | `—`                   | `lower, upper, abs` | Full-Body Conditioning • Cardio      | `floor`            | `strength`                    | `10, 15, 20` | `new: burpee`            |

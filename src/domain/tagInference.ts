@@ -49,6 +49,7 @@ const FLOOR_ANIMATIONS: ReadonlySet<AnimationId> = new Set<AnimationId>([
   'childs-pose',
   'table-twist',
   'glute-stretch',
+  'sphinx-pushup',
 ]);
 
 const WALL_ANIMATIONS: ReadonlySet<AnimationId> = new Set<AnimationId>([

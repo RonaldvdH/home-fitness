@@ -232,6 +232,15 @@ export const ANIMATION_CUES: Record<AnimationId, AnimationCueMetadata> = {
       'Inhale Flow',
     ],
   },
+  'sphinx-pushup': {
+    cues: [
+      'Hands Ahead of Shoulders',
+      'Lower Elbows to Mat',
+      'Keep Elbows Tucked In',
+      'Press Straight Through Palms',
+    ],
+    breathCues: ['Inhale Lower Elbows', 'Tap & Brace Core', 'Exhale Press Triceps', 'Lock Out Top'],
+  },
 };
 
 export function getAnimationCues(type: AnimationId): readonly [string, string, string, string] {
