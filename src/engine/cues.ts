@@ -232,6 +232,15 @@ export const ANIMATION_CUES: Record<AnimationId, AnimationCueMetadata> = {
       'Inhale Flow',
     ],
   },
+  'commando-plank': {
+    cues: [
+      'Stable High Plank',
+      'Lower to Forearms',
+      'Keep Hips Square',
+      'Press Back to High Plank',
+    ],
+    breathCues: ['Inhale Drop Down', 'Brace Core Low', 'Exhale Press Up', 'Lock High Plank'],
+  },
 };
 
 export function getAnimationCues(type: AnimationId): readonly [string, string, string, string] {
