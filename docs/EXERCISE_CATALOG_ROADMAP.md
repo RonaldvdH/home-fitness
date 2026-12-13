@@ -22,12 +22,12 @@ A structured, machine-readable master database of **Freeletics-style single exer
 | Category                                 | Implemented | Not Implemented |   Total |
 | ---------------------------------------- | ----------: | --------------: | ------: |
 | **Dumbbells**                            |          14 |              22 |      36 |
-| **Bodyweight & Floor / Mat**             |          10 |              33 |      43 |
+| **Bodyweight & Floor / Mat**             |          11 |              32 |      43 |
 | **Elastic / Resistance Bands**           |           5 |              13 |      18 |
 | **Wall**                                 |           3 |               5 |       8 |
 | **Foam Roller**                          |           5 |               5 |      10 |
 | **Pilates & Mobility (Built-In Extras)** |          14 |               0 |      14 |
-| **Total**                                |      **51** |          **78** | **129** |
+| **Total**                                |      **52** |          **77** | **129** |
 
 ---
 
@@ -97,7 +97,7 @@ A structured, machine-readable master database of **Freeletics-style single exer
 | `not-implemented` | Sphinx Pushups                  | `—`                   | `upper`             | Triceps • Shoulders • Core           | `floor`            | `strength`                    | `15, 20`     | `new: sphinx-pushup`     |
 | `not-implemented` | Inchworm Pushups                | `—`                   | `upper, abs`        | Chest • Core • Hamstring Mobility    | `floor`            | `strength, mobility`          | `10, 15, 20` | `new: inchworm`          |
 | `not-implemented` | Plank Switches (Commando Plank) | `—`                   | `upper, abs`        | Triceps • Shoulders • Core           | `floor`            | `strength`                    | `10, 15, 20` | `new: commando-plank`    |
-| `not-implemented` | Burpees                         | `—`                   | `lower, upper, abs` | Full-Body Conditioning • Cardio      | `floor`            | `strength`                    | `10, 15, 20` | `new: burpee`            |
+| `implemented`     | Burpees                         | `ex-burpee`           | `lower, upper, abs` | Full-Body Conditioning • Cardio      | `floor`            | `strength`                    | `10, 15, 20` | `burpee`                 |
 | `not-implemented` | Sprawls                         | `—`                   | `lower, abs`        | Full-Body Conditioning • Hips        | `floor`            | `strength`                    | `10, 15, 20` | `new: sprawl`            |
 | `not-implemented` | Jumping Jacks                   | `—`                   | `lower, upper`      | Cardio • Calves • Shoulders          | `none`             | `strength, mobility`          | `10, 15, 20` | `new: jumping-jacks`     |
 | `not-implemented` | High Knees                      | `—`                   | `lower, abs`        | Cardio • Hip Flexors • Calves        | `none`             | `strength`                    | `10, 15, 20` | `new: high-knees`        |

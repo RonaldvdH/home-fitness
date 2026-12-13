@@ -232,6 +232,15 @@ export const ANIMATION_CUES: Record<AnimationId, AnimationCueMetadata> = {
       'Inhale Flow',
     ],
   },
+  burpee: {
+    cues: [
+      'Drop & Plant Palms',
+      'Kick Back to Plank',
+      'Drive Feet Forward',
+      'Explode & Reach Overhead',
+    ],
+    breathCues: ['Inhale Drop Down', 'Exhale Kick Plank', 'Inhale Snap Feet', 'Exhale Jump Up'],
+  },
 };
 
 export function getAnimationCues(type: AnimationId): readonly [string, string, string, string] {
