@@ -232,6 +232,14 @@ export const ANIMATION_CUES: Record<AnimationId, AnimationCueMetadata> = {
       'Inhale Flow',
     ],
   },
+  'pike-pushup': {
+    cues: [
+      'Pike Hips High in Inverted V',
+      'Lower Head Ahead of Hands',
+      'Keep Elbows Tucked 45°',
+      'Press Tall Through Shoulders',
+    ],
+  },
 };
 
 export function getAnimationCues(type: AnimationId): readonly [string, string, string, string] {
