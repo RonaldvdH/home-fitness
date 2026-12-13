@@ -232,6 +232,15 @@ export const ANIMATION_CUES: Record<AnimationId, AnimationCueMetadata> = {
       'Inhale Flow',
     ],
   },
+  sprawl: {
+    cues: [
+      'Athletic Squat Stance',
+      'Plant Hands & Kick Back',
+      'Lock Tall High Plank',
+      'Snap Feet & Stand Tall',
+    ],
+    breathCues: ['Inhale Drop Hands', 'Exhale Kick Plank', 'Inhale Snap Feet', 'Exhale Rise Ready'],
+  },
 };
 
 export function getAnimationCues(type: AnimationId): readonly [string, string, string, string] {
