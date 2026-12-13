@@ -232,6 +232,15 @@ export const ANIMATION_CUES: Record<AnimationId, AnimationCueMetadata> = {
       'Inhale Flow',
     ],
   },
+  'spiderman-pushup': {
+    cues: [
+      'Strong High Plank',
+      'Lower & Drive Knee Wide',
+      'Crunch Side Oblique',
+      'Press Back to Plank',
+    ],
+    breathCues: ['Inhale Lower & Drive', 'Hold Oblique Crunch', 'Exhale Press Up', 'Reset Plank'],
+  },
 };
 
 export function getAnimationCues(type: AnimationId): readonly [string, string, string, string] {
