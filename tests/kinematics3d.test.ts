@@ -261,8 +261,12 @@ describe('pure 3D kinematics engine', () => {
       0.01,
     );
 
+    const isometricHolds = new Set<string>(['wall-sit', 'hollow-hold']);
     for (const id of ANIMATION_IDS) {
-      if (id === 'wall-sit') continue;
+      if (isometricHolds.has(id)) {
+        expect(computeMotionGuidePaths3D(id)).toEqual([]);
+        continue;
+      }
       const paths = computeMotionGuidePaths3D(id);
       expect(paths.length, `${id} should have at least one 3D motion guide`).toBeGreaterThan(0);
       for (const pts of paths) {

@@ -232,6 +232,15 @@ export const ANIMATION_CUES: Record<AnimationId, AnimationCueMetadata> = {
       'Inhale Flow',
     ],
   },
+  'hollow-hold': {
+    cues: [
+      'Press Lower Back Into Mat',
+      'Reach Arms Long Past Ears',
+      'Hover Straight Legs Low',
+      'Hold Tension & Breathe Steadily',
+    ],
+    breathCues: ['Inhale Brace', 'Exhale Press Lumbar', 'Inhale Stay Long', 'Exhale Hold Steady'],
+  },
 };
 
 export function getAnimationCues(type: AnimationId): readonly [string, string, string, string] {

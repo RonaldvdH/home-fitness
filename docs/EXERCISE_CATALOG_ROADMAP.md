@@ -22,12 +22,12 @@ A structured, machine-readable master database of **Freeletics-style single exer
 | Category                                 | Implemented | Not Implemented |   Total |
 | ---------------------------------------- | ----------: | --------------: | ------: |
 | **Dumbbells**                            |          14 |              22 |      36 |
-| **Bodyweight & Floor / Mat**             |          10 |              33 |      43 |
+| **Bodyweight & Floor / Mat**             |          11 |              32 |      43 |
 | **Elastic / Resistance Bands**           |           5 |              13 |      18 |
 | **Wall**                                 |           3 |               5 |       8 |
 | **Foam Roller**                          |           5 |               5 |      10 |
 | **Pilates & Mobility (Built-In Extras)** |          14 |               0 |      14 |
-| **Total**                                |      **51** |          **78** | **129** |
+| **Total**                                |      **52** |          **77** | **129** |
 
 ---
 
@@ -118,7 +118,7 @@ A structured, machine-readable master database of **Freeletics-style single exer
 | `not-implemented` | Forearm Plank Hold              | `—`                   | `abs`               | Deep Core • Isometric Stability      | `floor`            | `strength, pilates`           | `10, 15, 20` | `new: forearm-plank`     |
 | `not-implemented` | Side Plank Hold                 | `—`                   | `abs`               | Obliques • Lateral Core              | `floor`            | `strength, pilates`           | `10, 15, 20` | `new: side-plank`        |
 | `not-implemented` | Side Plank Twists               | `—`                   | `abs, upper`        | Obliques • Thoracic Rotation         | `floor`            | `strength, pilates`           | `15, 20`     | `new: side-plank-twist`  |
-| `not-implemented` | Hollow Body Hold                | `—`                   | `abs`               | Deep Core • Anti-Extension           | `floor`            | `strength, pilates`           | `10, 15, 20` | `new: hollow-hold`       |
+| `implemented`     | Hollow Body Hold                | `ex-hollow-hold`      | `abs`               | Deep Core • Anti-Extension           | `floor`            | `strength, pilates`           | `10, 15, 20` | `hollow-hold`            |
 | `not-implemented` | Bear Crawl / Bear Hold          | `—`                   | `abs, upper, lower` | Full-Body Core • Shoulders • Quads   | `floor`            | `strength`                    | `10, 15, 20` | `new: bear-crawl`        |
 | `not-implemented` | Crab Walk / Crab Reach          | `—`                   | `upper, lower, abs` | Triceps • Glutes • Shoulder Mobility | `floor`            | `strength, mobility`          | `15, 20`     | `new: crab-reach`        |
 
