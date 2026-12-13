@@ -232,6 +232,15 @@ export const ANIMATION_CUES: Record<AnimationId, AnimationCueMetadata> = {
       'Inhale Flow',
     ],
   },
+  'jumping-jacks': {
+    cues: [
+      'Feet Together, Arms Down',
+      'Hop Wide & Sweep Overhead',
+      'Land Soft on Midfoot',
+      'Spring Back to Center',
+    ],
+    breathCues: ['Inhale Hop Wide', 'Reach Tall', 'Exhale Spring In', 'Rhythmic Pace'],
+  },
 };
 
 export function getAnimationCues(type: AnimationId): readonly [string, string, string, string] {
