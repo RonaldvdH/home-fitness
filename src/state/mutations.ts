@@ -20,6 +20,7 @@ export interface SpaceFormInput {
   name: string;
   availableEquipment: EquipmentTag[];
   dumbbellWeightKg: number;
+  dumbbellCount?: 1 | 2;
   hasAdjustableWeights?: boolean;
 }
 
@@ -72,6 +73,7 @@ export function upsertSpaceInData(
       name: input.name,
       availableEquipment: input.availableEquipment,
       dumbbellWeightKg: input.dumbbellWeightKg,
+      dumbbellCount: input.dumbbellCount ?? existing?.dumbbellCount,
       hasAdjustableWeights: input.hasAdjustableWeights ?? existing?.hasAdjustableWeights,
     },
     data.spaces.length,

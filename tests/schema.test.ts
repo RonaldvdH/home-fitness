@@ -280,4 +280,49 @@ describe('schema v4 normalization & lossless migration', () => {
     expect(loaded.spaces).toHaveLength(DEFAULT_SPACES.length);
     expect(mem.getItem(V4_STORAGE_KEY)).not.toBeNull();
   });
+
+  it('persists WorkoutSpace dumbbellCount (1 | 2) and enforces it in isExerciseEligibleForSpace', () => {
+    const fallback = createDefaultAppData('2026-01-01T00:00:00.000Z');
+    const v4WithSingleDb = {
+      ...fallback,
+      spaces: [
+        {
+          id: 'space-single',
+          name: 'Single DB',
+          availableEquipment: ['dumbbells', 'floor'],
+          dumbbellWeightKg: 10,
+          dumbbellCount: 1,
+        },
+        {
+          id: 'space-pair',
+          name: 'Pair DB',
+          availableEquipment: ['dumbbells', 'floor'],
+          dumbbellWeightKg: 10,
+        },
+      ],
+      activeSpaceId: 'space-single',
+    };
+
+    const parsed = parseAppData(v4WithSingleDb, fallback);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+
+    const singleSpace = parsed.data.spaces[0]!;
+    const pairSpace = parsed.data.spaces[1]!;
+    expect(singleSpace.dumbbellCount).toBe(1);
+    expect(pairSpace.dumbbellCount).toBeUndefined();
+
+    const pairExercise = fallback.routines[0]!.exercises.find(
+      (e) => e.equipment.kind === 'dumbbells' && (e.equipment.count ?? 2) === 2,
+    )!;
+    const singleExercise = {
+      ...pairExercise,
+      id: 'ex-single-db-test',
+      equipment: { kind: 'dumbbells' as const, weightKg: 5, count: 1 as const, label: '1x 5kg DB' },
+    };
+
+    expect(isExerciseEligibleForSpace(pairExercise, singleSpace)).toBe(false);
+    expect(isExerciseEligibleForSpace(singleExercise, singleSpace)).toBe(true);
+    expect(isExerciseEligibleForSpace(pairExercise, pairSpace)).toBe(true);
+  });
 });

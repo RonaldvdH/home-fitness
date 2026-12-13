@@ -152,12 +152,15 @@ export function normalizeWorkoutSpace(raw: unknown, index = 0): WorkoutSpace | n
   );
   const availableEquipment = EQUIPMENT_TAGS.filter((tag) => selected.has(tag));
   const dumbbellWeightKg = clampDumbbellWeight(raw.dumbbellWeightKg, 5);
+  const dumbbellCount: 1 | 2 | undefined =
+    raw.dumbbellCount === 1 || raw.dumbbellCount === 2 ? raw.dumbbellCount : undefined;
 
   return {
     id,
     name,
     availableEquipment,
     dumbbellWeightKg,
+    ...(dumbbellCount !== undefined ? { dumbbellCount } : {}),
     ...(typeof raw.hasAdjustableWeights === 'boolean'
       ? { hasAdjustableWeights: raw.hasAdjustableWeights }
       : {}),
