@@ -232,6 +232,15 @@ export const ANIMATION_CUES: Record<AnimationId, AnimationCueMetadata> = {
       'Inhale Flow',
     ],
   },
+  jackknife: {
+    cues: [
+      'Extend Long in Hollow Hover',
+      'Fold Into Crisp V-Up',
+      'Reach Hands Toward Shins',
+      'Lower Slowly with Control',
+    ],
+    breathCues: ['Exhale Fold to V', 'Hold Peak Balance', 'Inhale Extend Long', 'Keep Core Tight'],
+  },
 };
 
 export function getAnimationCues(type: AnimationId): readonly [string, string, string, string] {
