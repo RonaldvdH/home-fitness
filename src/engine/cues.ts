@@ -232,6 +232,15 @@ export const ANIMATION_CUES: Record<AnimationId, AnimationCueMetadata> = {
       'Inhale Flow',
     ],
   },
+  'side-plank-twist': {
+    cues: [
+      'Reach Top Arm Straight Up',
+      'Thread Hand Under Waist',
+      'Keep Hips Lifted & Steady',
+      'Unwind Chest Back To Sky',
+    ],
+    breathCues: ['Inhale Reach Tall', 'Exhale Thread Under', 'Inhale Open Chest', 'Exhale Brace'],
+  },
 };
 
 export function getAnimationCues(type: AnimationId): readonly [string, string, string, string] {

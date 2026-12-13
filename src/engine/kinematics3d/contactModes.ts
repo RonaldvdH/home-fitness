@@ -95,6 +95,7 @@ export const ANIMATION_CONTACT_MODES: Record<AnimationId, ContactMode> = {
   'table-twist': 'feet-planted',
   'glute-stretch': 'supine-back',
   'leg-swings': 'feet-planted',
+  'side-plank-twist': 'lunge-floor',
 };
 
 export function getContactMode(animationId?: AnimationId): ContactMode {
