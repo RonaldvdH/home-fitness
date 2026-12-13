@@ -232,6 +232,15 @@ export const ANIMATION_CUES: Record<AnimationId, AnimationCueMetadata> = {
       'Inhale Flow',
     ],
   },
+  situp: {
+    cues: [
+      'Anchor Feet Flat on Mat',
+      'Curl Spine Up Smoothly',
+      'Reach Tall Past Knees',
+      'Roll Back with Control',
+    ],
+    breathCues: ['Exhale Curl Up', 'Sit Tall at Top', 'Inhale Lower Slow', 'Brace Core'],
+  },
 };
 
 export function getAnimationCues(type: AnimationId): readonly [string, string, string, string] {
