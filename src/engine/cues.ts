@@ -232,6 +232,15 @@ export const ANIMATION_CUES: Record<AnimationId, AnimationCueMetadata> = {
       'Inhale Flow',
     ],
   },
+  'crab-reach': {
+    cues: [
+      'Press Heels & Support Palm',
+      'Drive Hips Into High Bridge',
+      'Reach Top Arm Long Overhead',
+      'Lower Hips Back With Control',
+    ],
+    breathCues: ['Inhale Set', 'Exhale Bridge & Reach', 'Inhale Open Chest', 'Exhale Lower'],
+  },
 };
 
 export function getAnimationCues(type: AnimationId): readonly [string, string, string, string] {
