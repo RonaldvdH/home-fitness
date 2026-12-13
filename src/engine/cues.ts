@@ -232,6 +232,15 @@ export const ANIMATION_CUES: Record<AnimationId, AnimationCueMetadata> = {
       'Inhale Flow',
     ],
   },
+  'bear-crawl': {
+    cues: [
+      'Hover Knees Just Off Mat',
+      'Step Opposite Hand & Foot',
+      'Keep Back Flat & Level',
+      'Move Slow With Braced Core',
+    ],
+    breathCues: ['Inhale Set', 'Exhale Step Forward', 'Inhale Stabilize', 'Exhale Step Back'],
+  },
 };
 
 export function getAnimationCues(type: AnimationId): readonly [string, string, string, string] {
