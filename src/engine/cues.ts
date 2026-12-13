@@ -232,6 +232,15 @@ export const ANIMATION_CUES: Record<AnimationId, AnimationCueMetadata> = {
       'Inhale Flow',
     ],
   },
+  'mountain-climber': {
+    cues: [
+      'Stack Shoulders Over Wrists',
+      'Drive Knee Toward Chest',
+      'Keep Hips Low & Level',
+      'Extend Back with Rhythm',
+    ],
+    breathCues: ['Exhale Drive Knee', 'Brace Deep Core', 'Inhale Extend Back', 'Keep Brisk Tempo'],
+  },
 };
 
 export function getAnimationCues(type: AnimationId): readonly [string, string, string, string] {
