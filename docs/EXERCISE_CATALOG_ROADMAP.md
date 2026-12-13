@@ -22,12 +22,12 @@ A structured, machine-readable master database of **Freeletics-style single exer
 | Category                                 | Implemented | Not Implemented |   Total |
 | ---------------------------------------- | ----------: | --------------: | ------: |
 | **Dumbbells**                            |          14 |              22 |      36 |
-| **Bodyweight & Floor / Mat**             |          10 |              33 |      43 |
+| **Bodyweight & Floor / Mat**             |          11 |              32 |      43 |
 | **Elastic / Resistance Bands**           |           5 |              13 |      18 |
 | **Wall**                                 |           3 |               5 |       8 |
 | **Foam Roller**                          |           5 |               5 |      10 |
 | **Pilates & Mobility (Built-In Extras)** |          14 |               0 |      14 |
-| **Total**                                |      **51** |          **78** | **129** |
+| **Total**                                |      **52** |          **77** | **129** |
 
 ---
 
@@ -103,7 +103,7 @@ A structured, machine-readable master database of **Freeletics-style single exer
 | `not-implemented` | High Knees                      | `—`                   | `lower, abs`        | Cardio • Hip Flexors • Calves        | `none`             | `strength`                    | `10, 15, 20` | `new: high-knees`        |
 | `not-implemented` | Squat Jumps                     | `—`                   | `lower`             | Explosive Quads • Glutes • Calves    | `none`             | `strength`                    | `10, 15, 20` | `new: squat-jump`        |
 | `not-implemented` | Forward Lunges                  | `—`                   | `lower`             | Quads • Glutes • Hamstrings          | `none`             | `strength`                    | `10, 15, 20` | `new: forward-lunge`     |
-| `not-implemented` | Split Lunges (Jump Lunges)      | `—`                   | `lower`             | Explosive Quads • Glutes             | `none`             | `strength`                    | `15, 20`     | `new: split-lunge`       |
+| `implemented`     | Split Lunges (Jump Lunges)      | `ex-split-lunge`      | `lower`             | Explosive Quads • Glutes             | `none`             | `strength`                    | `15, 20`     | `split-lunge`            |
 | `not-implemented` | Side Lunges                     | `—`                   | `lower`             | Adductors • Glutes • Hip Mobility    | `none`             | `strength, mobility`          | `10, 15, 20` | `new: side-lunge`        |
 | `not-implemented` | Cossack Squats                  | `—`                   | `lower`             | Adductors • Glutes • Deep Mobility   | `none`             | `strength, mobility`          | `15, 20`     | `new: cossack-squat`     |
 | `not-implemented` | Pistol Squats (Assisted/Full)   | `—`                   | `lower`             | Unilateral Quads • Glutes • Balance  | `none`             | `strength`                    | `15, 20`     | `new: pistol-squat`      |

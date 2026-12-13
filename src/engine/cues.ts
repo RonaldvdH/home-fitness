@@ -232,6 +232,15 @@ export const ANIMATION_CUES: Record<AnimationId, AnimationCueMetadata> = {
       'Inhale Flow',
     ],
   },
+  'split-lunge': {
+    cues: [
+      'Deep Athletic Split Lunge',
+      'Explode Up & Pump Arms',
+      'Keep Torso Tall & Braced',
+      'Land Soft Into Next Rep',
+    ],
+    breathCues: ['Inhale Load Lunge', 'Exhale Explode Up', 'Absorb Softly', 'Stay Balanced'],
+  },
 };
 
 export function getAnimationCues(type: AnimationId): readonly [string, string, string, string] {
