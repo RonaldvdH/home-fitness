@@ -232,6 +232,20 @@ export const ANIMATION_CUES: Record<AnimationId, AnimationCueMetadata> = {
       'Inhale Flow',
     ],
   },
+  'flutter-kicks': {
+    cues: [
+      'Press Lower Back Flat',
+      'Lift Straight Legs Low',
+      'Alternate Crisp Scissor Kicks',
+      'Keep Core Braced Tightly',
+    ],
+    breathCues: [
+      'Steady Rhythmic Breath',
+      'Brace Lower Abs',
+      'Exhale Kick Up',
+      'Keep Heels Off Mat',
+    ],
+  },
 };
 
 export function getAnimationCues(type: AnimationId): readonly [string, string, string, string] {

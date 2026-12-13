@@ -22,12 +22,12 @@ A structured, machine-readable master database of **Freeletics-style single exer
 | Category                                 | Implemented | Not Implemented |   Total |
 | ---------------------------------------- | ----------: | --------------: | ------: |
 | **Dumbbells**                            |          14 |              22 |      36 |
-| **Bodyweight & Floor / Mat**             |          10 |              33 |      43 |
+| **Bodyweight & Floor / Mat**             |          11 |              32 |      43 |
 | **Elastic / Resistance Bands**           |           5 |              13 |      18 |
 | **Wall**                                 |           3 |               5 |       8 |
 | **Foam Roller**                          |           5 |               5 |      10 |
 | **Pilates & Mobility (Built-In Extras)** |          14 |               0 |      14 |
-| **Total**                                |      **51** |          **78** | **129** |
+| **Total**                                |      **52** |          **77** | **129** |
 
 ---
 
@@ -114,7 +114,7 @@ A structured, machine-readable master database of **Freeletics-style single exer
 | `not-implemented` | Situps                          | `—`                   | `abs`               | Full Rectus Abdominis • Hip Flexors  | `floor`            | `strength`                    | `10, 15, 20` | `new: situp`             |
 | `not-implemented` | Bicycle Crunches                | `—`                   | `abs`               | Obliques • Upper & Lower Abs         | `floor`            | `strength, pilates`           | `10, 15, 20` | `new: bicycle-crunch`    |
 | `not-implemented` | Jackknives (V-Ups)              | `—`                   | `abs`               | Upper & Lower Abs • Coordination     | `floor`            | `strength`                    | `10, 15, 20` | `new: jackknife`         |
-| `not-implemented` | Flutter Kicks                   | `—`                   | `abs`               | Lower Abs • Hip Flexors              | `floor`            | `strength, pilates`           | `10, 15, 20` | `new: flutter-kicks`     |
+| `implemented`     | Flutter Kicks                   | `ex-flutter-kicks`    | `abs`               | Lower Abs • Hip Flexors              | `floor`            | `strength, pilates`           | `10, 15, 20` | `flutter-kicks`          |
 | `not-implemented` | Forearm Plank Hold              | `—`                   | `abs`               | Deep Core • Isometric Stability      | `floor`            | `strength, pilates`           | `10, 15, 20` | `new: forearm-plank`     |
 | `not-implemented` | Side Plank Hold                 | `—`                   | `abs`               | Obliques • Lateral Core              | `floor`            | `strength, pilates`           | `10, 15, 20` | `new: side-plank`        |
 | `not-implemented` | Side Plank Twists               | `—`                   | `abs, upper`        | Obliques • Thoracic Rotation         | `floor`            | `strength, pilates`           | `15, 20`     | `new: side-plank-twist`  |
