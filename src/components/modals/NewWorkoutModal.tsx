@@ -51,7 +51,9 @@ function formatSpaceSummary(space: WorkoutSpace): string {
   if (space.availableEquipment.length === 0) return 'Standing Bodyweight only';
   return space.availableEquipment
     .map((tag) =>
-      tag === 'dumbbells' ? `${space.dumbbellWeightKg}kg DB` : EQUIPMENT_TAG_LABELS[tag],
+      tag === 'dumbbells'
+        ? `${space.dumbbellCount === 1 ? '1×' : '2×'} ${space.dumbbellWeightKg}kg DB`
+        : EQUIPMENT_TAG_LABELS[tag],
     )
     .join(' • ');
 }
