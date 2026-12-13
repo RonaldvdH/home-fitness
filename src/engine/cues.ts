@@ -232,6 +232,20 @@ export const ANIMATION_CUES: Record<AnimationId, AnimationCueMetadata> = {
       'Inhale Flow',
     ],
   },
+  standup: {
+    cues: [
+      'Tuck Heels Near Glutes',
+      'Swing Arms Forward & Roll Up',
+      'Drive Through Planted Feet',
+      'Lower Back with Control',
+    ],
+    breathCues: [
+      'Exhale Roll Forward',
+      'Drive to Stand Tall',
+      'Inhale Lower Squat',
+      'Roll Back Smoothly',
+    ],
+  },
 };
 
 export function getAnimationCues(type: AnimationId): readonly [string, string, string, string] {

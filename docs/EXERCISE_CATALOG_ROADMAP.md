@@ -22,12 +22,12 @@ A structured, machine-readable master database of **Freeletics-style single exer
 | Category                                 | Implemented | Not Implemented |   Total |
 | ---------------------------------------- | ----------: | --------------: | ------: |
 | **Dumbbells**                            |          14 |              22 |      36 |
-| **Bodyweight & Floor / Mat**             |          10 |              33 |      43 |
+| **Bodyweight & Floor / Mat**             |          11 |              32 |      43 |
 | **Elastic / Resistance Bands**           |           5 |              13 |      18 |
 | **Wall**                                 |           3 |               5 |       8 |
 | **Foam Roller**                          |           5 |               5 |      10 |
 | **Pilates & Mobility (Built-In Extras)** |          14 |               0 |      14 |
-| **Total**                                |      **51** |          **78** | **129** |
+| **Total**                                |      **52** |          **77** | **129** |
 
 ---
 
@@ -109,7 +109,7 @@ A structured, machine-readable master database of **Freeletics-style single exer
 | `not-implemented` | Pistol Squats (Assisted/Full)   | `—`                   | `lower`             | Unilateral Quads • Glutes • Balance  | `none`             | `strength`                    | `15, 20`     | `new: pistol-squat`      |
 | `not-implemented` | Shoulder Bridge Leg Raises      | `—`                   | `lower, abs`        | Glutes • Hamstrings • Stability      | `floor`            | `strength, pilates`           | `10, 15, 20` | `new: single-leg-bridge` |
 | `not-implemented` | Bodyweight Calf Raises          | `—`                   | `lower`             | Calves • Ankle Stability             | `none`             | `strength`                    | `10, 15, 20` | `new: calf-raise`        |
-| `not-implemented` | Standups                        | `—`                   | `lower, abs`        | Explosive Core • Hips • Legs         | `floor`            | `strength`                    | `15, 20`     | `new: standup`           |
+| `implemented`     | Standups                        | `ex-standup`          | `lower, abs`        | Explosive Core • Hips • Legs         | `floor`            | `strength`                    | `15, 20`     | `standup`                |
 | `not-implemented` | Climbers / Mountain Climbers    | `—`                   | `abs, lower`        | Core • Hip Flexors • Cardio          | `floor`            | `strength`                    | `10, 15, 20` | `new: mountain-climber`  |
 | `not-implemented` | Situps                          | `—`                   | `abs`               | Full Rectus Abdominis • Hip Flexors  | `floor`            | `strength`                    | `10, 15, 20` | `new: situp`             |
 | `not-implemented` | Bicycle Crunches                | `—`                   | `abs`               | Obliques • Upper & Lower Abs         | `floor`            | `strength, pilates`           | `10, 15, 20` | `new: bicycle-crunch`    |
