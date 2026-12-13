@@ -232,6 +232,15 @@ export const ANIMATION_CUES: Record<AnimationId, AnimationCueMetadata> = {
       'Inhale Flow',
     ],
   },
+  'calf-raise': {
+    cues: [
+      'Stand Tall, Feet Hip-Width',
+      'Rise High Onto Balls of Feet',
+      'Squeeze Calves at Peak',
+      'Lower Heels Slowly Down',
+    ],
+    breathCues: ['Exhale Rise High', 'Hold Peak Squeeze', 'Inhale Lower Slow', 'Stay Balanced'],
+  },
 };
 
 export function getAnimationCues(type: AnimationId): readonly [string, string, string, string] {
