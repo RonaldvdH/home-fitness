@@ -75,6 +75,7 @@ const MOTION_GUIDE_JOINTS: Record<AnimationId, readonly MotionGuideJoint[]> = {
   'glute-stretch': ['leftKnee', 'rightAnkle'],
   'leg-swings': ['rightAnkle'],
   'jumping-jacks': ['leftHand', 'rightHand'],
+  'forearm-plank': [],
 };
 
 function readMotionGuidePoint(pose: RigPose3D, joint: MotionGuideJoint): Vec3 {

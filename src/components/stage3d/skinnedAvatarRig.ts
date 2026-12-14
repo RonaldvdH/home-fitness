@@ -323,16 +323,36 @@ export function createAvatarPoseApplier(
       pose.prop.kind === 'wall'
         ? { x: 0, y: 1, z: 0 }
         : { x: frame.chestBasis.up.x, y: 0, z: frame.chestBasis.up.z };
-    const applyWrist = (hand: Bone | null, w: number) => {
+    const applyWrist = (hand: Bone | null, w: number, isLeft: boolean) => {
       if (!hand) return;
-      if (w > 0.01) alignBoneToWorldDir(hand, palmFwd, 0.85 * w);
-      else {
-        const rest = restMap.get(hand);
-        if (rest) hand.quaternion.copy(rest.restLocalQuat);
+      const rest = restMap.get(hand);
+      if (w > 0.01) {
+        alignBoneToWorldDir(hand, palmFwd, 0.85 * w);
+        if (pose.prop.kind !== 'wall' && rest) {
+          hand.getWorldQuaternion(tmpCurrentWorldQ);
+          tmpBindDeltaQ.copy(rest.restWorldQuat).invert().premultiply(tmpCurrentWorldQ);
+          tmpCurDir
+            .set(isLeft ? -Math.SQRT1_2 : Math.SQRT1_2, -Math.SQRT1_2, 0)
+            .applyQuaternion(tmpBindDeltaQ);
+          tmpDir.set(palmFwd.x, palmFwd.y, palmFwd.z).normalize();
+          tmpCurDir.addScaledVector(tmpDir, -tmpCurDir.dot(tmpDir));
+          if (tmpCurDir.lengthSq() > 1e-4) {
+            tmpCurDir.normalize();
+            tmpVx.set(0, -1, 0);
+            tmpVy.crossVectors(tmpCurDir, tmpVx);
+            const roll = Math.atan2(tmpVy.dot(tmpDir), tmpCurDir.dot(tmpVx)) * w;
+            if (Math.abs(roll) > 0.01) {
+              tmpDeltaWorldQ.setFromAxisAngle(tmpDir, roll);
+              applyWorldDeltaToBone(hand, tmpDeltaWorldQ);
+            }
+          }
+        }
+      } else if (rest) {
+        hand.quaternion.copy(rest.restLocalQuat);
       }
     };
-    applyWrist(skel.leftHand, frame.contacts.leftHandPlantWeight);
-    applyWrist(skel.rightHand, frame.contacts.rightHandPlantWeight);
+    applyWrist(skel.leftHand, frame.contacts.leftHandPlantWeight, true);
+    applyWrist(skel.rightHand, frame.contacts.rightHandPlantWeight, false);
 
     rootGroup.updateMatrixWorld(true);
 
@@ -344,6 +364,8 @@ export function createAvatarPoseApplier(
     });
     poseArmSide(true, true);
     poseArmSide(false, true);
+    applyWrist(skel.leftHand, frame.contacts.leftHandPlantWeight, true);
+    applyWrist(skel.rightHand, frame.contacts.rightHandPlantWeight, false);
     clampAvatarAboveFloor(rootGroup, skel, tmpLocalPos, pose.prop);
 
     // 8. Sync live world palm/knee/ankle/toe vectors for propsRig
