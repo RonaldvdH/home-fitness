@@ -255,14 +255,14 @@ export function createAvatarPoseApplier(
       if (planted) {
         solvePlantedArmIK(upper, lower, target, len1, len2, pole, fkUpper, fkLower, weight);
         if (pose.prop.kind !== 'wall' && weight > 0.01) {
-          const inward = isLeft
-            ? {
+          const palmRollAxis = isLeft
+            ? frame.chestBasis.left
+            : {
                 x: -frame.chestBasis.left.x,
                 y: -frame.chestBasis.left.y,
                 z: -frame.chestBasis.left.z,
-              }
-            : frame.chestBasis.left;
-          applyForearmTwist(lower, fkLower, inward);
+              };
+          applyForearmTwist(lower, fkLower, palmRollAxis);
         }
       } else if (!postGroundOnly) {
         alignBoneToWorldDir(upper, fkUpper);
