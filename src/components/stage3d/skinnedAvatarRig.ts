@@ -254,6 +254,16 @@ export function createAvatarPoseApplier(
       if (!postGroundOnly) alignClavicleForArm(clav, upper, restMap, fkUpper, frame.chestBasis.up);
       if (planted) {
         solvePlantedArmIK(upper, lower, target, len1, len2, pole, fkUpper, fkLower, weight);
+        if (pose.prop.kind !== 'wall' && weight > 0.01) {
+          const inward = isLeft
+            ? {
+                x: -frame.chestBasis.left.x,
+                y: -frame.chestBasis.left.y,
+                z: -frame.chestBasis.left.z,
+              }
+            : frame.chestBasis.left;
+          applyForearmTwist(lower, fkLower, inward);
+        }
       } else if (!postGroundOnly) {
         alignBoneToWorldDir(upper, fkUpper);
         alignUpperArmElbow(
@@ -344,6 +354,8 @@ export function createAvatarPoseApplier(
     });
     poseArmSide(true, true);
     poseArmSide(false, true);
+    applyWrist(skel.leftHand, frame.contacts.leftHandPlantWeight);
+    applyWrist(skel.rightHand, frame.contacts.rightHandPlantWeight);
     clampAvatarAboveFloor(rootGroup, skel, tmpLocalPos, pose.prop);
 
     // 8. Sync live world palm/knee/ankle/toe vectors for propsRig
