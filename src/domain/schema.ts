@@ -62,6 +62,7 @@ export const ANIMATION_IDS = [
   'table-twist',
   'glute-stretch',
   'leg-swings',
+  'jumping-jacks',
 ] as const;
 
 export type AnimationId = (typeof ANIMATION_IDS)[number];
@@ -115,6 +116,8 @@ export interface WorkoutSpace {
   name: string;
   availableEquipment: EquipmentTag[];
   dumbbellWeightKg: number;
+  /** Number of dumbbells available in this Space (1 = single dumbbell only; defaults to 2 = pair). */
+  dumbbellCount?: 1 | 2;
   /** When true, progression nudges can suggest heavier dumbbells; otherwise nudges duration/rounds. */
   hasAdjustableWeights?: boolean;
 }
@@ -276,7 +279,17 @@ export function formatDumbbellWeight(equipment: EquipmentSpec): string | null {
 export function isExerciseEligibleForSpace(exercise: Exercise, space: WorkoutSpace): boolean {
   if (exercise.requiredEquipment.length === 0) return true;
   const available = new Set<EquipmentTag>(space.availableEquipment);
-  return exercise.requiredEquipment.every((tag) => available.has(tag));
+  if (!exercise.requiredEquipment.every((tag) => available.has(tag))) {
+    return false;
+  }
+  if (exercise.equipment.kind === 'dumbbells') {
+    const requiredCount = exercise.equipment.count ?? 2;
+    const availableCount = space.dumbbellCount ?? 2;
+    if (requiredCount > availableCount) {
+      return false;
+    }
+  }
+  return true;
 }
 
 /**
@@ -291,13 +304,14 @@ export function applySpaceToExercise(exercise: Exercise, space: WorkoutSpace): E
   const weightKg = clampDumbbellWeight(space.dumbbellWeightKg, exercise.equipment.weightKg ?? 5);
   const next = structuredClone(exercise) as Exercise;
   const weightPattern = /\b\d+(?:\.\d+)?kg\b/gi;
+  const count = next.equipment.count ?? 2;
 
   next.equipment = {
     ...next.equipment,
     weightKg,
     label: weightPattern.test(next.equipment.label)
       ? next.equipment.label.replace(weightPattern, `${weightKg}kg`)
-      : `${next.equipment.count ?? 2}x ${weightKg}kg Dumbbells`,
+      : `${count}x ${weightKg}kg ${count === 1 ? 'Dumbbell' : 'Dumbbells'}`,
   };
   next.steps = next.steps.map((step) => step.replace(weightPattern, `${weightKg}kg`));
   next.tip = next.tip.replace(weightPattern, `${weightKg}kg`);

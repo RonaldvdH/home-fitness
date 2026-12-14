@@ -124,8 +124,9 @@ describe('tag-driven & space-aware workout preset generator', () => {
     });
 
     expect(preset.exercises.length).toBeGreaterThanOrEqual(4);
-    for (const ex of preset.exercises) {
-      expect(ex.equipment.kind).toBe('dumbbells');
+    const dumbbellExercises = preset.exercises.filter((ex) => ex.equipment.kind === 'dumbbells');
+    expect(dumbbellExercises.length).toBeGreaterThanOrEqual(3);
+    for (const ex of dumbbellExercises) {
       expect(ex.equipment.weightKg).toBe(7.5);
       expect(ex.equipment.label).toContain('7.5kg');
     }
@@ -139,17 +140,17 @@ describe('tag-driven & space-aware workout preset generator', () => {
       dumbbellWeightKg: 5,
     };
 
-    // Upper body currently requires dumbbells/bands/wall/floor, so standing-only must return 0 matches cleanly
-    const upperEmpty = generateWorkoutPreset({
+    // Abs currently requires floor/dumbbells/bands, so standing-only must return 0 matches cleanly
+    const absEmpty = generateWorkoutPreset({
       durationMin: 10,
-      target: 'upper',
+      target: 'abs',
       currentSettings: DEFAULT_SETTINGS,
       space: standingOnlySpace,
       random: createSeededRandom(5),
     });
-    expect(upperEmpty.exercises).toEqual([]);
-    expect(upperEmpty.matchingPoolSize).toBe(0);
-    expect(upperEmpty.estimatedDurationSec).toBe(0);
+    expect(absEmpty.exercises).toEqual([]);
+    expect(absEmpty.matchingPoolSize).toBe(0);
+    expect(absEmpty.estimatedDurationSec).toBe(0);
 
     // Lower body still has standing bodyweight squats & lunges
     const lowerStanding = generateWorkoutPreset({
@@ -403,5 +404,50 @@ describe('tag-driven & space-aware workout preset generator', () => {
     for (let i = 1; i < ordered.length; i++) {
       expect(ordered[i]!.muscleGroups[0]).not.toBe(ordered[i - 1]!.muscleGroups[0]);
     }
+  });
+
+  it('filters strictly to single-dumbbell and bodyweight exercises when Space dumbbellCount is 1', () => {
+    const singleDumbbellSpace: WorkoutSpace = {
+      id: 'space-single-db',
+      name: 'Single Dumbbell Corner',
+      availableEquipment: ['dumbbells', 'floor'],
+      dumbbellWeightKg: 8,
+      dumbbellCount: 1,
+    };
+
+    for (const target of ['upper', 'lower', 'abs', 'full'] as const) {
+      const preset = generateWorkoutPreset({
+        durationMin: 15,
+        target,
+        currentSettings: DEFAULT_SETTINGS,
+        space: singleDumbbellSpace,
+        random: createSeededRandom(11),
+      });
+
+      expect(preset.exercises.length).toBeGreaterThan(0);
+      for (const ex of preset.exercises) {
+        if (ex.equipment.kind === 'dumbbells') {
+          expect(
+            ex.equipment.count ?? 2,
+            `${ex.id} requires 2 dumbbells in a 1-dumbbell Space`,
+          ).toBe(1);
+          expect(ex.equipment.weightKg).toBe(8);
+        }
+      }
+    }
+
+    // Confirm single-dumbbell catalog exercises (e.g. Dumbbell Glute Bridges & Russian Twists) remain eligible
+    const absPreset = generateWorkoutPreset({
+      durationMin: 20,
+      target: 'abs',
+      currentSettings: DEFAULT_SETTINGS,
+      space: singleDumbbellSpace,
+      random: createSeededRandom(3),
+    });
+    expect(
+      absPreset.exercises.some(
+        (ex) => ex.equipment.kind === 'dumbbells' && ex.equipment.count === 1,
+      ),
+    ).toBe(true);
   });
 });

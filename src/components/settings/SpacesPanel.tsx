@@ -6,6 +6,7 @@ import {
   type WorkoutSpace,
 } from '../../domain/schema';
 import type { SpaceFormInput } from '../../state/mutations';
+import { SegmentedControl } from '../ui/segmented-control';
 
 export interface SpacesPanelProps {
   spaces: readonly WorkoutSpace[];
@@ -30,6 +31,7 @@ export function SpacesPanel({
   const [name, setName] = useState('');
   const [availableEquipment, setAvailableEquipment] = useState<EquipmentTag[]>(['wall', 'floor']);
   const [dumbbellWeightKg, setDumbbellWeightKg] = useState(5);
+  const [dumbbellCount, setDumbbellCount] = useState<1 | 2>(2);
   const [hasAdjustableWeights, setHasAdjustableWeights] = useState(false);
 
   const isFormOpen = isAdding || editingId !== null;
@@ -40,6 +42,7 @@ export function SpacesPanel({
     setName('');
     setAvailableEquipment(['wall', 'floor']);
     setDumbbellWeightKg(5);
+    setDumbbellCount(2);
     setHasAdjustableWeights(false);
   };
 
@@ -49,6 +52,7 @@ export function SpacesPanel({
     setName(space.name);
     setAvailableEquipment([...space.availableEquipment]);
     setDumbbellWeightKg(space.dumbbellWeightKg);
+    setDumbbellCount(space.dumbbellCount ?? 2);
     setHasAdjustableWeights(Boolean(space.hasAdjustableWeights));
   };
 
@@ -76,6 +80,7 @@ export function SpacesPanel({
       name,
       availableEquipment,
       dumbbellWeightKg: Number.isFinite(dumbbellWeightKg) ? dumbbellWeightKg : 5,
+      dumbbellCount,
       hasAdjustableWeights,
     });
     if (saved) {
@@ -156,45 +161,66 @@ export function SpacesPanel({
         </div>
 
         {hasDumbbells && (
-          <div>
-            <label
-              for="space-dumbbell-weight"
-              class="block text-xs font-semibold text-slate-300 mb-1"
-            >
-              Dumbbell Weight (kg)
-            </label>
-            <div class="flex items-center gap-2">
-              <input
-                id="space-dumbbell-weight"
-                type="number"
-                min={1}
-                max={50}
-                step={0.5}
-                value={dumbbellWeightKg}
-                onInput={(e) => setDumbbellWeightKg(Number((e.target as HTMLInputElement).value))}
-                class="w-28 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-mono text-white focus:border-emerald-500 focus:outline-none"
+          <div class="space-y-3">
+            <div>
+              <span class="block text-xs font-semibold text-slate-300 mb-1.5">Dumbbell Setup</span>
+              <SegmentedControl<'1' | '2'>
+                value={String(dumbbellCount) as '1' | '2'}
+                onChange={(val) => setDumbbellCount(val === '1' ? 1 : 2)}
+                ariaLabel="Dumbbell Setup"
+                size="sm"
+                fullWidth
+                options={[
+                  { value: '1', label: '1 Dumbbell', testId: 'space-dumbbell-count-1' },
+                  { value: '2', label: '2 Dumbbells (Pair)', testId: 'space-dumbbell-count-2' },
+                ]}
               />
-              <span class="text-xs text-slate-400">
-                Automatically updates weight labels & 2D/3D cues in this space.
-              </span>
+              <p class="text-[11px] text-slate-500 mt-1">
+                Choose 1 Dumbbell to filter workouts strictly to single-dumbbell &amp; bodyweight
+                exercises.
+              </p>
             </div>
-            <label class="mt-2.5 flex items-start gap-2 text-xs text-slate-300 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={hasAdjustableWeights}
-                onChange={(e) => setHasAdjustableWeights((e.target as HTMLInputElement).checked)}
-                class="mt-0.5 rounded border-slate-700 bg-slate-950 text-emerald-500 focus:ring-emerald-500"
-              />
-              <span>
-                <strong class="font-semibold text-slate-200">
-                  Adjustable / heavier dumbbells available
-                </strong>
-                <span class="block text-[11px] text-slate-400">
-                  Uncheck for fixed-weight dumbbells so progression nudges focus on work time &amp;
-                  rounds instead.
+
+            <div>
+              <label
+                for="space-dumbbell-weight"
+                class="block text-xs font-semibold text-slate-300 mb-1"
+              >
+                Dumbbell Weight (kg)
+              </label>
+              <div class="flex items-center gap-2">
+                <input
+                  id="space-dumbbell-weight"
+                  type="number"
+                  min={1}
+                  max={50}
+                  step={0.5}
+                  value={dumbbellWeightKg}
+                  onInput={(e) => setDumbbellWeightKg(Number((e.target as HTMLInputElement).value))}
+                  class="w-28 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-mono text-white focus:border-emerald-500 focus:outline-none"
+                />
+                <span class="text-xs text-slate-400">
+                  Automatically updates weight labels & 2D/3D cues in this space.
                 </span>
-              </span>
-            </label>
+              </div>
+              <label class="mt-2.5 flex items-start gap-2 text-xs text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={hasAdjustableWeights}
+                  onChange={(e) => setHasAdjustableWeights((e.target as HTMLInputElement).checked)}
+                  class="mt-0.5 rounded border-slate-700 bg-slate-950 text-emerald-500 focus:ring-emerald-500"
+                />
+                <span>
+                  <strong class="font-semibold text-slate-200">
+                    Adjustable / heavier dumbbells available
+                  </strong>
+                  <span class="block text-[11px] text-slate-400">
+                    Uncheck for fixed-weight dumbbells so progression nudges focus on work time
+                    &amp; rounds instead.
+                  </span>
+                </span>
+              </label>
+            </div>
           </div>
         )}
 
@@ -285,7 +311,7 @@ export function SpacesPanel({
                       class="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 text-[11px] text-slate-300"
                     >
                       {tag === 'dumbbells'
-                        ? `${space.dumbbellWeightKg}kg Dumbbells`
+                        ? `${space.dumbbellCount === 1 ? '1×' : '2×'} ${space.dumbbellWeightKg}kg ${space.dumbbellCount === 1 ? 'Dumbbell' : 'Dumbbells'}`
                         : EQUIPMENT_TAG_LABELS[tag]}
                     </span>
                   ))
