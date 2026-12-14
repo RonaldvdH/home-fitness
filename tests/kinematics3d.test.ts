@@ -261,7 +261,7 @@ describe('pure 3D kinematics engine', () => {
       0.01,
     );
 
-    const isometricHolds = new Set<string>(['wall-sit', 'forearm-plank']);
+    const isometricHolds = new Set<string>(['wall-sit', 'forearm-plank', 'side-plank']);
     for (const id of ANIMATION_IDS) {
       if (isometricHolds.has(id)) {
         expect(computeMotionGuidePaths3D(id)).toEqual([]);

@@ -50,6 +50,7 @@ const FLOOR_ANIMATIONS: ReadonlySet<AnimationId> = new Set<AnimationId>([
   'table-twist',
   'glute-stretch',
   'forearm-plank',
+  'side-plank',
 ]);
 
 const WALL_ANIMATIONS: ReadonlySet<AnimationId> = new Set<AnimationId>([

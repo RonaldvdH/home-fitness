@@ -58,4 +58,50 @@ export const BODYWEIGHT_FLOOR_3D_ANIMATIONS: Partial<Record<AnimationId, Animati
       };
     },
   },
+
+  'side-plank': {
+    id: 'side-plank',
+    cameraPreset: 'floor-three-quarter',
+    computePose: (p) => {
+      const breath = lerp(0, 0.015, p);
+      const incline = 0.28;
+      const pelvis = v3(0.02, 0.34 + breath, 0);
+      const chest = v3(
+        pelvis.x - Math.cos(incline) * RIG_DIMENSIONS.torsoLength,
+        pelvis.y + Math.sin(incline) * RIG_DIMENSIONS.torsoLength,
+        0,
+      );
+      const head = v3(
+        chest.x - Math.cos(incline) * RIG_DIMENSIONS.neckHeadOffset,
+        chest.y + Math.sin(incline) * RIG_DIMENSIONS.neckHeadOffset,
+        0,
+      );
+      const f = buildAnatomicalFrame({
+        pelvis,
+        chest,
+        head,
+        pelvisForward: v3(0, 0, 1),
+        headForward: v3(0, 0, 1),
+      });
+
+      return {
+        ...f,
+        // Top (left) arm reaches vertically toward ceiling; bottom (right) forearm anchors on mat.
+        leftArm: makeArm(
+          f.lShoulder,
+          v3(f.lShoulder.x, f.lShoulder.y + 0.5, 0.02),
+          v3(0.2, 0.1, -0.95),
+        ),
+        rightArm: makeArm(
+          f.rShoulder,
+          v3(f.rShoulder.x, RIG_DIMENSIONS.handFloorY, 0.25),
+          v3(0, -0.95, -0.3),
+        ),
+        leftLeg: makeLeg(f.lHip, v3(0.75, 0.14, 0.12), v3(0, 0, 1), v3(0.05, 0, 1)),
+        rightLeg: makeLeg(f.rHip, v3(0.77, 0.06, -0.02), v3(0, 0, 1), v3(0.05, 0, 1)),
+        cameraPreset: 'floor-three-quarter',
+        prop: { kind: 'none' },
+      };
+    },
+  },
 };

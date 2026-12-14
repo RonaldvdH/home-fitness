@@ -22,12 +22,12 @@ A structured, machine-readable master database of **Freeletics-style single exer
 | Category                                 | Implemented | Not Implemented |   Total |
 | ---------------------------------------- | ----------: | --------------: | ------: |
 | **Dumbbells**                            |          14 |              22 |      36 |
-| **Bodyweight & Floor / Mat**             |          12 |              31 |      43 |
+| **Bodyweight & Floor / Mat**             |          13 |              30 |      43 |
 | **Elastic / Resistance Bands**           |           5 |              13 |      18 |
 | **Wall**                                 |           3 |               5 |       8 |
 | **Foam Roller**                          |           5 |               5 |      10 |
 | **Pilates & Mobility (Built-In Extras)** |          14 |               0 |      14 |
-| **Total**                                |      **53** |          **76** | **129** |
+| **Total**                                |      **54** |          **75** | **129** |
 
 ---
 
@@ -116,7 +116,7 @@ A structured, machine-readable master database of **Freeletics-style single exer
 | `not-implemented` | Jackknives (V-Ups)              | `—`                   | `abs`               | Upper & Lower Abs • Coordination     | `floor`            | `strength`                    | `10, 15, 20` | `new: jackknife`         |
 | `not-implemented` | Flutter Kicks                   | `—`                   | `abs`               | Lower Abs • Hip Flexors              | `floor`            | `strength, pilates`           | `10, 15, 20` | `new: flutter-kicks`     |
 | `implemented`     | Forearm Plank Hold              | `ex-forearm-plank`    | `abs`               | Deep Core • Isometric Stability      | `floor`            | `strength, pilates`           | `10, 15, 20` | `forearm-plank`          |
-| `not-implemented` | Side Plank Hold                 | `—`                   | `abs`               | Obliques • Lateral Core              | `floor`            | `strength, pilates`           | `10, 15, 20` | `new: side-plank`        |
+| `implemented`     | Side Plank Hold                 | `ex-side-plank`       | `abs`               | Obliques • Lateral Core              | `floor`            | `strength, pilates`           | `10, 15, 20` | `side-plank`             |
 | `not-implemented` | Side Plank Twists               | `—`                   | `abs, upper`        | Obliques • Thoracic Rotation         | `floor`            | `strength, pilates`           | `15, 20`     | `new: side-plank-twist`  |
 | `not-implemented` | Hollow Body Hold                | `—`                   | `abs`               | Deep Core • Anti-Extension           | `floor`            | `strength, pilates`           | `10, 15, 20` | `new: hollow-hold`       |
 | `not-implemented` | Bear Crawl / Bear Hold          | `—`                   | `abs, upper, lower` | Full-Body Core • Shoulders • Quads   | `floor`            | `strength`                    | `10, 15, 20` | `new: bear-crawl`        |

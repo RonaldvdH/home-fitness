@@ -41,4 +41,22 @@ export const EXPANDED_BODYWEIGHT_EXERCISES: readonly Exercise[] = [
     ],
     tip: 'Press your forearms firmly into the mat and keep your hips level without sagging or piking.',
   },
+  {
+    id: 'ex-side-plank',
+    name: 'Side Plank Hold',
+    muscleGroup: 'Obliques • Lateral Core',
+    muscleGroups: ['abs'],
+    durations: [10, 15, 20],
+    requiredEquipment: ['floor'],
+    styles: ['strength', 'pilates'],
+    equipment: { kind: 'bodyweight', label: 'Bodyweight (Floor / Mat)' },
+    animationType: 'side-plank',
+    active: true,
+    steps: [
+      'Lie on your right side with your bottom elbow stacked directly beneath your shoulder and forearm pointing forward.',
+      'Stack your feet and lift your hips off the mat until your body forms a straight diagonal line from head to heels.',
+      'Extend your top arm toward the ceiling, brace your obliques, and hold steadily while breathing evenly.',
+    ],
+    tip: 'Drive your bottom forearm down into the mat and lift your underside waist so your hips never sag.',
+  },
 ];
