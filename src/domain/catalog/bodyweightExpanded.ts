@@ -23,4 +23,22 @@ export const EXPANDED_BODYWEIGHT_EXERCISES: readonly Exercise[] = [
     ],
     tip: 'Land lightly on the balls of your feet with soft knees to keep the rhythm brisk and joint-friendly.',
   },
+  {
+    id: 'ex-forearm-plank',
+    name: 'Forearm Plank Hold',
+    muscleGroup: 'Deep Core • Isometric Stability',
+    muscleGroups: ['abs'],
+    durations: [10, 15, 20],
+    requiredEquipment: ['floor'],
+    styles: ['strength', 'pilates'],
+    equipment: { kind: 'bodyweight', label: 'Bodyweight (Floor / Mat)' },
+    animationType: 'forearm-plank',
+    active: true,
+    steps: [
+      'Place forearms parallel on the mat with elbows directly beneath your shoulders and palms grounded.',
+      'Extend your legs back onto the balls of your feet and form a straight line from head to heels.',
+      'Brace your abs, squeeze your glutes, and hold steadily while breathing evenly through the nose.',
+    ],
+    tip: 'Press your forearms firmly into the mat and keep your hips level without sagging or piking.',
+  },
 ];

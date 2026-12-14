@@ -192,6 +192,7 @@ export const ANIMATION_MUSCLE_HIGHLIGHTS: Record<AnimationId, AnimationMuscleSpe
   'glute-stretch': { primary: ['glutes'], secondary: ['thighs', 'core'] },
   'leg-swings': { primary: ['thighs', 'glutes'], secondary: ['calves', 'core'] },
   'jumping-jacks': { primary: ['calves', 'shoulders'], secondary: ['thighs', 'core'] },
+  'forearm-plank': { primary: ['core'], secondary: ['shoulders', 'glutes'] },
 };
 
 const KEYWORD_MATCHERS: readonly { pattern: RegExp; region: BodyRegion }[] = [
