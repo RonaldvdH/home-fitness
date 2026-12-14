@@ -233,4 +233,18 @@ describe('Pure RigPose3D -> Humanoid Bone Retargeting (Phase 9 / ADR-0008)', () 
       ),
     ).toBe('open-flat');
   });
+
+  it('scales planted floor-hand horizontal offsets by armReachScale so RIG_DIMENSIONS angles hold on trainer-male.glb', () => {
+    const pushUpPose = computeAnimation3DFrame('push-up', 0).pose;
+    const frame = computeRetargetFrame(pushUpPose, 'push-up', TRAINER_MALE_BONE_LENGTHS);
+    const audit = simulateAvatarContacts(pushUpPose, 'push-up', TRAINER_MALE_BONE_LENGTHS);
+
+    // Hands should remain tightly grounded with zero over-reach stretching on the shorter trainer rig.
+    expect(audit.plantedHandMaxError).toBeLessThan(0.025);
+    expect(frame.armReachScale).toBeLessThan(0.85);
+    // Retargeted left hand X should shift inward toward the scaled trainer shoulder rather than staying at raw pose X.
+    expect(Math.abs(frame.contacts.leftHandTarget.x)).toBeLessThan(
+      Math.abs(pushUpPose.leftArm.hand.x),
+    );
+  });
 });

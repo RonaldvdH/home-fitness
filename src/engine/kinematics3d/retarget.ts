@@ -179,8 +179,21 @@ function smoothPlantWeight(y: number): number {
   return t * t * (3 - 2 * t);
 }
 
-function blendHandTarget(h: Vec3, w: number): Vec3 {
-  return v3(h.x, h.y + (HAND_FLOOR_CONTACT_Y - h.y) * w, h.z);
+function blendFloorHandTarget(
+  poseHand: Vec3,
+  poseShoulder: Vec3,
+  retargetShoulder: Vec3,
+  armReachScale: number,
+  w: number,
+  scaleHorizontal: boolean,
+): Vec3 {
+  const x = scaleHorizontal
+    ? retargetShoulder.x + (poseHand.x - poseShoulder.x) * armReachScale
+    : poseHand.x;
+  const z = scaleHorizontal
+    ? retargetShoulder.z + (poseHand.z - poseShoulder.z) * armReachScale
+    : poseHand.z;
+  return v3(x, poseHand.y + (HAND_FLOOR_CONTACT_Y - poseHand.y) * w, z);
 }
 
 /**
@@ -341,6 +354,17 @@ export function computeRetargetFrame(
     pelvisPosition = v3(pose.pelvis.x, pose.pelvis.y * legReachScale, pose.pelvis.z);
   }
 
+  // Compute avatar-proportioned shoulder positions so planted floor hands scale horizontally
+  // around the real skinned shoulder by armReachScale (preserving exact RIG_DIMENSIONS elbow angles).
+  const torsoScale = armReachScale < 0.95 ? 0.88 : 1;
+  const shoulderHalfWidth = armReachScale < 0.95 ? 0.16 : RIG_DIMENSIONS.shoulderHalfWidth;
+  const retargetChest = add3(
+    pelvisPosition,
+    scale3(pelvisBasis.up, len3(sub3(pose.chest, pose.pelvis)) * torsoScale),
+  );
+  const retargetLeftShoulder = add3(retargetChest, scale3(chestBasis.left, shoulderHalfWidth));
+  const retargetRightShoulder = add3(retargetChest, scale3(chestBasis.left, -shoulderHalfWidth));
+
   const contacts: ContactTargets3D = {
     leftHandPlanted,
     rightHandPlanted,
@@ -352,10 +376,24 @@ export function computeRetargetFrame(
     rightKneePlanted,
     leftHandTarget: isWallHandMode
       ? projectWallHand(pose.leftArm.hand, leftHandPlantWeight)
-      : blendHandTarget(pose.leftArm.hand, leftHandPlantWeight),
+      : blendFloorHandTarget(
+          pose.leftArm.hand,
+          pose.leftArm.shoulder,
+          retargetLeftShoulder,
+          armReachScale,
+          leftHandPlantWeight,
+          isArmFloorMode,
+        ),
     rightHandTarget: isWallHandMode
       ? projectWallHand(pose.rightArm.hand, rightHandPlantWeight)
-      : blendHandTarget(pose.rightArm.hand, rightHandPlantWeight),
+      : blendFloorHandTarget(
+          pose.rightArm.hand,
+          pose.rightArm.shoulder,
+          retargetRightShoulder,
+          armReachScale,
+          rightHandPlantWeight,
+          isArmFloorMode,
+        ),
     leftAnkleTarget: pose.leftLeg.ankle,
     rightAnkleTarget: pose.rightLeg.ankle,
   };
