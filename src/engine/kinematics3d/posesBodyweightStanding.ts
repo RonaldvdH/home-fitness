@@ -103,14 +103,24 @@ export const BODYWEIGHT_STANDING_3D_ANIMATIONS: Partial<
     id: 'sprawl',
     cameraPreset: 'floor-three-quarter',
     computePose: (p) => {
-      const arc = Math.sin(Math.PI * p);
-      const angle = lerp(Math.PI / 2 - 0.1, Math.PI - 0.14, p);
+      // C-infinity smooth staggered sprawl stages (zero velocity corners):
+      // squatP leads early (drop hips & plant hands while feet stay under hips),
+      // kickP lags smoothly (shoot legs back into high plank once hands approach the mat).
+      const squatP = 1 - (1 - p) * (1 - p);
+      const kickP = p * p;
+
+      const angle =
+        Math.PI / 2 - 0.08 + squatP * 0.66 + kickP * (Math.PI - 0.14 - (Math.PI / 2 - 0.08 + 0.66));
       const upX = Math.cos(angle);
       const upY = Math.sin(angle);
       const fwdX = -Math.sin(angle);
       const fwdY = Math.cos(angle);
 
-      const pelvis = lerp3(v3(-0.08, 0.82, 0), v3(0.08, 0.32, 0), p);
+      const pelvis = v3(
+        -0.08 + squatP * 0.12 + kickP * 0.04,
+        0.84 - squatP * 0.36 - kickP * 0.14,
+        0,
+      );
       const chest = v3(pelvis.x + 0.45 * upX, pelvis.y + 0.45 * upY, 0);
       const head = v3(chest.x + 0.2 * upX, chest.y + 0.2 * upY, 0);
       const f = buildAnatomicalFrame({
@@ -121,14 +131,16 @@ export const BODYWEIGHT_STANDING_3D_ANIMATIONS: Partial<
         headForward: v3(fwdX, fwdY, 0),
       });
 
-      const handX = lerp(-0.26, -0.36, p) - 0.12 * arc;
-      const handY = lerp(1.24, RIG_DIMENSIONS.handFloorY, p);
-      const handZ = lerp(0.2, 0.23, p);
+      // Hands reach down during squatP and plant cleanly as hips settle into the plank.
+      const handX = lerp(-0.22, -0.34, squatP);
+      const handY = lerp(1.08, RIG_DIMENSIONS.handFloorY, p);
+      const handZ = lerp(0.2, 0.23, squatP);
 
-      const footX = lerp(-0.08, 0.74, p);
-      const footY = lerp(RIG_DIMENSIONS.footSoleY, 0.08, p);
-      const kneePole = normalize3(v3(fwdX, fwdY, 0));
-      const footDir = normalize3(lerp3(v3(-1, 0, 0), v3(-0.2, -0.98, 0), p));
+      // Feet stay planted during the initial squat, then shoot back smoothly during kickP.
+      const footX = lerp(-0.08, 0.74, kickP);
+      const footY = lerp(RIG_DIMENSIONS.footSoleY, 0.08, kickP);
+      const kneePole = normalize3(lerp3(v3(-0.95, 0.3, 0), v3(-0.25, -0.97, 0), kickP));
+      const footDir = normalize3(lerp3(v3(-1, 0, 0), v3(-0.2, -0.98, 0), kickP));
 
       return {
         ...f,
