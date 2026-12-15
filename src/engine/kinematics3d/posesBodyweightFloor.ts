@@ -347,8 +347,9 @@ export const BODYWEIGHT_FLOOR_3D_ANIMATIONS: Partial<Record<AnimationId, Animati
         chest.y + Math.sin(incline) * RIG_DIMENSIONS.neckHeadOffset,
         0,
       );
-      const twist = lerp(0, 0.72, p);
-      const headTwist = twist * 0.55;
+      // Rotate upper torso ~60 deg toward the mat as the top arm threads underneath the waist.
+      const twist = lerp(0, 1.02, p);
+      const headTwist = twist * 0.65;
       const f = buildAnatomicalFrame({
         pelvis,
         chest,
@@ -358,21 +359,21 @@ export const BODYWEIGHT_FLOOR_3D_ANIMATIONS: Partial<Record<AnimationId, Animati
         headForward: v3(0, -Math.sin(headTwist), Math.cos(headTwist)),
       });
 
-      // Top (left) hand sweeps along a constant-radius forward arc (+Z) from overhead down under the waist.
-      const sweep = lerp(0.1, 2.25, p);
-      const reach = 0.45;
+      // Top (left) hand sweeps from overhead (+Y), out in front (+Z mid-arc), then threads
+      // cleanly underneath the waist (-Z) with a long, natural reach (zero upper-arm twist collapse).
+      const midArcZ = Math.sin(Math.PI * p) * 0.34;
       const lHand = v3(
-        f.lShoulder.x + lerp(0, 0.16, p),
-        f.lShoulder.y + Math.cos(sweep) * reach,
-        f.lShoulder.z + Math.sin(sweep) * reach,
+        lerp(f.lShoulder.x, -0.05, p),
+        lerp(f.lShoulder.y + 0.46, 0.2, p),
+        lerp(0.04, -0.18, p) + midArcZ,
       );
 
       return {
         ...f,
-        leftArm: makeArm(f.lShoulder, lHand, v3(-0.35, 0.35, 0.85)),
+        leftArm: makeArm(f.lShoulder, lHand, v3(-0.2, 0.4, 0.9)),
         rightArm: makeArm(
           f.rShoulder,
-          v3(f.rShoulder.x, RIG_DIMENSIONS.handFloorY, 0.25),
+          v3(f.rShoulder.x, RIG_DIMENSIONS.handFloorY, 0.22),
           v3(0, -0.95, -0.3),
         ),
         leftLeg: makeLeg(f.lHip, v3(0.75, 0.14, 0.12), v3(0, 0, 1), v3(0.05, 0, 1)),
