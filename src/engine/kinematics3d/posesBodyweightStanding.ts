@@ -58,7 +58,7 @@ export const BODYWEIGHT_STANDING_3D_ANIMATIONS: Partial<
 
   burpee: {
     id: 'burpee',
-    cameraPreset: 'floor-three-quarter',
+    cameraPreset: 'three-quarter',
     computePose: (p) => {
       const arc = Math.sin(Math.PI * p);
       const angle = lerp(Math.PI / 2, Math.PI - 0.14, p);
@@ -93,7 +93,7 @@ export const BODYWEIGHT_STANDING_3D_ANIMATIONS: Partial<
         rightArm: makeArm(f.rShoulder, v3(handX, handY, -handZ), v3(0.55, 0.25, -0.8)),
         leftLeg: makeLeg(f.lHip, v3(footX, footY, 0.15), kneePole, footDir),
         rightLeg: makeLeg(f.rHip, v3(footX, footY, -0.15), kneePole, footDir),
-        cameraPreset: 'floor-three-quarter',
+        cameraPreset: 'three-quarter',
         prop: { kind: 'none' },
       };
     },
@@ -101,7 +101,7 @@ export const BODYWEIGHT_STANDING_3D_ANIMATIONS: Partial<
 
   sprawl: {
     id: 'sprawl',
-    cameraPreset: 'floor-three-quarter',
+    cameraPreset: 'three-quarter',
     computePose: (p) => {
       // C-infinity smooth staggered sprawl stages (zero velocity corners):
       // squatP leads early (drop hips & plant hands while feet stay under hips),
@@ -148,7 +148,7 @@ export const BODYWEIGHT_STANDING_3D_ANIMATIONS: Partial<
         rightArm: makeArm(f.rShoulder, v3(handX, handY, -handZ), v3(0.55, 0.25, -0.8)),
         leftLeg: makeLeg(f.lHip, v3(footX, footY, 0.16), kneePole, footDir),
         rightLeg: makeLeg(f.rHip, v3(footX, footY, -0.16), kneePole, footDir),
-        cameraPreset: 'floor-three-quarter',
+        cameraPreset: 'three-quarter',
         prop: { kind: 'none' },
       };
     },
@@ -192,9 +192,10 @@ export const BODYWEIGHT_STANDING_3D_ANIMATIONS: Partial<
     id: 'squat-jump',
     cameraPreset: 'three-quarter',
     computePose: (p) => {
-      const pelvis = lerp3(v3(0, 0.52, -0.14), v3(0, 0.87, 0), p);
-      const chest = lerp3(v3(0, 0.92, 0.04), v3(0, 1.32, 0), p);
-      const head = lerp3(v3(0, 1.11, 0.11), v3(0, 1.52, 0), p);
+      const hop = Math.sin(Math.PI * p);
+      const pelvis = lerp3(v3(0, 0.52, -0.14), v3(0, 0.89, 0), p);
+      const chest = lerp3(v3(0, 0.92, 0.04), v3(0, 1.34, 0), p);
+      const head = lerp3(v3(0, 1.11, 0.11), v3(0, 1.54, 0), p);
       const f = buildAnatomicalFrame({
         pelvis,
         chest,
@@ -203,27 +204,18 @@ export const BODYWEIGHT_STANDING_3D_ANIMATIONS: Partial<
         headForward: v3(0, 0, 1),
       });
 
-      const arc = Math.sin(Math.PI * p);
-      const handX = lerp(0.25, 0.22, p);
-      const handY = lerp(0.72, 1.56, p);
-      const handZ = lerp(-0.08, 0.14, p) + 0.24 * arc;
+      const handX = lerp(0.24, 0.22, p);
+      const handY = lerp(0.68, 1.72, p);
+      const handZ = lerp(-0.08, 0.1, p) + 0.22 * hop;
+      const footY = RIG_DIMENSIONS.footSoleY + hop * 0.042;
+      const toeDirY = -hop * 0.3;
 
       return {
         ...f,
-        leftArm: makeArm(f.lShoulder, v3(handX, handY, handZ), v3(0.25, -0.35, -0.9)),
-        rightArm: makeArm(f.rShoulder, v3(-handX, handY, handZ), v3(-0.25, -0.35, -0.9)),
-        leftLeg: makeLeg(
-          f.lHip,
-          v3(0.18, RIG_DIMENSIONS.footSoleY, 0),
-          v3(0.15, 0.1, 1),
-          v3(0.1, 0, 0.99),
-        ),
-        rightLeg: makeLeg(
-          f.rHip,
-          v3(-0.18, RIG_DIMENSIONS.footSoleY, 0),
-          v3(-0.15, 0.1, 1),
-          v3(-0.1, 0, 0.99),
-        ),
+        leftArm: makeArm(f.lShoulder, v3(handX, handY, handZ), v3(0.35, -0.25, -0.9)),
+        rightArm: makeArm(f.rShoulder, v3(-handX, handY, handZ), v3(-0.35, -0.25, -0.9)),
+        leftLeg: makeLeg(f.lHip, v3(0.18, footY, 0), v3(0.15, 0.1, 1), v3(0.1, toeDirY, 0.94)),
+        rightLeg: makeLeg(f.rHip, v3(-0.18, footY, 0), v3(-0.15, 0.1, 1), v3(-0.1, toeDirY, 0.94)),
         cameraPreset: 'three-quarter',
         prop: { kind: 'none' },
       };

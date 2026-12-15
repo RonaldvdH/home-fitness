@@ -203,7 +203,7 @@ export const BODYWEIGHT_LOWER_3D_ANIMATIONS: Partial<Record<AnimationId, Animati
 
   standup: {
     id: 'standup',
-    cameraPreset: 'floor-three-quarter',
+    cameraPreset: 'three-quarter',
     computePose: (p) => {
       const angle = lerp(Math.PI - 0.35, Math.PI / 2, p);
       const upX = Math.cos(angle);
@@ -232,7 +232,7 @@ export const BODYWEIGHT_LOWER_3D_ANIMATIONS: Partial<Record<AnimationId, Animati
         rightArm: makeArm(f.rShoulder, v3(handX, handY, 0.2), v3(-0.4, -0.5, 0.75)),
         leftLeg: makeLeg(f.lHip, v3(0.42, RIG_DIMENSIONS.footSoleY, -0.16), kneePole, v3(1, 0, 0)),
         rightLeg: makeLeg(f.rHip, v3(0.42, RIG_DIMENSIONS.footSoleY, 0.16), kneePole, v3(1, 0, 0)),
-        cameraPreset: 'floor-three-quarter',
+        cameraPreset: 'three-quarter',
         prop: { kind: 'none' },
       };
     },

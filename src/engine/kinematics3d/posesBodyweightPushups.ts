@@ -240,9 +240,9 @@ export const BODYWEIGHT_PUSHUP_3D_ANIMATIONS: Partial<Record<AnimationId, Animat
           headForward: v3(-0.3, -0.95, 0),
         });
 
-        const rAnkle = lerp3(v3(0.86, 0.08, -0.13), v3(0.42, 0.3, -0.32), p);
-        const rKneePole = normalize3(lerp3(v3(0, -1, 0), v3(-0.2, -0.02, -0.98), p));
-        const rFootDir = normalize3(lerp3(v3(-0.2, -0.98, 0), v3(-0.2, -0.6, -0.78), p));
+        const rAnkle = lerp3(v3(0.86, 0.08, -0.13), v3(0.24, 0.16, -0.22), p);
+        const rKneePole = normalize3(lerp3(v3(0, -0.35, -0.94), v3(-0.62, 0.25, -0.74), p));
+        const rFootDir = normalize3(lerp3(v3(-0.2, -0.98, 0), v3(0.7, -0.4, -0.58), p));
 
         return {
           ...f,
