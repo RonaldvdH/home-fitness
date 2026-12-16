@@ -9,6 +9,8 @@ import { BAND_EXERCISES, WALL_EXERCISES } from './bandsAndWall';
 import { EXPANDED_BODYWEIGHT_EXERCISES } from './bodyweightExpanded';
 import { EXPANDED_BODYWEIGHT_STANDING_EXERCISES } from './bodyweightStanding';
 import { ABS_EXERCISES, EXTRA_UPPER_EXERCISES, LOWER_BODY_EXERCISES } from './dumbbells';
+import { DUMBBELL_LOWER_EXERCISES } from './dumbbellsExpandedLower';
+import { DUMBBELL_UPPER_EXERCISES } from './dumbbellsExpandedUpper';
 import { BODYWEIGHT_FLOOR_EXERCISES, FOAM_ROLLER_EXERCISES } from './floorAndRoller';
 import { MOBILITY_EXERCISES, PILATES_EXERCISES } from './pilatesAndMobility';
 
@@ -17,6 +19,8 @@ export function getExerciseCatalog(): Exercise[] {
     ...cloneDefaultExercises(),
     ...(structuredClone(EXTRA_UPPER_EXERCISES) as Exercise[]),
     ...(structuredClone(LOWER_BODY_EXERCISES) as Exercise[]),
+    ...(structuredClone(DUMBBELL_UPPER_EXERCISES) as Exercise[]),
+    ...(structuredClone(DUMBBELL_LOWER_EXERCISES) as Exercise[]),
     ...(structuredClone(ABS_EXERCISES) as Exercise[]),
     ...(structuredClone(BAND_EXERCISES) as Exercise[]),
     ...(structuredClone(WALL_EXERCISES) as Exercise[]),

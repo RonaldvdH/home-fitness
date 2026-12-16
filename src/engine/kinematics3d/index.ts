@@ -11,6 +11,8 @@ import { BODYWEIGHT_FLOOR_3D_ANIMATIONS } from './posesBodyweightFloor';
 import { BODYWEIGHT_LOWER_3D_ANIMATIONS } from './posesBodyweightLower';
 import { BODYWEIGHT_PUSHUP_3D_ANIMATIONS } from './posesBodyweightPushups';
 import { BODYWEIGHT_STANDING_3D_ANIMATIONS } from './posesBodyweightStanding';
+import { DUMBBELL_LOWER_3D_ANIMATIONS } from './posesDumbbellsLower';
+import { DUMBBELL_UPPER_3D_ANIMATIONS } from './posesDumbbellsUpper';
 import { FLOOR_CORE_3D_ANIMATIONS } from './posesFloorCore';
 import { EXPANDED_MOBILITY_3D_ANIMATIONS } from './posesMobilityExpanded';
 import { PILATES_MOBILITY_3D_ANIMATIONS } from './posesPilatesMobility';
@@ -89,6 +91,8 @@ export const ANIMATION_3D_REGISTRY: Record<AnimationId, Animation3DDefinition> =
   ...BODYWEIGHT_PUSHUP_3D_ANIMATIONS,
   ...BODYWEIGHT_STANDING_3D_ANIMATIONS,
   ...BODYWEIGHT_LOWER_3D_ANIMATIONS,
+  ...DUMBBELL_UPPER_3D_ANIMATIONS,
+  ...DUMBBELL_LOWER_3D_ANIMATIONS,
   ...PROPS_3D_ANIMATIONS,
   ...PILATES_MOBILITY_3D_ANIMATIONS,
   ...EXPANDED_MOBILITY_3D_ANIMATIONS,

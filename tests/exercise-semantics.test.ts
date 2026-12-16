@@ -110,6 +110,21 @@ describe('Exercise Instruction-to-Kinematics Semantic Audit', () => {
         }
       }
 
+      // 5b. Alternating arm exercises: left and right hands must diverge meaningfully
+      if (
+        nameLower.includes('alternating') &&
+        (nameLower.includes('raise') || nameLower.includes('curl') || nameLower.includes('press'))
+      ) {
+        const maxHandAsym = Math.max(
+          ...frames.map((f) => Math.abs(f.leftArm.hand.y - f.rightArm.hand.y)),
+        );
+        if (maxHandAsym < 0.18) {
+          failures.push(
+            `${exercise.id} (${exercise.animationType}): alternating arm exercise has only ${maxHandAsym.toFixed(2)}m left-right hand height asymmetry (< 0.18m)`,
+          );
+        }
+      }
+
       // 6. Non-isometric exercises must have visible motion across the cycle
       const isIsometric =
         nameLower.includes('hold') ||

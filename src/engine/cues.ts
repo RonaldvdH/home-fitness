@@ -4,6 +4,7 @@
 
 import type { AnimationId } from '../domain/schema';
 import { BODYWEIGHT_ANIMATION_CUES } from './cuesBodyweight';
+import { DUMBBELL_PHASE_CUES } from './cuesDumbbells';
 
 export const DEFAULT_CUES = [
   'Lift / Drive',
@@ -252,7 +253,8 @@ export const ANIMATION_CUES: Record<AnimationId, AnimationCueMetadata> = {
     breathCues: ['Inhale Brace', 'Exhale Tighten Core', 'Inhale Stay Long', 'Exhale Hold Steady'],
   },
   ...BODYWEIGHT_ANIMATION_CUES,
-};
+  ...DUMBBELL_PHASE_CUES,
+} as Record<AnimationId, AnimationCueMetadata>;
 
 export function getAnimationCues(type: AnimationId): readonly [string, string, string, string] {
   return (ANIMATION_CUES[type] ?? ANIMATION_CUES['overhead-press']).cues;
