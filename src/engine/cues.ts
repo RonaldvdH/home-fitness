@@ -3,6 +3,7 @@
  */
 
 import type { AnimationId } from '../domain/schema';
+import { BODYWEIGHT_ANIMATION_CUES } from './cuesBodyweight';
 
 export const DEFAULT_CUES = [
   'Lift / Drive',
@@ -250,6 +251,7 @@ export const ANIMATION_CUES: Record<AnimationId, AnimationCueMetadata> = {
     ],
     breathCues: ['Inhale Brace', 'Exhale Tighten Core', 'Inhale Stay Long', 'Exhale Hold Steady'],
   },
+  ...BODYWEIGHT_ANIMATION_CUES,
 };
 
 export function getAnimationCues(type: AnimationId): readonly [string, string, string, string] {

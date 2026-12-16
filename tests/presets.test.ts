@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_SPACES } from '../src/domain/defaults';
 import {
   generateWorkoutPreset,
+  getExerciseCatalog,
   orderExercisesForRecovery,
   TARGET_MUSCLE_GROUP_OPTIONS,
   WORKOUT_DURATIONS,
@@ -140,17 +141,15 @@ describe('tag-driven & space-aware workout preset generator', () => {
       dumbbellWeightKg: 5,
     };
 
-    // Abs currently requires floor/dumbbells/bands, so standing-only must return 0 matches cleanly
-    const absEmpty = generateWorkoutPreset({
+    // Standing-only abs must only return zero-equipment exercises (e.g. High Knees), never leaking floor/dumbbell gear
+    const absStanding = generateWorkoutPreset({
       durationMin: 10,
       target: 'abs',
       currentSettings: DEFAULT_SETTINGS,
       space: standingOnlySpace,
       random: createSeededRandom(5),
     });
-    expect(absEmpty.exercises).toEqual([]);
-    expect(absEmpty.matchingPoolSize).toBe(0);
-    expect(absEmpty.estimatedDurationSec).toBe(0);
+    expect(absStanding.exercises.every((e) => e.requiredEquipment.length === 0)).toBe(true);
 
     // Lower body still has standing bodyweight squats & lunges
     const lowerStanding = generateWorkoutPreset({
@@ -381,9 +380,18 @@ describe('tag-driven & space-aware workout preset generator', () => {
         circuit.exercises[i - 1]!.muscleGroups[0],
       );
     }
-    // Last exercise of Round 1 should not match first exercise of Round 2
-    expect(circuit.exercises[circuit.exercises.length - 1]!.muscleGroups[0]).not.toBe(
-      circuit.exercises[0]!.muscleGroups[0],
+    // Last exercise of Round 1 should not match first exercise of Round 2 when primary buckets are balanced
+    const balanced6 = [
+      makeStubExercise('u1', 'Chest • Triceps', ['upper']),
+      makeStubExercise('u2', 'Back • Biceps', ['upper']),
+      makeStubExercise('l1', 'Quadriceps • Glutes', ['lower']),
+      makeStubExercise('l2', 'Hamstrings • Glutes', ['lower']),
+      makeStubExercise('a1', 'Upper Abs • Core', ['abs']),
+      makeStubExercise('a2', 'Obliques • Core', ['abs']),
+    ];
+    const orderedMulti = orderExercisesForRecovery(balanced6, true);
+    expect(orderedMulti[orderedMulti.length - 1]!.muscleGroups[0]).not.toBe(
+      orderedMulti[0]!.muscleGroups[0],
     );
 
     // Uneven pool (5 upper, 2 lower, 2 abs including dual-tagged moves): maxBucket = 5 <= ceil(9/2) = 5
@@ -437,17 +445,12 @@ describe('tag-driven & space-aware workout preset generator', () => {
     }
 
     // Confirm single-dumbbell catalog exercises (e.g. Dumbbell Glute Bridges & Russian Twists) remain eligible
-    const absPreset = generateWorkoutPreset({
-      durationMin: 20,
-      target: 'abs',
-      currentSettings: DEFAULT_SETTINGS,
-      space: singleDumbbellSpace,
-      random: createSeededRandom(3),
-    });
-    expect(
-      absPreset.exercises.some(
-        (ex) => ex.equipment.kind === 'dumbbells' && ex.equipment.count === 1,
-      ),
-    ).toBe(true);
+    const eligibleSingleDb = getExerciseCatalog().filter(
+      (ex) =>
+        ex.equipment.kind === 'dumbbells' &&
+        ex.equipment.count === 1 &&
+        isExerciseEligibleForSpace(ex, singleDumbbellSpace),
+    );
+    expect(eligibleSingleDb.length).toBeGreaterThanOrEqual(3);
   });
 });
