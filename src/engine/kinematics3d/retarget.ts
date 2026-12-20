@@ -356,8 +356,10 @@ export function computeRetargetFrame(
 
   // Compute avatar-proportioned shoulder positions so planted floor hands scale horizontally
   // around the real skinned shoulder by armReachScale (preserving exact RIG_DIMENSIONS elbow angles).
-  const torsoScale = armReachScale < 0.95 ? 0.88 : 1;
-  const shoulderHalfWidth = armReachScale < 0.95 ? 0.16 : RIG_DIMENSIONS.shoulderHalfWidth;
+  const torsoScale = boneLengths.torsoScale ?? (armReachScale < 0.95 ? 0.88 : 1);
+  const shoulderHalfWidth =
+    boneLengths.shoulderHalfWidth ??
+    (armReachScale < 0.95 ? 0.16 : RIG_DIMENSIONS.shoulderHalfWidth);
   const retargetChest = add3(
     pelvisPosition,
     scale3(pelvisBasis.up, len3(sub3(pose.chest, pose.pelvis)) * torsoScale),

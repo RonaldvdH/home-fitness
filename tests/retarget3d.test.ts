@@ -82,7 +82,7 @@ describe('Pure RigPose3D -> Humanoid Bone Retargeting (Phase 9 / ADR-0008)', () 
     expect(Number.isFinite(twist)).toBe(true);
   });
 
-  it('audits all 45 animations against trainer-male.glb proportions for zero floor clipping & accurate contacts', () => {
+  it('audits all animations against trainer-male.glb proportions for zero floor clipping & accurate contacts', () => {
     for (const animationId of ALL_3D_ANIMATION_IDS) {
       for (const rawT of ANATOMY_SAMPLE_PHASES) {
         const { pose } = computeAnimation3DFrame(animationId, rawT);

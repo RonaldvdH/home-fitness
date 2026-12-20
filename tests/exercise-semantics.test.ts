@@ -157,4 +157,33 @@ describe('Exercise Instruction-to-Kinematics Semantic Audit', () => {
 
     expect(failures, failures.join('\n')).toEqual([]);
   });
+
+  it('verifies pose-specific form semantics for cobra-stretch, torso-twist, twists, and single-arm rows', () => {
+    // cobra-stretch: elbows must extend measurably from floor start to peak lift
+    const cobraLow = computeAnimation3DFrame('cobra-stretch', 0).pose;
+    const cobraHigh = computeAnimation3DFrame('cobra-stretch', 0.5).pose;
+    const lowReach = dist3(cobraLow.leftArm.shoulder, cobraLow.leftArm.hand);
+    const highReach = dist3(cobraHigh.leftArm.shoulder, cobraHigh.leftArm.hand);
+    expect(highReach - lowReach, 'cobra-stretch elbow extension').toBeGreaterThanOrEqual(0.08);
+
+    // torso-twist: hands must stay elevated near chest/shoulder height during rotation
+    const twistPose = computeAnimation3DFrame('torso-twist', 0.25).pose;
+    expect(twistPose.leftArm.hand.y).toBeGreaterThan(twistPose.pelvis.y + 0.15);
+
+    // Rotational / twist exercises must show visible cross-body hand or torso sweep (>= 0.12m)
+    for (const id of ['side-plank-twist', 'russian-twist', 'woodchopper'] as const) {
+      const frames = SAMPLE_PHASES.map((t) => computeAnimation3DFrame(id, t).pose);
+      const handXs = frames.map((f) => f.leftArm.hand.x);
+      const handZs = frames.map((f) => f.leftArm.hand.z);
+      const sweep = Math.hypot(
+        Math.max(...handXs) - Math.min(...handXs),
+        Math.max(...handZs) - Math.min(...handZs),
+      );
+      expect(sweep, `${id} horizontal rotational sweep`).toBeGreaterThanOrEqual(0.12);
+    }
+
+    // single-arm-row: single dumbbell must attach explicitly to the rowing hand
+    const rowPose = computeAnimation3DFrame('single-arm-row', 0.5).pose;
+    expect(rowPose.prop).toEqual({ kind: 'dumbbells', count: 1, hand: 'right' });
+  });
 });
