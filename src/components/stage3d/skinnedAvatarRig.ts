@@ -444,7 +444,10 @@ export function createSkinnedAvatarRig(
         );
       });
     })
-    .catch(() => {
+    .catch((err: unknown) => {
+      if (import.meta.env.DEV) {
+        console.warn('[Stage3D] Failed to load skinned trainer avatar:', err);
+      }
       if (!disposed) options.onError?.();
     });
 
