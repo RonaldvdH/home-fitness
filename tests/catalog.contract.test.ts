@@ -18,6 +18,7 @@ import {
   TARGET_MUSCLE_GROUP_OPTIONS,
 } from '../src/domain/presets';
 import {
+  ANIMATION_IDS,
   DEFAULT_SETTINGS,
   EQUIPMENT_TAGS,
   isAnimationId,
@@ -27,12 +28,15 @@ import {
   WORKOUT_STYLES,
   type Exercise,
 } from '../src/domain/schema';
+import { ANIMATION_CUES } from '../src/engine/cues';
 import {
   ANIMATION_3D_REGISTRY,
+  ANIMATION_CONTACT_MODES,
   auditAnimation3DDefinition,
   checkEquipmentAnimationCompatibility,
   computeAnimation3DFrame,
 } from '../src/engine/kinematics3d';
+import { ANIMATION_MUSCLE_HIGHLIGHTS } from '../src/engine/muscleHighlights';
 
 const VALID_MUSCLE_TAGS: ReadonlySet<string> = new Set(MUSCLE_GROUP_TAGS);
 const VALID_DURATIONS: ReadonlySet<number> = new Set(WORKOUT_DURATIONS);
@@ -86,11 +90,18 @@ function assertValidExerciseContract(exercise: Exercise): void {
     auditAnimation3DDefinition(def3d, [0, 0.25, 0.5, 0.75, 0.999]),
     `${exercise.id} (${exercise.animationType}) failed 3D anatomy audit`,
   ).toEqual([]);
-  const propKind = computeAnimation3DFrame(exercise.animationType, 0.5).pose.prop.kind;
+  const prop = computeAnimation3DFrame(exercise.animationType, 0.5).pose.prop;
   expect(
-    checkEquipmentAnimationCompatibility(exercise.requiredEquipment, propKind),
+    checkEquipmentAnimationCompatibility(exercise.requiredEquipment, prop.kind),
     `${exercise.id} (${exercise.animationType}) equipment/prop mismatch`,
   ).toEqual([]);
+  if (exercise.equipment.kind === 'dumbbells' && prop.kind === 'dumbbells') {
+    const catalogCount = exercise.equipment.count ?? 2;
+    expect(
+      catalogCount,
+      `${exercise.id} (${exercise.animationType}) dumbbell count mismatch: catalog=${catalogCount} vs 3D prop=${prop.count}`,
+    ).toBe(prop.count);
+  }
 }
 
 describe('catalog & tag contracts', () => {
@@ -250,5 +261,18 @@ describe('catalog & tag contracts', () => {
     }
 
     expect(mismatches).toEqual([]);
+  });
+
+  it('guarantees every AnimationId has explicit entries in all 3D, cue, contact, and muscle registries', () => {
+    const missing: string[] = [];
+    for (const id of ANIMATION_IDS) {
+      if (!ANIMATION_3D_REGISTRY[id]) missing.push(`ANIMATION_3D_REGISTRY missing "${id}"`);
+      if (!ANIMATION_CUES[id]) missing.push(`ANIMATION_CUES missing "${id}"`);
+      if (!ANIMATION_CONTACT_MODES[id]) missing.push(`ANIMATION_CONTACT_MODES missing "${id}"`);
+      if (!ANIMATION_MUSCLE_HIGHLIGHTS[id]) {
+        missing.push(`ANIMATION_MUSCLE_HIGHLIGHTS missing "${id}"`);
+      }
+    }
+    expect(missing).toEqual([]);
   });
 });

@@ -3,16 +3,9 @@
  */
 
 import type { AnimationId } from '../domain/schema';
+import type { AnimationCueMetadata } from './cueTypes';
 
-export const DUMBBELL_PHASE_CUES: Partial<
-  Record<
-    AnimationId,
-    {
-      readonly cues: readonly [string, string, string, string];
-      readonly breathCues?: readonly [string, string, string, string];
-    }
-  >
-> = {
+export const DUMBBELL_PHASE_CUES: Partial<Record<AnimationId, AnimationCueMetadata>> = {
   'hammer-curl': {
     cues: [
       'Thumbs Up, Elbows Pinned',

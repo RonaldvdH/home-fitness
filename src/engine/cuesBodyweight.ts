@@ -2,12 +2,10 @@
  * 4-phase rep cues and breath cues for expanded Bodyweight & Floor / Mat animations.
  */
 
-export interface AnimationCueSpec {
-  cues: readonly [string, string, string, string];
-  breathCues?: readonly [string, string, string, string];
-}
+import type { AnimationId } from '../domain/schema';
+import type { AnimationCueMetadata } from './cueTypes';
 
-export const BODYWEIGHT_ANIMATION_CUES = {
+export const BODYWEIGHT_ANIMATION_CUES: Partial<Record<AnimationId, AnimationCueMetadata>> = {
   'knee-pushup': {
     cues: [
       'Stack Straight Line Head to Knees',
@@ -293,4 +291,4 @@ export const BODYWEIGHT_ANIMATION_CUES = {
     ],
     breathCues: ['Inhale Set', 'Exhale Bridge & Reach', 'Inhale Open Chest', 'Exhale Lower'],
   },
-} satisfies Record<string, AnimationCueSpec>;
+};
