@@ -264,14 +264,14 @@ Eliminate floating hands, sliding feet, and floor-clipping across all 45+ exerci
 3. **Clamped Forearm Supination & Universal Floor-Clipping Guard** (`src/components/stage3d/skinnedAvatarGrounding.ts`):
    - Add smooth clamped axial forearm twist (`computeForearmTwistRad`) from `dumbbellAxis` for curls, presses, and rows.
    - Apply explicit ContactMode root grounding (standing ankle pinning, prone hand-anchor + toe-pivot, mat-resting flush alignment that preserves foam-roller clearance) plus a universal `computeMinAvatarSurfaceY >= 0` clamp across all joints.
-4. **Automated 45-Animation Ground-Contact Audit** (`tests/retarget3d.test.ts`):
-   - Pure deterministic forward-kinematics + avatar-IK simulator (`simulateAvatarContacts`) auditing all 45 animations × 4 cycle phases (`180` poses) against real `trainer-male.glb` bone proportions (`TRAINER_MALE_BONE_LENGTHS`) for zero floor clipping (`y >= -0.015`) and `<= 2–2.5 cm` planted contact accuracy.
+4. **Automated Ground-Contact Audit** (`tests/retarget3d.test.ts`):
+   - Pure deterministic forward-kinematics + avatar-IK simulator (`simulateAvatarContacts`) auditing all animations × 4 cycle phases against real `trainer-male.glb` bone proportions (`TRAINER_MALE_BONE_LENGTHS`) for zero floor clipping (`y >= -0.015`) and `<= 2–2.5 cm` planted contact accuracy.
 
 ### Mandatory Guardrails & Definition of Done
 
 - `src/engine/kinematics3d/contactModes.ts` and `retarget.ts` remain 100% pure (zero DOM/Preact/Three.js imports).
 - Every file under `src/` stays ≤ 500 lines (`tests/architecture.test.ts`).
-- `pnpm check` (including 45-animation contact audit & 55 kB entry JS budget) and `pnpm test:e2e` pass with zero errors or warnings.
+- `pnpm check` (including full contact audit & 55 kB entry JS budget) and `pnpm test:e2e` pass with zero errors or warnings.
 
 ---
 

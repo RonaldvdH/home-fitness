@@ -101,9 +101,10 @@ Keep modules strictly organized by responsibility:
 │   │   ├── presets.ts          # Thin public entrypoint re-exporting catalog + generator
 │   │   └── timeline.ts         # Pure timeline builder, duration calculation, MM:SS formatting
 │   ├── engine/
-│   │   ├── animations/         # Pure 60 FPS 2D SVG pose registry, easing math & anatomy audit (`math`, `anatomyAudit`, `poses*`, `index`)
-│   │   ├── kinematics3d/       # Pure 3D kinematics, 2-bone IK, anatomy audit & motion guides (`types`, `ik`, `anatomyAudit`, `poses*`, `motionGuides`, `index`)
-│   │   ├── muscleHighlights.ts # Pure anatomical muscle-region highlight resolver & 2D/3D color tokens
+│   │   ├── cueTypes.ts         # Shared acyclic `AnimationCueMetadata` type
+│   │   ├── cues.ts             # 4-phase rep cues & breath cues registry (merges `cuesBodyweight`, `cuesDumbbells`)
+│   │   ├── kinematics3d/       # Pure 3D kinematics, 2-bone IK, retargeting, anatomy/contact audits & motion guides
+│   │   ├── muscleHighlights.ts # Pure anatomical muscle-region highlight resolver & 3D color tokens
 │   │   └── timer.ts            # Drift-free wall-clock timer state machine (injectable clock)
 │   ├── services/
 │   │   ├── storage.ts          # StorageAdapter seam + LocalStorageAdapter + JSON backup helpers
@@ -128,14 +129,15 @@ Keep modules strictly organized by responsibility:
 │       ├── HeaderBar.tsx       # Compact mobile-first timer pill, transport, Floor Mode & audio/voice toggles
 │       ├── FlexWorkoutView.tsx # Galaxy Z Flip Flex / Floor Mode split layout (top display, bottom controls)
 │       ├── WorkoutStage.tsx    # Active/preview exercise stage, New Workout bar, form cues, Up Next
-│       ├── ExerciseDemonstrator.tsx # Unified 3D/2D demonstrator seam with lazy Stage3D & WebGL fallback
-│       ├── AthleteSvg.tsx      # 60 FPS ref-driven 2D SVG fallback renderer (zero per-frame re-renders)
-│       ├── athleteSvgDom.ts    # Direct SVG DOM attribute & muscle-highlight mutators
+│       ├── ExerciseDemonstrator.tsx # Unified demonstrator seam with lazy Stage3D & error fallback
 │       ├── stage3d/
 │       │   ├── Stage3D.tsx         # Lazy-loaded Preact wrapper hosting the 60 FPS Three.js 3D canvas
 │       │   ├── threeScene.ts       # Renderer, studio lighting, floor/mat & rAF loop controller
 │       │   ├── mannequinRig.ts     # Procedural stylized 3D mannequin meshes & emissive muscle pulse
-│       │   ├── propsRig.ts         # Dynamic 3D dumbbells, elastic band, foam roller, wall & guides
+│       │   ├── skinnedAvatar*.ts   # GLB trainer loader, skeleton binder, pose applier & floor grounding
+│       │   ├── propsRig.ts         # Foam roller, wall backdrop & motion guides (composes `dumbbellRig`, `bandRig`)
+│       │   ├── dumbbellRig.ts      # Procedural left/right/single dumbbells with dynamic weight textures
+│       │   ├── bandRig.ts          # Elastic resistance band closed-loop rig
 │       │   ├── orbitController.ts  # Smooth camera preset interpolation & pointer drag orbit
 │       │   └── stageHelpers.ts     # Shared Three.js segment alignment & GPU resource tracker
 │       ├── RoutineSidebar.tsx  # Exercise list controls (preview, reorder, toggle, edit, delete, browser)
@@ -151,15 +153,20 @@ Keep modules strictly organized by responsibility:
 │           ├── ModalDialog.tsx          # Shared modal shell composing @/components/ui/dialog
 │           ├── NewWorkoutModal.tsx      # 1-screen Space + duration + muscle group builder with Shuffle
 │           ├── ExerciseLibraryModal.tsx # Searchable, filterable All Exercises browser with live 60 FPS preview
-│           ├── ExerciseModal.tsx        # Add/Edit exercise with animation, equipment & tag chips
 │           ├── SettingsModal.tsx        # Unified tabbed Settings (Timer & Audio, Spaces, Data & Backup)
 │           └── HistoryModal.tsx
 └── tests/
     ├── architecture.test.ts    # Pure domain/engine, StorageAdapter, stage3d lazy boundary, 500-line ceiling & EXCEPTIONS sync
-    ├── catalog.contract.test.ts # Exercise catalog completeness, tag validity, anatomy & equipment/prop checks
-    ├── exercise-demonstrator.test.tsx # WebGL fallback, compact 2D, muscle coloring & 3D/2D toggle tests
+    ├── docs-sync.test.ts       # Keeps AGENTS.md & docs/ links/file lists automatically in sync with the repo
+    ├── catalog.contract.test.ts # Exercise catalog completeness, tag validity, dumbbell count, registry coverage & roadmap sync
+    ├── exercise-semantics.test.ts # Instruction-to-kinematics semantic audit (stance, jump, alternating, twists, single-hand props)
+    ├── exercise-demonstrator.test.tsx # Lazy Stage3D loading, fallback & toggle tests
     ├── foldable.test.ts        # Viewport Segments auto-detection & manual Floor Mode state machine
     ├── kinematics3d.test.ts    # Pure 3D IK, anatomical audit, grounding, supination & prop invariants (all AnimationIds)
+    ├── retarget3d.test.ts      # Pure bone retargeting, contact error & 50-frame continuity audits
+    ├── skinned-rig-continuity.test.ts # Real GLB trainer continuity, snapping & foot-sliding audit
+    ├── skinned-rig-grounding.test.ts  # Real GLB trainer ContactMode grounding audit
+    ├── skinned-rig-rom-clipping.test.ts # Real GLB trainer Joint ROM, capsule self-clipping & stage environments
     ├── muscle-highlights.test.ts # Dynamic muscle-region mapping & color specs across all AnimationIds
     ├── modal-dialog.test.tsx   # Base UI Dialog rendering, close button & Escape dismissal
     ├── production-hardening.test.tsx # ErrorBoundary, storage alerts, and PWA update toast deferral
@@ -168,7 +175,13 @@ Keep modules strictly organized by responsibility:
     ├── presets.test.ts         # Space equipment filtering, weight substitution, shuffle & durations
     ├── timeline.test.ts        # Timeline ordering, overrides, formatting
     ├── timer.test.ts           # Wall-clock sleep/drift recovery, pause/resume, completion guards
-    ├── animations.test.ts      # Math helpers, supination & viewBox invariants across all animations
+    ├── audio-coaching.test.ts  # Eyes-free voice coaching cue timing & cooldown tests
+    ├── insights.test.ts        # Workout history insights & streak calculation tests
+    ├── planner.test.ts         # Weekly training plan generation & override tests
+    ├── pwa-polish.test.tsx     # Mobile/PWA install UX, update banner & Wake Lock indicator tests
+    ├── semver.test.ts          # Conventional Commits parser & SemVer bump tests
+    ├── session-reliability.test.ts # Session checkpoint & resume recovery tests
+    ├── weekly-plan-ui.test.tsx # Weekly Plan UI & Today’s Plan stage launcher integration tests
     └── app.component.test.tsx  # Preact integration tests
 ```
 
@@ -177,7 +190,7 @@ Keep modules strictly organized by responsibility:
 1. **Keep Domain & Engine Logic Pure & Testable**:
    - Everything in `src/domain/` and `src/engine/` must remain free of DOM (`document`/`window`) and UI (`preact`) dependencies so it can be tested directly and deterministically in Vitest (enforced by `tests/architecture.test.ts`).
 2. **Never Trigger 60 FPS or 1 Hz Full-Tree Preact Re-Renders**:
-   - `AthleteSvg.tsx` and `stage3d/Stage3D.tsx` mutate refs/GPU transforms directly inside `requestAnimationFrame` and pause while `document.hidden` (or modal-covered). Keep per-frame animation math inside `src/engine/`.
+   - `stage3d/Stage3D.tsx` mutates GPU transforms directly inside `requestAnimationFrame` and pauses while `document.hidden` (or modal-covered). Keep per-frame animation math inside `src/engine/`.
    - Subscribe UI subtrees via `useStoreSelector` (`src/state/storeContext.tsx`) so 1 Hz timer ticks only re-render the timer HUD.
 3. **Hard 500-Line Ceiling & Clean Module Boundaries (`ADR-0007`)**:
    - Every `.ts`/`.tsx` file under `src/` must stay at or below **500 lines** (enforced by `tests/architecture.test.ts`). Split growing modules into focused submodules with thin public `index.ts` entrypoints and direct internal sibling imports (zero circular deps).
@@ -186,9 +199,9 @@ Keep modules strictly organized by responsibility:
    - All persistence goes through the `StorageAdapter` interface in `src/services/storage.ts` (enforced by `tests/architecture.test.ts`).
    - Any schema evolution must increment `SCHEMA_VERSION` in `src/domain/schema.ts` and preserve automatic lossless migration from all prior versions and JSON backups.
 5. **Adding a New Exercise or Animation**:
-   - Animations: add the new key to `ANIMATION_IDS` in `src/domain/schema.ts` and implement its entries in both `src/engine/animations/` and `src/engine/kinematics3d/` (`ANIMATION_OPTIONS`, `ExerciseModal`, `tests/animations.test.ts`, and `tests/kinematics3d.test.ts` update automatically).
-   - **Mandatory Anatomical & Prop Verification**: build all 3D torso/pelvis/head frames with `buildAnatomicalFrame` in `src/engine/kinematics3d/ik.ts` (never hardcode left/right Z signs for prone or side-lying poses). Every new animation and catalog exercise is automatically audited by `auditAnimation3DDefinition` (right-handed torso/head orientation, zero backward knee hyperextension, bone/axial proportions, floor grounding, visor gimbal clearance), `auditAnimation2DAnatomy`, and `checkEquipmentAnimationCompatibility` in `tests/kinematics3d.test.ts`, `tests/animations.test.ts`, and `tests/catalog.contract.test.ts`.
-   - Exercises: tag every catalog exercise with accurate `muscleGroups`, `durations`, `requiredEquipment`, `styles`, ≥ 3 clear steps, and a concise `tip` (enforced by `tests/catalog.contract.test.ts`).
+   - Animations: add the new key to `ANIMATION_IDS` in `src/domain/schema.ts` and implement its entries in `src/engine/kinematics3d/`, `src/engine/cues.ts`, `src/engine/kinematics3d/contactModes.ts`, `src/engine/kinematics3d/motionGuides.ts`, and `src/engine/muscleHighlights.ts` (exhaustiveness enforced by `tests/catalog.contract.test.ts`).
+   - **Mandatory Anatomical, Contact & Semantic Verification**: build all 3D torso/pelvis/head frames with `buildAnatomicalFrame` in `src/engine/kinematics3d/ik.ts` (never hardcode left/right Z signs for prone or side-lying poses). Every animation and catalog exercise is audited automatically by `tests/kinematics3d.test.ts`, `tests/retarget3d.test.ts`, `tests/skinned-rig-*.test.ts`, `tests/catalog.contract.test.ts`, and `tests/exercise-semantics.test.ts`.
+   - Exercises: tag every catalog exercise with accurate `muscleGroups`, `durations`, `requiredEquipment`, `styles`, matching `equipment.count`, ≥ 3 clear steps, and a concise `tip` (enforced by `tests/catalog.contract.test.ts`), and sync `docs/EXERCISE_CATALOG_ROADMAP.md`.
 6. **Respect Narrow Mobile & Foldable Ergonomics**:
    - Design for `360px` unfolded mobile screens (e.g., Galaxy Z Flip) with **zero horizontal overflow** (enforced by `e2e/mobile-and-flows.spec.ts`). Always add `min-w-0` on CSS Grid/Flex children with truncating content.
    - Modals must use the shared dialog primitive (`ModalDialog.tsx`, backed by `shadcn` + Base UI `Dialog` per [`ADR-0005`](docs/ADR/0005-shadcn-base-ui-component-primitives.md); enforced by `tests/architecture.test.ts`).
