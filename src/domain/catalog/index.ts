@@ -14,23 +14,24 @@ import { DUMBBELL_UPPER_EXERCISES } from './dumbbellsExpandedUpper';
 import { BODYWEIGHT_FLOOR_EXERCISES, FOAM_ROLLER_EXERCISES } from './floorAndRoller';
 import { MOBILITY_EXERCISES, PILATES_EXERCISES } from './pilatesAndMobility';
 
+const STATIC_CATALOG_ENTRIES: readonly Exercise[] = [
+  ...EXTRA_UPPER_EXERCISES,
+  ...LOWER_BODY_EXERCISES,
+  ...DUMBBELL_UPPER_EXERCISES,
+  ...DUMBBELL_LOWER_EXERCISES,
+  ...ABS_EXERCISES,
+  ...BAND_EXERCISES,
+  ...WALL_EXERCISES,
+  ...BODYWEIGHT_FLOOR_EXERCISES,
+  ...EXPANDED_BODYWEIGHT_EXERCISES,
+  ...EXPANDED_BODYWEIGHT_STANDING_EXERCISES,
+  ...FOAM_ROLLER_EXERCISES,
+  ...PILATES_EXERCISES,
+  ...MOBILITY_EXERCISES,
+];
+
 export function getExerciseCatalog(): Exercise[] {
-  return [
-    ...cloneDefaultExercises(),
-    ...(structuredClone(EXTRA_UPPER_EXERCISES) as Exercise[]),
-    ...(structuredClone(LOWER_BODY_EXERCISES) as Exercise[]),
-    ...(structuredClone(DUMBBELL_UPPER_EXERCISES) as Exercise[]),
-    ...(structuredClone(DUMBBELL_LOWER_EXERCISES) as Exercise[]),
-    ...(structuredClone(ABS_EXERCISES) as Exercise[]),
-    ...(structuredClone(BAND_EXERCISES) as Exercise[]),
-    ...(structuredClone(WALL_EXERCISES) as Exercise[]),
-    ...(structuredClone(BODYWEIGHT_FLOOR_EXERCISES) as Exercise[]),
-    ...(structuredClone(EXPANDED_BODYWEIGHT_EXERCISES) as Exercise[]),
-    ...(structuredClone(EXPANDED_BODYWEIGHT_STANDING_EXERCISES) as Exercise[]),
-    ...(structuredClone(FOAM_ROLLER_EXERCISES) as Exercise[]),
-    ...(structuredClone(PILATES_EXERCISES) as Exercise[]),
-    ...(structuredClone(MOBILITY_EXERCISES) as Exercise[]),
-  ];
+  return [...cloneDefaultExercises(), ...(structuredClone(STATIC_CATALOG_ENTRIES) as Exercise[])];
 }
 
 /**

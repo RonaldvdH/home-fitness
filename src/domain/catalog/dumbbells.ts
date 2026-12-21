@@ -63,14 +63,14 @@ export const EXTRA_UPPER_EXERCISES: readonly Exercise[] = [
     equipment: {
       kind: 'dumbbells',
       weightKg: 5,
-      count: 2,
-      label: '2x 5kg Dumbbells • Standing',
+      count: 1,
+      label: '1x 5kg Dumbbell • Standing',
     },
     animationType: 'tricep-extension',
     active: true,
     steps: [
-      'Press both 5kg dumbbells overhead with upper arms tucked close beside your ears and core braced.',
-      'Bend strictly at your elbows to lower the weights smoothly behind your head until you feel a tricep stretch.',
+      'Hold one 5kg dumbbell with both hands overhead, upper arms tucked close beside your ears and core braced.',
+      'Bend strictly at your elbows to lower the weight smoothly behind your head until you feel a tricep stretch.',
       'Extend your elbows straight back up overhead and squeeze your triceps at lockout.',
     ],
     tip: 'Keep your elbows pointed forward instead of flaring wide to isolate the long head of your triceps.',

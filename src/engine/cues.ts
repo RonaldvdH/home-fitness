@@ -5,6 +5,9 @@
 import type { AnimationId } from '../domain/schema';
 import { BODYWEIGHT_ANIMATION_CUES } from './cuesBodyweight';
 import { DUMBBELL_PHASE_CUES } from './cuesDumbbells';
+import type { AnimationCueMetadata } from './cueTypes';
+
+export type { AnimationCueMetadata } from './cueTypes';
 
 export const DEFAULT_CUES = [
   'Lift / Drive',
@@ -12,11 +15,6 @@ export const DEFAULT_CUES = [
   'Controlled Lower',
   'Reset Position',
 ] as const;
-
-export interface AnimationCueMetadata {
-  readonly cues: readonly [string, string, string, string];
-  readonly breathCues?: readonly [string, string, string, string];
-}
 
 export const ANIMATION_CUES: Record<AnimationId, AnimationCueMetadata> = {
   'overhead-press': {

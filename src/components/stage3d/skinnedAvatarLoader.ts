@@ -224,6 +224,11 @@ export function bindAvatarSkeleton(
     rightShin: measureBoneDist(rightKnee, rightAnkle, DEFAULT_AVATAR_BONE_LENGTHS.rightShin),
     restSoleOffsetY,
     palmOffset: DEFAULT_AVATAR_BONE_LENGTHS.palmOffset,
+    torsoScale: Math.max(0.75, Math.min(1.25, measureBoneDist(hips, spine2, 0.4) / 0.46)),
+    shoulderHalfWidth: Math.max(
+      0.13,
+      Math.min(0.24, measureBoneDist(leftArm, rightArm, 0.32) * 0.5),
+    ),
   };
 
   const cap = (b: Bone | null, c: Bone | null, fb: Vec3, ov?: Vec3) =>

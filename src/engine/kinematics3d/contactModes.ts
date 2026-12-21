@@ -171,6 +171,10 @@ export interface AvatarBoneLengths {
   restSoleOffsetY: number;
   /** Offset from wrist bone to palm center along the forearm axis. */
   palmOffset: number;
+  /** Ratio of avatar torso length to RIG_DIMENSIONS.torsoLength (defaults to 1). */
+  torsoScale?: number;
+  /** Half-width between left and right shoulder sockets in meters. */
+  shoulderHalfWidth?: number;
 }
 
 export const DEFAULT_AVATAR_BONE_LENGTHS: AvatarBoneLengths = {
@@ -184,6 +188,8 @@ export const DEFAULT_AVATAR_BONE_LENGTHS: AvatarBoneLengths = {
   rightShin: RIG_DIMENSIONS.shin,
   restSoleOffsetY: RIG_DIMENSIONS.footSoleY,
   palmOffset: 0.075,
+  torsoScale: 1,
+  shoulderHalfWidth: RIG_DIMENSIONS.shoulderHalfWidth,
 };
 
 /** Exact scaled measurements of `public/models/trainer-male.glb` (used in Vitest contact audits). */
@@ -198,6 +204,8 @@ export const TRAINER_MALE_BONE_LENGTHS: AvatarBoneLengths = {
   rightShin: 0.347,
   restSoleOffsetY: 0.031,
   palmOffset: 0.075,
+  torsoScale: 0.88,
+  shoulderHalfWidth: 0.16,
 };
 
 /**

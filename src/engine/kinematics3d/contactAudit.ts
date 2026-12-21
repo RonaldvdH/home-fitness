@@ -1,6 +1,6 @@
 /**
  * Pure deterministic forward-kinematics + avatar-IK contact & continuity simulator
- * used by Vitest to audit all 45 animations against real `trainer-male.glb` bone proportions.
+ * used by Vitest to audit all animations against real `trainer-male.glb` bone proportions.
  * Zero DOM, WebGL, or Three.js dependencies.
  */
 
@@ -56,7 +56,7 @@ function solveBlendedArm(
 
 /**
  * Pure deterministic forward-kinematics + avatar-IK contact simulator used by Vitest
- * to audit all 45 animations against real `trainer-male.glb` bone proportions.
+ * to audit all animations against real `trainer-male.glb` bone proportions.
  */
 export function simulateAvatarContacts(
   pose: RigPose3D,
@@ -64,7 +64,7 @@ export function simulateAvatarContacts(
   boneLengths: AvatarBoneLengths,
 ): ContactAuditResult {
   const frame = computeRetargetFrame(pose, animationId, boneLengths);
-  const torsoLen = len3(sub3(pose.chest, pose.pelvis)) * 0.88;
+  const torsoLen = len3(sub3(pose.chest, pose.pelvis)) * (boneLengths.torsoScale ?? 0.88);
   const pelvis = frame.pelvisPosition;
   const chest = add3(pelvis, scale3(frame.pelvisBasis.up, torsoLen));
 
