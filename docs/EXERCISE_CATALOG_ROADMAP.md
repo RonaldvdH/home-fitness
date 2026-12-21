@@ -1,6 +1,6 @@
 # Exercise Catalog Roadmap — Home Fitness Studio
 
-A structured, machine-readable master database of **Freeletics-style single exercises** filtered strictly to the equipment configured in **Home Fitness Studio**:
+A structured, machine-readable master database of **single exercises** filtered strictly to the equipment configured in **Home Fitness Studio**:
 
 - **Configured Equipment Tags**: `none` (Standing Bodyweight), `floor` (Floor / Mat), `dumbbells`, `bands` (Elastic / Resistance Bands), `wall`, `foam-roller`.
 - **Excluded Equipment**: Pull-up bar, barbell, bench, kettlebell, jump rope, plyo box, weight plate, cable machine.
@@ -12,8 +12,6 @@ A structured, machine-readable master database of **Freeletics-style single exer
   - `Required Equipment`: `none` (`[]`), `floor`, `dumbbells`, `bands`, `wall`, `foam-roller`.
   - `Styles`: `strength`, `pilates`, `mobility`.
   - `Durations`: `10, 15, 20` (minutes).
-
-> **Note on Source**: Freeletics does not expose a public API for its private in-app exercise database. This catalog is compiled from Freeletics's public exercise library, official training guides (Bodyweight, Dumbbell Gain/Tone, Resistance Band Fundamentals, Foam Rolling), and classic Freeletics single exercises, mapped 1:1 to our app's domain schema.
 
 ---
 
