@@ -56,4 +56,9 @@ describe('documentation sync guardrails', () => {
       `Nonexistent ADR references in AGENTS.md: ${missingAdrs.join(', ')}`,
     ).toEqual([]);
   });
+
+  it('keeps CHANGELOG.md pointing to GitHub Releases as the single source of truth', () => {
+    const changelog = readFileSync(join(ROOT, 'CHANGELOG.md'), 'utf8');
+    expect(changelog).toContain('https://github.com/RonaldvdH/home-fitness/releases');
+  });
 });
